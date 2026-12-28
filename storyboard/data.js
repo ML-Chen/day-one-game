@@ -90,13 +90,13 @@ const DRILL = [
 ];
 const JOBS = [
  ['Café worker','$17 an hour','A customer wants “the usual.” It’s their first visit.'],
- ['Store clerk','$17 an hour','Someone needs “the thing that goes on the thing,” and you find it.'],
  ['Home health aide','$36,120 a year','You cook lunch for Mr. Delgado and notice he isn’t telling his usual jokes.'],
- ['Office manager','$73,490 a year','Three people need one meeting room, and a robot has booked it until 2041.'],
- ['High school teacher','$75,970 a year','You teach fractions to 25 kids with one pizza.'],
+ ['Restaurant cook','$38,730 a year','Nine orders arrive at once, and one guest sends back the soup for being too hot.'],
+ ['Elementary school teacher','$72,650 a year','You teach fractions to 25 kids with one pizza.'],
  ['City council aide','$77,350 a year','Cars speed past a school. You time them, write a proposal, and need 26 of 51 votes.'],
  ['Nurse','$101,420 a year','The monitor says all is well. The patient’s face says otherwise.'],
  ['Civil engineer','$108,670 a year','You test a new footbridge with a marching band.'],
+ ['Consultant','$113,790 a year','The AI makes your slides in four wild styles, and one chart says 60 minutes instead of 6.'],
  ['Software developer','$148,100 a year','The new calendar app works, except that it deleted Tuesdays.'],
  ['Lawyer','$185,840 a year','You find the line in a lease that charges extra for looking at the moon.'],
  ['Doctor','$277,260 a year','You ask the one question that explains everything.'],
