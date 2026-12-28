@@ -2,7 +2,7 @@
 # Clean the painted road marks in play/data/ground.bin: no two crosswalks across each other, no lane line through a crosswalk.
 import json,gzip,sys,numpy as np
 import os
-D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../play/data/');W=json.load(open(D+'world.json'));IDX4=True;raw=bytearray(gzip.decompress(open((sys.argv[2] if len(sys.argv)>2 else D+'ground.bin'),'rb').read()));o,n=W['ground']['marks']
+D=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../play/data/');W=json.load(open(D+'world.json'));IDX4=True;raw=bytearray(gzip.decompress(open(D+'ground.bin','rb').read()));o,n=W['ground']['marks']
 m=np.frombuffer(bytes(raw[o:o+n*2]),'<i2').reshape(-1,6).astype(float).copy();m[:,:2]/=16;m[:,2:4]/=1000;m[:,4:]/=100
 bar=(m[:,4]>2)&(m[:,5]>.3);print(len(m),'marks',bar.sum(),'bars')
 grp=np.full(len(m),-1);g=-1;last=None

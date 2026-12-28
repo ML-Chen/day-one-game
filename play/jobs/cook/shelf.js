@@ -2,7 +2,7 @@
 import {el,PIC,img,ghost} from './ui.js';import * as K from './kitchen.js';import * as F from './foodview.js';import {KINDS,POUR} from './food.js';import {V} from './geo.js';import * as W from './view.js';import {sfx,buzz} from './sound.js';import {box,pieces} from './phys.js';
 let box1=null,box2=null;const S={on:false};export const shelf=S;export const nodes={};
 const holder=(cls)=>{const e=el('div','shelf '+cls);const r=el('div','row',e);e.r=r;return e;};
-export function show(foods,pours=[],o={}){if(!box1){box1=holder('food');box2=holder('sauce');}S.on=true;for(const k in nodes)delete nodes[k];fill(box1,foods,o);fill(box2,pours,o);box1.classList.toggle('few',!!o.few);box2.classList.toggle('few',!!o.few);box1.classList.toggle('on',foods.length>0);box2.classList.toggle('on',pours.length>0);document.body.classList.toggle('free',!!o.free);S.onTake=o.onTake;S.limit=o.limit||null;}
+export function show(foods,pours=[],o={}){if(!box1){box1=holder('food');box2=holder('sauce');}S.on=true;for(const k in nodes)delete nodes[k];fill(box1,foods,o);fill(box2,pours,o);box1.classList.toggle('few',!!o.few);box2.classList.toggle('few',!!o.few);box1.classList.toggle('on',foods.length>0);box2.classList.toggle('on',pours.length>0);box2.classList.toggle('alone',!foods.length);document.body.classList.toggle('free',!!o.free);S.onTake=o.onTake;S.limit=o.limit||null;}
 export function hide(){S.on=false;box1?.classList.remove('on');box2?.classList.remove('on');document.body.classList.remove('free');}
 export const spot=id=>()=>{const r=nodes[id]?.getBoundingClientRect();return r?[r.left+r.width/2,r.top+r.height/2]:[0,0];};
 export const glow=(id,on=true)=>{for(const k in nodes)nodes[k].classList.toggle('glow',on&&k===id);};

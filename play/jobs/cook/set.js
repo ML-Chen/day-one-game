@@ -72,7 +72,7 @@ export function buildSet(){const S=new Shape(),H=new Shape(),Gl=new Shape();cons
   // small photo of Rosa on the left table
   frame('rosa',0,0,.085,.085,M(-1.19,.086,-1.62,-.18,.35,0,1),brass);
   // glasses of water
-  const glass=(x,z)=>{Gl.add(lathe([[.0,.003],[.020,.003],[.024,.03],[.027,.085]],14).paint(0xcfeaf2,.04).at(x,.022,z));Gl.add(lathe([[0,.052],[.0245,.052]],14).paint(0xe6f8ff,.04).at(x,.022,z));};glass(-1.02,-1.98);glass(-.24,-1.60);glass(.24,-1.62);glass(.92,-1.92);glass(1.40,-1.74);glass(.20,-2.88);glass(-1.27,-1.72);
+  const glass=(x,z)=>{Gl.add(lathe([[.0,.003],[.020,.003],[.024,.03],[.027,.085]],14).paint(0xcfeaf2,.04).at(x,.022,z));Gl.add(lathe([[0,.052],[.0245,.052]],14).paint(0xe6f8ff,.04).at(x,.022,z));};glass(-1.02,-1.98);glass(-.24,-1.60);glass(.24,-1.62);glass(.84,-1.66);glass(1.40,-1.74);glass(.20,-2.88);glass(-1.27,-1.72);
   // bread basket and salt
   {const x=-.98,z=-1.62;add(lathe([[0,.0],[.06,.0],[.078,.035],[.070,.036],[.055,.01]],18).paint((a,b,c)=>mixc(lin(0x8a5426),lin(0xd59a52),noise(Math.atan2(c,a)*9,b*160)),.7).at(x,.022,z));for(let i=0;i<4;i++)add(sphere(1,10,8).map((a,b,c)=>[a*.036,b*.024,c*.022]).paint((a,b)=>mixc(lin(0xe0a45a),lin(0x9a4f1c),ss(-.01,.02,b)),.45,0,0,.2).at(x-.02+.03*(i%2),.048+.012*(i>1),z-.015+.022*(i>>1),0,i*1.1,.15));}
   // ---------- lamps over the tables

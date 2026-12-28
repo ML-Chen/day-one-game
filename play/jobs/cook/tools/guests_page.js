@@ -14,7 +14,7 @@ const LIST={
  chef:o=>A.makePerson({name:'chef',height:1.66,build:.72,fem:1,skin:0x8d5a3b,eyeColor:0x3a2214,seed:27,age:.4,hair:{style:'headwrap',color:0xe0483e,brow:0x231815},top:{type:'apron',color:0xf6f1e4,color2:0x137a78,sl:.3},bottom:{type:'pants',color:0x33363f},shoes:{color:0x2c2c34},accessories:['earrings'],accent:0xf2c24b,...o}),
  teo:o=>A.makePerson({name:'teo',height:1.74,build:.4,fem:0,skin:0xc98d62,eyeColor:0x46301c,seed:33,age:.1,hair:{style:'topknot',color:0x1d1614},top:{type:'apron',color:0x7c2f4a,color2:0xf4ead2,sl:.30},bottom:{type:'pants',color:0x2c2c34},shoes:{color:0xe0483e,sole:0xffffff},accessories:[],accent:0x2f8f8d,...o}),
 };
-const FACE={abel:{jaw:1.04,nose:1.15,noseW:1.15,cheek:1.1},pip:{eye:1.16,cheek:1.14,jaw:.9,nose:.8},mum:{jaw:.96,cheek:1.05,nose:.95},theo:{noseW:1.2,jaw:1.02},june:{nose:.86,tilt:.4,cheek:1.06},crit:{w:.95,shape:'long',nose:1.2,jaw:.95},chef:{noseW:1.2,cheek:1.14,jaw:1.02},teo:{jaw:1,nose:1.02}};
+const FACE={abel:{jaw:1.04,nose:1.15,noseW:1.15,cheek:1.1},pip:{eye:1.16,cheek:1.14,jaw:.9,nose:.8},mum:{jaw:.96,cheek:1.05,nose:.95},theo:{noseW:1.2,jaw:1.02},june:{nose:.86,tilt:.4,cheek:1.06},crit:{w:1.0,shape:'round',nose:1.12,jaw:1.12,cheek:1.08,jawR:1},chef:{noseW:1.2,cheek:1.14,jaw:1.02},teo:{jaw:1,nose:1.02}};
 export const EX=['MTH_A','MTH_O','MTH_I','MTH_E','MTH_Up','MTH_Down','MTH_Fun','MTH_Joy','MTH_Sorrow','EYE_Close','EYE_Joy','EYE_Sorrow','EYE_Surprised','BRW_Angry','BRW_Joy','BRW_Sorrow','BRW_Surprised','BRW_Fun'];
 const make=(n,raw={})=>LIST[n]({face:{...FACE[n],raw,brow:'none'}});
 export const names=()=>Object.keys(LIST);

@@ -365,6 +365,32 @@ for x0,z0,x1,z1 in sh:
         t=(i+.5)/m*L;x,z=x0+dx*t+nx*.16,z0+dz*t+nz*.16
         if at(wd,x+nx*.9,z+nz*.9)<.5 or at(cars,x+nx*.6,z+nz*.6,1) or at(bd,x,z,9)<.4:continue
         out.setdefault('rail',[]).append([round(x,2),.15,round(z,2),round(math.atan2(-nx,-nz)%6.2832,3),round(L/m/2,3),0])
+# ---------- 11. every shop door stays free: 1.7 m deep, a little wider than the door ----------
+SR=dict(tree=.4,lamp=.16,bench=.85,box=.62,pot=.3,bed=1.25,cart=1.2,stall=1.1,cafe=.62,news=.6,trash=.3,mail=.32,rack=.8,hydrant=.2,aboard=.35,stage=1.5,scope=.3,stack=.42,chimes=1.1,balloons=.6)
+doors=[(p[0],p[2],p[3],(2.12 if p[5][0]%2 else -2.12)*p[4],.55*p[4]) for p in out['shop']]+[(p[0],p[2],p[3],0,.7) for p in out['thrift']]
+moved=gone=0
+for k,r in SR.items():
+    keep=[]
+    for it in out.get(k,[]):
+        ok=True
+        for x,z,ry,du,hw in doors:
+            dx,dz=it[0]-x,it[2]-z
+            if dx*dx+dz*dz>30:continue
+            c,s_=math.cos(ry),math.sin(ry);u=dx*c-dz*s_;w=dx*s_+dz*c
+            if abs(u-du)<hw+r and -.2<w<1.7+r:
+                side=1 if u>=du else -1;nu=du+side*(hw+r+.25)
+                # lamps carry strings, so they move and take the strings along; everything else goes away
+                if k=='lamp':
+                    nx_,nz_=round(x+c*nu+s_*w,2),round(z-s_*nu+c*w,2)
+                    for sp in out['span']:
+                        for i in(1,4):
+                            if abs(sp[i]-it[0])<.06 and abs(sp[i+2]-it[2])<.06:sp[i],sp[i+2]=nx_,nz_
+                    it[0],it[2]=nx_,nz_;moved+=1
+                else:ok=False;gone+=1
+                break
+        if ok:keep.append(it)
+    if k in out:out[k]=keep
+print('doors kept free: moved',moved,'lamps, took away',gone,'other things')
 out['lamps']=[]
 json.dump(out,open(D+'street.json','w'),separators=(',',':'))
 print({k:len(v) for k,v in out.items()});print('kB',os.path.getsize(D+'street.json')//1024)

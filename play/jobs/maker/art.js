@@ -14,7 +14,14 @@ const PENS={
  clay:{bg:'#f4d9b8',card:'#ffe9c9',ink:'#33214f',edge:0,fps:12,haze:.22},
  neon:{bg:'#0d0822',card:'#160d35',ink:'#0a0618',edge:0,fps:60,haze:.45},
  pixel:{bg:'#2b2150',card:'#3b2f6b',ink:'#1b1030',edge:0,fps:15,haze:.3},
- chalk:{bg:'#1c3c35',card:'#234a41',ink:'#17332c',edge:0,fps:8,haze:.42}};
+ chalk:{bg:'#16302b',card:'#1d3d36',ink:'#122823',edge:0,fps:8,haze:.42}};
+// the same place in five really different worlds: how a look changes the colours of a scene
+const vivid=(c,s,l)=>{const[r,g,b]=hex(c),m=(r+g+b)/3;return'#'+[r,g,b].map(v=>Math.round(clamp((m+(v-m)*s)*l,0,255)).toString(16).padStart(2,'0')).join('')};
+const SCENE={paper:memo1(c=>mix(vivid(c,1.15,1.04),'#fff1d6',.36)),clay:memo1(c=>vivid(c,1.12,.97)),pixel:memo1(c=>vivid(c,1.35,1.04)),neon:c=>c,chalk:c=>c};
+const PAL=['#170d2b','#2a2470','#6a1f5a','#b01e4e','#f5304f','#ff7a3a','#ffb42e','#ffe54a','#fff8e0','#ffc79a','#c9764a','#7a3f2e','#0d5c4a','#1fa04e','#7be04a','#0f7f94','#20c4c0','#a8f0ea','#2f6fe8','#7ab8ff','#8a6ac8','#ff86b8','#a7a3bd','#5f5a7a'].map(hex);
+const PALM=new Map();function palette(r,g,b){const k=(r>>3)<<10|(g>>3)<<5|b>>3;let v=PALM.get(k);if(v===undefined){let bd=1e9;for(let i=0;i<PAL.length;i++){const p=PAL[i],dr=p[0]-r,dg=p[1]-g,db=p[2]-b,d=dr*dr*.9+dg*dg*1.3+db*db*.7;if(d<bd){bd=d;v=i}}PALM.set(k,v)}return PAL[v]}
+// printed papers for the cut paper look
+const PATS={};function paperPat(i){if(PATS[i])return PATS[i];const n=48,c=mk(n,n),g=c.getContext('2d');g.fillStyle=g.strokeStyle=i%2?'#fff':'#5a2f4a';if(i<2)for(const[x,y]of[[12,12],[36,36]]){g.beginPath();g.arc(x,y,5,0,TAU);g.fill()}else if(i<4){g.lineWidth=7;g.beginPath();for(let k=-48;k<96;k+=24){g.moveTo(k,48);g.lineTo(k+48,0)}g.stroke()}else if(i===4){g.globalAlpha=.55;g.fillRect(0,0,24,48);g.fillRect(0,0,48,24)}else{for(let y=4;y<48;y+=8)for(let x=0,k=y;x<48;k++){const w=4+(k*7)%9;g.fillRect(x,y,w,2.4);x+=w+3}}return PATS[i]=c}
 let grainC=null,dustC=null;
 function grain(){if(grainC)return grainC;const n=128,c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(5);for(let i=0;i<d.data.length;i+=4){const v=r()>.5?255:0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=r()*11}g.putImageData(d,0,0);g.globalAlpha=.09;g.strokeStyle='#fff';for(let i=0;i<26;i++){g.beginPath();const x=r()*n,y=r()*n;g.moveTo(x,y);g.quadraticCurveTo(x+r()*20-10,y+r()*20-10,x+r()*34-17,y+r()*34-17);g.stroke()}return grainC=c}
 function dust(){if(dustC)return dustC;const n=192,c=mk(n,n),g=c.getContext('2d'),d=g.createImageData(n,n),r=rng(9);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const i=(y*n+x)*4,s=.5+.5*Math.sin(x*.9+y*.35+Math.sin(y*.2)*2);d.data[i+3]=r()<.34+.2*s?r()*235:0}g.putImageData(d,0,0);return dustC=c}
@@ -26,17 +33,17 @@ class Pen{
   f(d,col,o){this.shape(this.P(d),col,o)}
   e(x,y,rx,ry,col,rot=0,o){const p=new Path2D();p.ellipse(x,y,Math.abs(rx),Math.abs(ry??rx),rot,0,TAU);this.shape(p,col,o)}
   b(x,y,w,h,r,col,o){const p=new Path2D();if(p.roundRect)p.roundRect(x,y,w,h,r);else p.rect(x,y,w,h);this.shape(p,col,o)}
-  l(d,w,col){const g=this.g,p=this.P(d);g.lineCap=g.lineJoin='round';const S=this.st;
+  l(d,w,col){if(this.o.scene)col=SCENE[this.st](col);const g=this.g,p=this.P(d);g.lineCap=g.lineJoin='round';const S=this.st;
     if(S==='neon'){g.save();const c=neonC(col);g.shadowColor=c;g.shadowBlur=this.k*7;g.strokeStyle=c;g.lineWidth=Math.min(w,4.2);g.stroke(p);g.restore();g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=Math.min(w,4.2)*.32;g.stroke(p)}
     else if(S==='chalk'){g.strokeStyle=chalkC(col);g.lineWidth=Math.min(w*.8,5);g.stroke(p)}
     else if(S==='pixel'){g.strokeStyle=col;g.lineWidth=Math.max(w,3.6);g.stroke(p)}
     else{g.save();if(S==='clay'||w>3){g.shadowColor='rgba(45,20,30,.4)';g.shadowBlur=this.k*2;g.shadowOffsetX=this.k*.8;g.shadowOffsetY=this.k*1.5}g.strokeStyle=col;g.lineWidth=S==='clay'?w*1.12:w;g.stroke(p);g.restore();if(S==='clay'&&w>4){g.save();g.translate(-w*.14,-w*.18);g.strokeStyle='rgba(255,255,255,.28)';g.lineWidth=w*.34;g.stroke(p);g.restore()}}}
-  shape(p,col,o={}){const g=this.g,k=this.k,S=this.st;g.save();
-    if(S==='paper'){if(!o.flat){g.shadowColor='rgba(50,22,34,.42)';g.shadowBlur=k*(this.far?5:2.6);g.shadowOffsetX=k*(this.far?1.6:.9);g.shadowOffsetY=k*(this.far?3:1.8)}g.fillStyle=col;g.fill(p);g.shadowColor='transparent';if(!o.flat){g.clip(p);g.lineWidth=2.2;g.strokeStyle='rgba(255,255,255,.34)';g.translate(.5,.8);g.stroke(p)}}
+  shape(p,col,o={}){const g=this.g,k=this.k,S=this.st,sc=this.o.scene;if(sc)col=SCENE[S](col);g.save();
+    if(S==='paper'){if(!o.flat){g.shadowColor='rgba(50,22,34,.42)';g.shadowBlur=k*(this.far?5:2.6);g.shadowOffsetX=k*(this.far?1.6:.9);g.shadowOffsetY=k*(this.far?3:1.8)}if(sc&&!o.flat){g.lineJoin='round';g.lineWidth=5.5;g.strokeStyle='#fffaf0';g.stroke(p);g.shadowColor='transparent'}g.fillStyle=col;g.fill(p);g.shadowColor='transparent';if(sc&&!o.flat){const q=(col.charCodeAt(1)*5+col.charCodeAt(3)*3+col.charCodeAt(5)*7)%11;if(q<6){g.globalAlpha=q===5?.13:.17;g.fillStyle=g.createPattern(paperPat(q),'repeat');g.fill(p);g.globalAlpha=1}}if(!o.flat){g.clip(p);g.lineWidth=2.2;g.strokeStyle='rgba(255,255,255,.34)';g.translate(.5,.8);g.stroke(p)}}
     else if(S==='clay'){if(!o.flat){g.shadowColor='rgba(60,20,30,.38)';g.shadowBlur=k*3.4;g.shadowOffsetX=k*.8;g.shadowOffsetY=k*2.2}g.fillStyle=col;g.fill(p);g.shadowColor='transparent';if(!o.flat||o.sh){g.clip(p);const inv=new Path2D();inv.rect(-3000,-3000,6000,6000);inv.addPath(p);const b=o.soft||1,dk=rgb(hex(mix(col,'#3a0f3a',.62)),.8);g.fillStyle='#000';g.shadowColor=dk;g.shadowBlur=k*11*b;g.shadowOffsetX=-k*3.2*b;g.shadowOffsetY=-k*6*b;g.fill(inv,'evenodd');g.shadowColor=rgb(hex(mix(col,'#fff6d8',.75)),.95);g.shadowBlur=k*6*b;g.shadowOffsetX=k*2.2*b;g.shadowOffsetY=k*3.4*b;g.fill(inv,'evenodd')}}
     else if(S==='neon'){const c=neonC(col);g.fillStyle='#0c0720';g.globalAlpha=this.far?.92:.96;g.fill(p);g.globalAlpha=o.flat?.5:this.far?.1:.2;g.fillStyle=c;g.fill(p);g.globalAlpha=this.far?.65:1;if(o.flat&&!o.line){g.globalAlpha=.9;g.fill(p)}else{g.lineJoin='round';g.shadowColor=c;g.shadowBlur=k*9;g.strokeStyle=c;g.lineWidth=this.far?1.8:2.7;g.stroke(p);if(!this.far){g.shadowBlur=k*3;g.stroke(p);g.shadowColor='transparent';g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=.9;g.stroke(p)}}}
     else if(S==='pixel'){g.fillStyle=col;g.fill(p)}
-    else{const c=chalkC(col);g.fillStyle=PENS.chalk.bg;g.globalAlpha=this.far?.8:1;g.fill(p);g.fillStyle=c;g.globalAlpha=o.flat?.95:this.far?.12:.2;g.fill(p);if(!o.flat){g.save();g.clip(p);g.globalAlpha=this.far?.16:.42;g.strokeStyle=c;g.lineWidth=this.far?1.4:1.9;g.beginPath();const st=this.far?9:5.2,q=(col.charCodeAt(2)*7+col.charCodeAt(4)*3)%3-1;for(let i=-200;i<1300;i+=st){const j=Math.sin(i*1.7)*1.2;if(q>0){g.moveTo(i+j,-60);g.lineTo(i+j-220,460)}else{g.moveTo(i+j-200,-60);g.lineTo(i+j+60,460)}}g.stroke();g.restore();g.globalAlpha=this.far?.62:1;g.strokeStyle=c;g.lineWidth=this.far?2.2:3.8;g.lineJoin='round';g.stroke(p)}}
+    else{const c=chalkC(col);g.fillStyle=PENS.chalk.bg;g.globalAlpha=this.far?.8:1;g.fill(p);g.fillStyle=c;g.globalAlpha=o.flat?(this.far?.5:.95):this.far?.09:.34;g.fill(p);if(!o.flat){g.save();g.clip(p);g.globalAlpha=this.far?.2:.42;g.strokeStyle=c;g.lineWidth=this.far?1.6:1.9;g.beginPath();const st=this.far?9:5.2,q=(col.charCodeAt(2)*7+col.charCodeAt(4)*3)%3-1;for(let i=-200;i<1300;i+=st){const j=Math.sin(i*1.7)*1.2;if(q>0){g.moveTo(i+j,-60);g.lineTo(i+j-220,460)}else{g.moveTo(i+j-200,-60);g.lineTo(i+j+60,460)}}g.stroke();g.restore();g.globalAlpha=this.far?.86:1;g.strokeStyle=c;g.lineWidth=this.far?3.2:Math.max(4.4,2.3/k);g.lineJoin='round';g.stroke(p)}}
     g.restore()}
   // eyes make a thing alive; the mood changes with what happens to it
   eye(x,y,r,o={}){const g=this.g,m=o.mood||this.mood,S=this.st,K='#2a1a3e';if(S==='pixel')r=Math.max(r,7.2);if(S==='neon'||S==='chalk')r=Math.max(r,5.5);const D=S==='neon'?'#fff':S==='chalk'?'#fbf8ee':K;g.save();g.lineCap='round';g.lineJoin='round';const lw=Math.max(2,r*.42);
@@ -106,20 +113,22 @@ Pen.prototype.pic=function(im){const g=this.g;if(!im){DRAW.box(Object.assign(thi
   const ey=im.eyes;if(ey)for(const e of ey)this.eye(e[0],e[1],e[2])};
 
 /* ---------- ready pictures ---------- */
-const bank=new Map();let bankPx=0,MYPIC=null,MYWORD='',HAMMER=0;
-const PIXU=30; // pixels per unit in the pixel look
+const bank=new Map();let bankPx=0,MYPIC=null,MYWORD='',WORDO='',WORDG='',HAMMER=0;
+// a thing nobody knows is a cardboard box with its name on it; hero, obstacle and goal can each have their own
+const obx=t=>t==='box'?'boxo':t,gbx=t=>t==='box'?'boxg':t;DRAW.boxo=p=>{p.o={...p.o,word:WORDO};DRAW.box(p)};DRAW.boxg=p=>{p.o={...p.o,word:WORDG};DRAW.box(p)};
+const PIXU=25; // pixels per unit in the pixel look
 function finish(c,style,k,seed=0,far=0){// last touch that needs the whole picture
   const w=c.width,h=c.height,g=c.getContext('2d');
   if(style==='paper'){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.fillStyle=g.createPattern(grain(),'repeat');g.fillRect(0,0,w,h);g.restore();if(far)return c;const o=mk(w,h),q=o.getContext('2d'),t=mk(w,h),z=t.getContext('2d');z.drawImage(c,0,0);z.globalCompositeOperation='source-in';z.fillStyle='#fffaf0';z.fillRect(0,0,w,h);const r=k*PENS.paper.edge;for(let i=0;i<14;i++)q.drawImage(t,Math.cos(i/14*TAU)*r,Math.sin(i/14*TAU)*r);const o2=mk(w,h),y=o2.getContext('2d');y.shadowColor='rgba(45,18,40,.4)';y.shadowBlur=k*4;y.shadowOffsetX=k*1.6;y.shadowOffsetY=k*3;y.drawImage(o,0,0);y.shadowColor='transparent';y.drawImage(c,0,0);return o2}
   if(style==='clay'){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-atop';g.globalAlpha=.3;g.fillStyle=g.createPattern(grain(),'repeat');g.fillRect(0,0,w,h);g.restore();return c}
-  if(style==='chalk'){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-out';g.globalAlpha=far?.42:.26;const p=g.createPattern(dust(),'repeat');g.translate((seed*71)%190,(seed*37)%190);g.scale(1.3,1.3);g.fillStyle=p;g.fillRect(-200,-200,w+400,h+400);g.restore();return c}
-  if(style==='pixel'){const d=g.getImageData(0,0,w,h),a=d.data,A=new Uint8Array(w*h);for(let i=0;i<A.length;i++)A[i]=a[i*4+3]>120?1:0;const at=(x,y)=>x<0||y<0||x>=w||y>=h?0:A[y*w+x];const q=v=>Math.min(255,Math.round(v/36.4)*36.4);
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=i*4;if(A[i]){let m=1;if(!far){if(!at(x+1,y+1)||!at(x,y+1))m=.74;else if(!at(x-1,y-1)||!at(x,y-1))m=1.22}a[j]=q(a[j]*m);a[j+1]=q(a[j+1]*m);a[j+2]=q(a[j+2]*m+(m<1?18:0));a[j+3]=255}else if(!far&&(at(x+1,y)||at(x-1,y)||at(x,y+1)||at(x,y-1))){a[j]=27;a[j+1]=16;a[j+2]=48;a[j+3]=255}else a[j+3]=0}g.putImageData(d,0,0);return c}
+  if(style==='chalk'){g.save();g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-out';g.globalAlpha=far?.22:.13;const p=g.createPattern(dust(),'repeat');g.translate((seed*71)%190,(seed*37)%190);g.scale(1.3,1.3);g.fillStyle=p;g.fillRect(-200,-200,w+400,h+400);g.restore();return c}
+  if(style==='pixel'){const d=g.getImageData(0,0,w,h),a=d.data,A=new Uint8Array(w*h);for(let i=0;i<A.length;i++)A[i]=a[i*4+3]>120?1:0;const at=(x,y)=>x<0||y<0||x>=w||y>=h?0:A[y*w+x];const put3=(j,r,g,b)=>{const c=palette(clamp(r,0,255),clamp(g,0,255),clamp(b,0,255));a[j]=c[0];a[j+1]=c[1];a[j+2]=c[2];a[j+3]=255};
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,j=i*4;if(A[i]){let m=1;if(!far){if(!at(x+1,y+1)||!at(x,y+1))m=.74;else if(!at(x-1,y-1)||!at(x,y-1))m=1.22}const e=far?((x+y)%2?4:-4):0;put3(j,a[j]*m+e,a[j+1]*m+e,a[j+2]*m+(m<1?18:0)+e)}else if(!far&&(at(x+1,y)||at(x-1,y)||at(x,y+1)||at(x,y-1))){a[j]=27;a[j+1]=16;a[j+2]=48;a[j+3]=255}else a[j+3]=0}g.putImageData(d,0,0);return c}
   return c}
 // size of the picture: 1.6 units square, feet 0.24 above the bottom
 const PAD=1.6,FOOT=.22;
 function bake(id,style,pose,f,px,word){const st=style,k=(st==='pixel'?PIXU:px)/100,n=Math.ceil(PAD*k*100),c=mk(n,n),g=c.getContext('2d',{willReadFrequently:st==='pixel'});g.setTransform(k,0,0,k,n/2-50*k,n-FOOT*100*k-100*k);const p=new Pen(g,st,k,{mood:pose,f,word:word||MYWORD,pic:MYPIC,ham:HAMMER});(DRAW[id]||DRAW.box)(p);return finish(c,st,k,f+pose.length*3)}
-function spr(id,style,pose='ok',f=0,px=96){px=style==='pixel'?PIXU:px<=56?56:px<=110?110:px<=200?200:380;const key=id+'|'+style+'|'+pose+'|'+f+'|'+px+(id==='box'?MYWORD:id==='biscuit'?HAMMER:'');let c=bank.get(key);if(!c){c=bake(id,style,pose,f,px);bankPx+=c.width*c.height;bank.set(key,c);if(bankPx>9e6)trim()}else if(bank.size>120){bank.delete(key);bank.set(key,c)}return c}
+function spr(id,style,pose='ok',f=0,px=96){px=style==='pixel'?PIXU:px<=56?56:px<=110?110:px<=200?200:380;const key=id+'|'+style+'|'+pose+'|'+f+'|'+px+(id.startsWith('box')?[MYWORD,WORDO,WORDG]:id==='biscuit'?HAMMER:'');let c=bank.get(key);if(!c){c=bake(id,style,pose,f,px);bankPx+=c.width*c.height;bank.set(key,c);if(bankPx>9e6)trim()}else if(bank.size>120){bank.delete(key);bank.set(key,c)}return c}
 function trim(){for(const[k,c]of bank){if(bankPx<6e6)break;bankPx-=c.width*c.height;bank.delete(k)}}
 function forget(id){for(const[k,c]of bank)if(k.startsWith(id+'|')){bankPx-=c.width*c.height;bank.delete(k)}}
 // draw a thing standing at x,y (canvas pixels) with height u

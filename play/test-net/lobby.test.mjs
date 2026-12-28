@@ -25,7 +25,7 @@ await test('first visits start with different looks, and a look is kept', async 
 await test('old or broken saved looks do no harm', async () => {
   for (const bad of ['{"color":3,"hat":7}', '{"skin":99,"hair":"<img>","hairColor":-1}', '[1,2]', 'null', '{{{', '{"hair":12}']) {
     const ctx = await b.newContext(); await ctx.addInitScript(v => localStorage.setItem('dayone-look', v), bad); const p = await open({ ctx, local: true }), l = await look(p);
-    check(l.skin < 8 && l.hair < 8 && l.hairColor < 10 && l.color < 8 && l.hat < 8 && Object.values(l).every(Number.isInteger), bad + ' gave ' + JSON.stringify(l));
+    check(l.skin < 8 && l.hair < 16 && l.hairColor < 10 && l.color < 8 && l.hat < 8 && Object.values(l).every(Number.isInteger), bad + ' gave ' + JSON.stringify(l));
     if (bad.includes('"hat":7')) check(l.color === 3 && l.hat === 7, 'jacket and hat were lost'); await ctx.close();
   }
 });

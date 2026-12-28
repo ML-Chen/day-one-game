@@ -381,8 +381,9 @@ function due(){const now=C.currentTime;for(let i=0;i<later.length;i++){const l=l
 
 /* ------------------------------------------------------------------ music that follows the day ------------------------------------------------------------------ */
 // One band plays one piece, a few bars at a time. It always has the next bars mixed before the current ones end.
+const LEVEL={race:.8,cafe:.93,cafe2:.9};// busy pieces a little lower
 class Band{constructor(to){this.to=to;this.cur=null;this.wait=0;this.n=(R()*50)|0;}
-  begin(name){const c=this.cur={name,g:C.createGain(),lay:null,bi:0,jobs:null,t0:0,ready:false,dead:false};c.g.connect(this.to());c.lay=[C.createGain(),C.createGain()];c.lay[1].gain.value=this.energy||0;for(const l of c.lay)l.connect(c.g);const seed=++this.n;c.write=pieceWriter(name,seed,(seed*7)%11);}
+  begin(name){const c=this.cur={name,g:C.createGain(),lay:null,bi:0,jobs:null,t0:0,ready:false,dead:false};c.g.gain.value=LEVEL[name]||1;c.g.connect(this.to());c.lay=[C.createGain(),C.createGain()];c.lay[1].gain.value=this.energy||0;for(const l of c.lay)l.connect(c.g);const seed=++this.n;c.write=pieceWriter(name,seed,(seed*7)%11);}
   fade(sec=1.6){const c=this.cur;if(!c)return;this.cur=null;c.dead=true;const t=C.currentTime;c.g.gain.setTargetAtTime(0,t,sec/4);setTimeout(()=>{for(const h of c.srcs||[])h.stop(.05);try{c.g.disconnect();}catch{}},sec*1000+150);}
   setEnergy(e){this.energy=e;const c=this.cur;if(c&&Math.abs((c.e??0)-e)>.02){c.e=e;c.lay[1].gain.setTargetAtTime(e,C.currentTime,e>.5?.5:1.3);}}
   tick(){const c=this.cur;if(!c)return;const now=C.currentTime;
@@ -425,7 +426,7 @@ export const EFFECTS={
  countdown:E('count',.65,0,7),go:E('go',.7,0,7),fanfare1:E('fan1',.7,0,7),fanfare2:E('fan2',.75,0,7),fanfare3:E('fan3',.8,0,8),fanfare:E('fan2',.75,0,7),
  coo:E('coo',.5,.05,3,.25),flap:E('flap',.62,.06,5,.35),flutter:E('flutter',.45,.08,3,.2),purr:E('purr',.5,.04,3,2.5),squeak:E('squeak',.4,.08,3,.3),gull:E('gull',.35,.06,3,.4),chirp:E('bird',.3,.1,2,.2),woof:E('woof',.5,.08,3,.3),meow:E('meow',.45,.05,3,.4),
  robot:E('robot',.4,.06,3,.1),robotSad:E('robotSad',.4,.02),roll:E('roll',.4,.06),truck:E('truck',.35,0,3),whoosh:E('whoosh',.45,.06),cheer:E('cheer',.5,.02,5),crowdLaugh:E('laugh',.5,.03,5),bagelBounce:E('bounce',.6,.05),bikeBell:E('bike',.4,.02),
- rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),siren:E('honk',.2,.08,2,1)};
+ rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),fwUp:E('fwUp',.4,.08,4,.1),fwBang:E('fwBang',.75,.09,5,.06),wow:E('wow',.65,0,6),siren:E('honk',.2,.08,2,1)};
 export const eventNames=()=>Object.keys(EFFECTS).concat('pianoKey');
 const lastAt={},lastPick={};let surface='';
 const SURF={stone:'stStone',cobble:'stStone',walk:'stStone',pavement:'stStone',wood:'stWood',pier:'stWood',asphalt:'stAsph',road:'stAsph',grass:'stGrass',green:'stGrass',water:'stWater','water edge':'stWater',puddle:'stWater',indoors:'stIn',indoor:'stIn',floor:'stIn'};
@@ -436,7 +437,7 @@ export function play(name,{x,z,volume=1,pitch=1,pan=0,when=0}={}){if(!on())retur
 // Older short form used all over the game: sfx(name, loudness, left/right)
 export function sfx(name,v=1,pan=0){try{return play(name,{volume:Number.isFinite(v)?v:1,pan:clamp(+pan||0,-1,1)});}catch{return null;}}
 // Street piano: 12 keys from middle C (0) to B (11); more keys work too.
-export function pianoKey(i,{x,z,volume=1}={}){if(!on())return null;const bk=ready('piano');if(!bk){loadBank(C,'piano').catch(()=>{});return null;}const n=60+i,s=pick(bk.L,n);let v=.85*volume,pan=clamp((i-6)/14,-.5,.5),lp=0;if(x!==undefined&&ear.set){const q=spat(x,z,4,45);v*=q.g;pan=q.pan;lp=q.lp;}return start({B:bk.B,o:s.o,dur:Math.min(s.dur,2.6),rate:2**((n-s.tag)/12),v,pan,lp,pri:6});}
+export function pianoKey(i,{x,z,volume=1}={}){if(!on())return null;const bk=ready('piano');if(!bk){const t0=performance.now();loadBank(C,'piano').then(()=>{if(performance.now()-t0<1500&&ready('piano'))pianoKey(i,{x,z,volume});}).catch(()=>{});return null;}const n=60+i,s=pick(bk.L,n);let v=.85*volume,pan=clamp((i-6)/14,-.5,.5),lp=0;if(x!==undefined&&ear.set){const q=spat(x,z,4,45);v*=q.g;pan=q.pan;lp=q.lp;}return start({B:bk.B,o:s.o,dur:Math.min(s.dur,2.6),rate:2**((n-s.tag)/12),v,pan,lp,pri:6});}
 // Counts money up one dollar at a time, a little higher and faster each time, then rings the register. Returns the seconds it takes.
 export function countMoney(dollars,onEach){const n=Math.max(1,Math.min(40,Math.round(dollars)));let t=.02;for(let i=0;i<n;i++){const k=i;if(on())after(t,'coins',{pitch:2**(Math.min(k,14)*.5/12),volume:.8+.2*(k%5===0)});if(onEach)setTimeout(()=>onEach(k+1),t*1000);t+=Math.max(.055,.15-.006*i);}if(on())after(t+.05,'register');return t+.05;}
 
@@ -444,10 +445,10 @@ export function countMoney(dollars,onEach){const n=Math.max(1,Math.min(40,Math.r
 // Real places, in the game's metres (east = +x, south = +z)
 const CHURCH=[[-236,266,1],[0,-89,1.122]],SUBWAY=[[152,33],[17,410],[-152,455],[-228,333],[-330,560],[196,120]],HORN=[[900,760],[1000,300],[-700,500]];
 const beds={};function bed(name,v,pan=0){let b=beds[name];if(v<.004){if(b&&b.h&&!b.off){b.off=C.currentTime+3;setG(b.h.g.gain,0,.7);}else if(b&&b.h&&C.currentTime>b.off){b.h.stop(.1);b.h=null;b.v=0;}return;}if(!b)b=beds[name]={v:0};b.off=0;if(!b.h||b.h.dead){const bk=ready('amb'),s=bk&&bk.by[name]?.[0];if(!s)return;b.h=start({B:bk.B,o:s.o+.1+R()*(s.dur-.4),loop:[s.o+.1,s.o+s.dur-.1],v:.0001,to:bus.amb,pri:7});b.v=0;if(!b.h)return;}if(Math.abs(b.v-v)>.006){b.v=v;setG(b.h.g.gain,v,.45);}if(b.h.p&&Math.abs((b.pan||0)-pan)>.03){b.pan=pan;setG(b.h.p.pan,pan,.15);}}
-const T={gull:5,horn:14,bird:4,honk:9,cup:2,sub:8,walk:0,slow:0,k:0};let hourWas=-1,near=[],buskAt=null;
+const T={pk:0,gull:5,horn:14,bird:4,honk:9,cup:2,sub:8,walk:0,slow:0,k:0};let hourWas=-1,near=[],buskAt=null;
 const onPier=(x,z)=>(x-497)*.603+(z-492)*.798>9&&x>430&&x<760;
 function ambience(dt,st){const h=st.hour??15,night=clamp(h>=19.5?(h-19.5)/1.5:h<6.5?(6.5-h)/1.5:0),inn=st.indoors?1:0,out1=1-inn*.82,water=st.water??0;T.slow-=dt;for(const k of['gull','horn','bird','honk','cup','sub','walk'])T[k]-=dt;
-  if(T.slow<=0){T.slow=.12;const kinds={};const see=(L,kind)=>{if(L)for(const n of L){const dx=n.x-ear.x,dz=n.z-ear.z;if(dx>70||dx<-70||dz>70||dz<-70)continue;const d=Math.hypot(dx,dz),k=kind||n.kind;if(!kinds[k]||d<kinds[k].d)kinds[k]={d,x:n.x,z:n.z};}};see(near);const w=st.street;if(w){see(w.trees,'tree');see(w.tables,'table');see(w.spots);}T.kinds=kinds;if(kinds.spray&&!(kinds.hydrant?.d<kinds.spray.d))kinds.hydrant=kinds.spray;const K=(k,near=3,far=40)=>kinds[k]?spat(kinds[k].x,kinds[k].z,near,far):{g:0,pan:0};
+  if(T.slow<=0){T.slow=.12;const kinds={};const see=(L,kind)=>{if(L)for(const n of L){const dx=n.x-ear.x,dz=n.z-ear.z;if(dx>70||dx<-70||dz>70||dz<-70)continue;const d=Math.hypot(dx,dz),k=kind||n.kind;if(!kinds[k]||d<kinds[k].d)kinds[k]={d,x:n.x,z:n.z};}};see(near);const w=st.street;if(w){see(w.trees,'tree');see(w.tables,'table');see(w.spots);}T.kinds=kinds;if((kinds.piano||kinds.chimes)&&!ready('piano')&&C.currentTime>T.pk){T.pk=C.currentTime+10;loadBank(C,'piano').catch(()=>{});}if(kinds.spray&&!(kinds.hydrant?.d<kinds.spray.d))kinds.hydrant=kinds.spray;const K=(k,near=3,far=40)=>kinds[k]?spat(kinds[k].x,kinds[k].z,near,far):{g:0,pan:0};
     bed('city',(.30-.12*night)*out1*(1-.45*water));bed('water',water*.5*out1);const tr=K('tree',4,28);bed('leaves',Math.max(tr.g*.4,.05)*out1,tr.pan*.6);bed('crickets',night*(.05+.3*Math.max(tr.g,st.surface==='grass'?.7:0))*out1,tr.pan*.4);
     const cf=K('cafe',4,30),tb=K('table',4,24),cc=cf.g>tb.g?cf:tb;bed('murmur',Math.max(cc.g*.45*(1-.4*night),/caf|sal/i.test(st.place||'')?.4:0),cc.pan*.7);const fo=K('fountain',3,30),hy=K('hydrant',3,26),ff=fo.g>hy.g?fo:hy;bed('fountain',ff.g*.5,ff.pan);
     // street musician

@@ -28,7 +28,7 @@ const ICO={
  send(p){p.b(8,24,54,54,8,'#fff3df');T_(p,'pizza',22,48,22);T_(p,'star',47,48,22);T_(p,'duck',22,74,22);T_(p,'cat',47,74,22);arrow(p,78,50,0,.95,'#1fa79a')},
  open(p){p.b(38,24,54,54,8,'#fff3df');T_(p,'pizza',52,48,22);T_(p,'star',77,48,22);T_(p,'duck',52,74,22);T_(p,'cat',77,74,22);arrow(p,22,50,0,.95,'#d63a7e')},
  link(p){p.l('M42 58L58 42',10,'#1fa79a');p.l('M52 28L62 18Q76 8 86 20Q94 32 82 42L70 52M48 72L38 82Q24 92 14 80Q6 68 18 58L30 48',11,'#1fa79a')},
- plus(p){p.l('M50 18V82M18 50H82',16,'#ffb52e')},
+ plus(p){p.l('M50 18V82M18 50H82',18,'#e4483a')},
  hammer(p){p.l('M26 90L62 42',12,'#a8623a');p.f('M34 26L60 8L92 34L80 50L66 40L54 48Z','#e4483a');p.f('M80 50L92 34L98 40L86 56Z','#b52f3a')},
  eye(p){p.eye(50,50,30)},eraser(p){p.f('M12 60L52 16L88 48L48 92Z','#ff8fb0');p.f('M12 60L30 40L66 72L48 92Z','#fff3df')},
  // what the hero does
@@ -101,7 +101,7 @@ function num(p,n,o,small){const big=!small;const P={1:[[50,60]],3:[[26,54],[74,5
 // which picture stands for which way of saying it
 const WAYPIC={more:'n400',fewer:'fewer',n1:'n1',n3:'n3',n7:'n7',n12:'n12',show:'high',v2:'v2',push:'roll',ok:'reach',there:'start',look:'look',end:'end',need5:'five',need10:'ten',stopit:'stop',flip:'flip',wall:'wall'};
 const icoBank=new Map();
-function icon(id,px=84,o={}){const h=o.h||'pizza',b=o.o||'shark',t=o.t||h,key=[id,px,h,b,t,o.st||'clay',h==='mine'||b==='mine'?MYSTAMP:'',h==='box'||b==='box'||t==='box'?MYWORD:''].join('|');let c=icoBank.get(key);if(!c){if(icoBank.size>220)icoBank.delete(icoBank.keys().next().value);const k=px/100;c=mk(px*1.16,px*1.16);const g=c.getContext('2d');g.setTransform(k,0,0,k,px*.08,px*.07);const f=ICO[id]||ICO[WAYPIC[id]];const p=new Pen(g,'clay',k,{});if(f)f(p,h,b,t);else T_(p,DRAW[id]?id:'box',50,94,84);icoBank.set(key,c)}
+function icon(id,px=84,o={}){const h=o.h||'pizza',b=o.o||'shark',t=o.t||h,key=[id,px,h,b,t,o.st||'clay',h==='mine'||b==='mine'?MYSTAMP:'',[h,b,t].some(x=>x.startsWith('box'))?[MYWORD,WORDO,WORDG]:''].join('|');let c=icoBank.get(key);if(!c){if(icoBank.size>220)icoBank.delete(icoBank.keys().next().value);const k=px/100;c=mk(px*1.16,px*1.16);const g=c.getContext('2d');g.setTransform(k,0,0,k,px*.08,px*.07);const f=ICO[id]||ICO[WAYPIC[id]];const p=new Pen(g,'clay',k,{});if(f)f(p,h,b,t);else T_(p,DRAW[id]?id:'box',50,94,84);icoBank.set(key,c)}
   const d=mk(c.width,c.height);d.getContext('2d').drawImage(c,0,0);d.className='ic';return d}
 let MYSTAMP=0;
 // a thing on a card, in the chosen look

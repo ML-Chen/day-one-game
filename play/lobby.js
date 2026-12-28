@@ -11,7 +11,7 @@
 // that come from other players are the five small checked numbers of their look.
 
 import { COLORS, HATS, HAIRS, SKINS, HAIR_COLORS, LOOK as LISTS, takeLinkSecret } from './net.js';
-import { PICTURES, SCENES, MARKS, PARTS, DICE, person } from './lobby-art.js';
+import { PICTURES, SCENES, MARKS, PARTS, DICE, NO_HAT, person } from './lobby-art.js';
 import { qr } from './net-qr.js';
 
 const SLOW_MS = 20000;
@@ -40,7 +40,7 @@ const TABS = {
 };
 const any = n => Math.floor(Math.random() * n);
 
-export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
+export function createLobby({ net, onPlay, look: startLook, hairs = 16 } = {}) {
   const hairList = (Array.isArray(hairs) ? hairs : [...HAIRS.keys()].slice(0, hairs)).filter(i => HAIRS[i]);
   if (!document.querySelector('link[data-lobby]')) {
     const l = document.createElement('link');
@@ -85,7 +85,8 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
   const small = (k, i) => k === 'hair' ? `<span class="lo-thumb">${person({ ...look, hat: 0, hair: i })}</span>`
     : k === 'hat' ? `<span class="lo-thumb">${person({ ...look, hat: i })}</span>` : `<span class="lo-dot" style="background:${LISTS[k][i]}"></span>`;
   const choices = () => (tab === 'hair' ? hairList : [...LISTS[tab].keys()]).map(i => `<label title="${TABS[tab][1](i)}"><input type="radio" name="lo-part" value="${i}" aria-label="${TABS[tab][1](i)}" ${i === look[tab] ? 'checked' : ''}>${small(tab, i)}</label>`).join('');
-  const tabs = () => Object.keys(TABS).map(k => `<button type="button" role="tab" data-act="tab" data-tab="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" aria-label="${TABS[k][0]}" title="${TABS[k][0]}">${PARTS[k](look)}</button>`).join('');
+  const tabNames = () => Object.keys(TABS).filter(k => k !== 'hat' || !NO_HAT.has(look.hair));
+  const tabs = () => tabNames().map(k => `<button type="button" role="tab" data-act="tab" data-tab="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" aria-label="${TABS[k][0]}" title="${TABS[k][0]}">${PARTS[k](look)}</button>`).join('');
   const chooser = () => `<div class="lo-me" style="--rows:${Math.max(3, Math.ceil(hairList.length / 4))}"><div class="lo-face">${person(look)}</div>
     <fieldset class="lo-row" role="tabpanel" aria-label="${TABS[tab][0]}">${choices()}</fieldset>
     <div class="lo-tabs"><button type="button" class="lo-dice" data-act="dice" aria-label="Surprise me" title="Surprise me">${DICE}</button><div role="tablist" aria-label="Change your look">${tabs()}</div></div></div>`;
@@ -103,7 +104,7 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
   function setTab(k) { tab = k; redraw(); box.querySelector(`[data-tab=${k}]`).focus(); }
   box.addEventListener('keydown', e => {
     if (e.target.dataset?.act !== 'tab') return;
-    const keys = Object.keys(TABS), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const keys = tabNames(), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (d) { e.preventDefault(); setTab(keys[(keys.indexOf(tab) + d + keys.length) % keys.length]); }
   });
   box.addEventListener('change', e => {
@@ -204,6 +205,7 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
       case 'dice': {
         const was = JSON.stringify(look);
         do Object.assign(look, surprise()); while (JSON.stringify(look) === was);
+        if (!tabNames().includes(tab)) tab = 'hair';
         saveLook(); redraw();
         if (!calm()) b.firstChild.animate?.([{ transform: 'rotate(0) scale(.8)' }, { transform: 'rotate(360deg)' }], { duration: 420, easing: 'ease-out' });
         return;

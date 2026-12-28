@@ -60,11 +60,13 @@ const HAIR_ART = [
 const mix = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 const pick = (list, i) => list[i] ?? list[0];
 const COVERS = new Set(['beanie', 'cap', 'bucket', 'beret', 'helmet']);
+/** Nothing goes on top of a turban or a patka. */
+export const NO_HAT = new Set([14, 15]);
 
-/** Head and shoulders of a player. mood: 'happy' or 'sleep'. */
+/** Head and shoulders of a player. mood: 'happy', 'sleep' or 'cheer'. */
 export function person(look = {}, mood = 'happy') {
   const c = pick(COLORS, look.color), d = mix(c, 0.74), skin = pick(SKINS, look.skin), skin2 = mix(skin, 0.82), hc = pick(HAIR_COLORS, look.hairColor);
-  const hat = pick(HATS, look.hat), hairNo = HAIR_ART[look.hair] ? look.hair : 0, dark = parseInt(hc.slice(1, 3), 16) < 0x50;
+  const hat = NO_HAT.has(look.hair) ? 'none' : pick(HATS, look.hat), hairNo = HAIR_ART[look.hair] ? look.hair : 0, dark = parseInt(hc.slice(1, 3), 16) < 0x50;
   let [back, front] = HAIR_ART[hairNo](hc, mix(hc, dark ? 1.22 : 0.78));
   if (COVERS.has(hat)) {              // a hat hides the hair above its brim
     // An inner <svg> cuts off what is outside it. (clip-path="url(#id)" can fail on pages with a <base> tag.)
@@ -73,6 +75,8 @@ export function person(look = {}, mood = 'happy') {
   }
   const face = mood === 'sleep'
     ? '<path d="M37 45q4 3 8 0M55 45q4 3 8 0" stroke="#1d1428" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M46 56h8" stroke="#1d1428" stroke-width="2.6" stroke-linecap="round"/>'
+    : mood === 'cheer'
+    ? '<path d="M37 47q4-7 8 0M55 47q4-7 8 0" stroke="#1d1428" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M39 52q11 16 22 0z" fill="#8a2f3a" stroke="#5b2028" stroke-width="1.6" stroke-linejoin="round"/><path d="M41 53h18l-2 3H43z" fill="#fff"/><circle cx="34" cy="53" r="4" fill="#e0655a" opacity=".45"/><circle cx="66" cy="53" r="4" fill="#e0655a" opacity=".45"/>'
     : '<ellipse cx="41" cy="45" rx="4.6" ry="5" fill="#fff"/><ellipse cx="59" cy="45" rx="4.6" ry="5" fill="#fff"/>' + eye(41.6, 45.4, 3.1) + eye(58.4, 45.4, 3.1) + '<path d="M41 53.5q9 9 18 0z" fill="#fff" stroke="#5b2028" stroke-width="1.6" stroke-linejoin="round"/><circle cx="34.5" cy="53" r="3.6" fill="#e0655a" opacity=".38"/><circle cx="65.5" cy="53" r="3.6" fill="#e0655a" opacity=".38"/>';
   const zz = mood === 'sleep' ? '<path d="M82 20h9l-9 9h9M91 6h7l-7 7h7" stroke="#8a5cc2" stroke-width="3" fill="none" stroke-linejoin="round" stroke-linecap="round"/>' : '';
   return svg('100 100', `${back}<path d="M10 100c0-20 12-29 30-31h20c18 2 30 11 30 31z" fill="${c}"/><path d="M50 74v26" stroke="${d}" stroke-width="3"/><path d="M36 68l14 12 14-12-5-4H41z" fill="${d}"/><path d="M42 58h16v11q-8 7-16 0z" fill="${skin2}"/><circle cx="26" cy="46" r="5" fill="${skin2}"/><circle cx="74" cy="46" r="5" fill="${skin2}"/><rect x="26" y="20" width="48" height="45" rx="22" fill="${skin}"/>${face}${front}${HAT_ART[hat] ?? ''}${zz}`, 'class="lo-person"');

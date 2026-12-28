@@ -21,4 +21,6 @@ The instrument notes in `audio/fx/` (piano, harp, vibraphone, flute, clarinet, b
 
 The notes were shortened, tuned, evened out in loudness and packed together for the web.
 
-Everything else (footsteps, animals, bells, ferry horn, water, wind, crowd, traffic, coins and other effects) was computed by our own code. There are no recordings of real people in these files.
+The jingles and a few effects also use these notes: right and wrong answers, picking something up, fanfares, race countdown, pigeon photo, shop door, bicycle bell, the street piano, and the small clicks inside the coins, cash register, camera, rubber stamp and café cups.
+
+All other sounds (footsteps, animals, church bell, ferry horn, water, wind, crowd, laughter, traffic, subway and so on) were computed by our own code. The sound effects contain no recordings of real people.

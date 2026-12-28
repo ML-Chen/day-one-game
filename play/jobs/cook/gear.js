@@ -40,6 +40,7 @@ const SH={
  rKnife:()=>{const s=lathe([[0,0],[.013,0],[.015,.006],[.013,.020],[0,.022]],16).paint(0x2a3038,.3);s.add(rbox(.0018,.075,.05,.0006).paint(steel,.12,1).at(0,.055,0));return s;},
  rShake:()=>{const s=lathe([[0,0],[.013,0],[.015,.006],[.013,.020],[0,.022]],16).paint(0x2a3038,.3);s.add(lathe([[0,.022],[.017,.022],[.022,.03],[.022,.062],[.018,.066],[0,.067]],18).paint((x,y)=>y>.056?lin(brass):lin(0xe9b872),.2));return s;},
  tablet:()=>{const s=new Shape();s.add(rbox(.205,.142,.010,.004).paint(0x2a3038,.2).at(0,.092,0,-.28));s.add(rbox(.03,.10,.008,.003).paint(brass,.2,1).at(0,.05,-.028,.32));s.add(rbox(.11,.007,.075,.003).paint(brass,.2,1).at(0,.0035,-.02));return s;},
+ broth:()=>sphere(1,14,8).map((x,y,z)=>[x*.0275,y*.004,z*.0275]).normals().paint(0xa4581c,.05,0,0,.5),stain:()=>{const s=sphere(1,12,8).map((x,y,z)=>{const a=Math.atan2(z,x),q=1+.28*Math.sin(a*3+1)+.14*Math.sin(a*7);return[x*.013*q,z*.016*q,y*.003];}).normals();return s.paint(0xe08a2a,.12,0,0,.4);},
  clip:()=>{const s=rbox(.018,.022,.010,.002).paint(0xb3202c,.3);return s;},
  card:()=>rbox(.13,.0016,.09,.0005).paint(0xfff2cf,.8),
  plug:()=>new Shape()};

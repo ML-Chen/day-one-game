@@ -4,9 +4,11 @@ import * as THREE from 'three';
 const v3=(...a)=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.Vector4(...a)}),v2=(...a)=>new THREE.Uniform(new THREE.Vector2(...a)),f=x=>({value:x});
 export const blank=(r=255,g=r,b=r,a=255)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,a]),1,1);t.needsUpdate=true;return t;};
 // uSun: direction the light comes from (kept steep enough to reach the street). uSunD: where the sun or moon stands in the sky.
+// stands in for the shadow picture while moving shadows are off: the shader needs a depth texture that compares, even when it is not read
+export const noShadow=new THREE.DepthTexture(1,1);noShadow.compareFunction=THREE.LessEqualCompare;noShadow.minFilter=noShadow.magFilter=THREE.LinearFilter;noShadow.needsUpdate=true;
 export const U={uSun:v3(.6,.4,-.7),uSunD:v3(.6,.2,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0004,.004,.8,6),
   uShH:f(blank(0)),uShF:f(0),uShR:v4(-850,-1050,1/2048,1/2048),uBldR:v3(-850,-1050,1/2048),uBldH:f(blank(0)),uAO:f(blank(200)),uGlow:f(blank(0)),uWall:f(blank(255)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),uShop:v3(.5,.3,.12),
-  uDyn:f(null),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
+  uDyn:f(noShadow),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
   uSkyA:f(blank(0,0,0,255)),uSkyB:f(blank(0,0,0,255)),uSkyMix:f(0),uSkyRot:v2(0,0),uSkyZ:v3(.05,.16,.5),uSkyM:v3(.25,.3,.6),uSkyH:v3(.7,.4,.4),uSkyW:v3(1.4,.6,.2),uSkyG:v3(1,.5,.2),uSkyK:f(1),uWarm:v3(1,.70,.38)};
 // The film curve. glow.js uses the same text, so the picture is the same with and without post-processing.
 export const FILM=`
@@ -99,7 +101,9 @@ void main(){vec3 a=uCol*vC;float al=1.;
  a*=1.+1.15*exp(-dot(a,vec3(.33))*6.)*smoothstep(.03,.085,a.r-a.b);
  float d=smoothstep(-.05,.22,nl)*.80+smoothstep(.2,.9,nl)*.22;
 #elif defined(LEAF)
- float d=max(nl,0.)*.55+.32+pow(max(dot(-V,uSun),0.),3.)*1.1;
+ // leaves: calm, natural greens; a warm sun must not turn them neon yellow
+ a=mix(a,vec3(dot(a,vec3(.3,.5,.2))),.14)*vec3(.80,.86,.95);a/=1.+1.3*a.g;
+ float d=max(nl,0.)*.55+.20+pow(max(dot(-V,uSun),0.),3.)*.55;
 #else
  float d=max(nl,0.);
 #endif

@@ -57,3 +57,4 @@ body.photo #hud{opacity:0;pointer-events:none}body.photo #hud button{pointer-eve
 #view .alb{left:calc(20px + var(--sal));bottom:calc(18px + var(--sab))}#view .shut img,#view .shut svg{width:56px;height:56px}
 #view .shut{display:flex;align-items:center;justify-content:center;padding:0}
 .four{flex-wrap:nowrap}.four .pic{flex:1 1 0;min-width:0}@media (max-width:560px){.four{flex-wrap:wrap}.four .pic{flex:0 0 44%}}
+@media (orientation:portrait){#view .shut{right:50%;margin-right:-54px;top:auto;bottom:calc(18px + var(--sab))}#view .tag{top:calc(50% + 74px);bottom:auto}}

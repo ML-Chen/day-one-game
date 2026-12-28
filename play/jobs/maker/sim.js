@@ -342,7 +342,7 @@ function judge(who,r,s){const st=r.st,V=s.verb,laugh=st.laugh+(s.n>=100?2:0)+(s.
   else if(r.t<3.5){o.m='short';o.again=0}
   else if(laugh>=2.6){o.m='laugh';o.again=3}
   else if(busy>=4&&who==='friend'){o.m='busy';o.again=0}
-  else if(st.bonks>=1&&st.bonks<=(who==='brother'?4:3)){o.m='again';o.again=st.bonks>2?2:3}
+  else if(st.bonks>=1&&st.bonks<=4){o.m='again';o.again=st.bonks>2?2:3}
   else if(st.bonks>4){o.m='hard';o.again=0}
   else{o.m=who==='brother'?'good':st.near>=4||st.moves>9?'good':'easy';o.again=o.m==='good'?1:0}
   return o}

@@ -76,11 +76,11 @@ export class Hair{
     if(o.extra)o.extra(roots,M,R); // hand-placed locks, such as a comb-over
     const N=this.N=roots.length;this.root=new Float32Array(N*3);this.nrm=new Float32Array(N*3);this.g=new Uint8Array(N);this.ang=new Float32Array(N);this.Y=new Float32Array(N);
     this.pos=new Float32Array(N*K*3);this.prev=new Float32Array(N*K*3);this.S=new Float32Array(N*(K-1)*3);this.L=new Float32Array(N);this.L0=new Float32Array(N);this.ax=new Float32Array(N);this.av=new Float32Array(N);
-    this.wet=new Float32Array(N);this.hold=new Float32Array(N);this.curl=new Float32Array(N).fill(1);this.set=new Float32Array(N);this.mess=new Float32Array(N);this.layer=new Float32Array(N);this.seed=new Float32Array(N);this.blunt=new Float32Array(N);this.thick=new Float32Array(N);this.tie=new Int16Array(N).fill(-1);this.wake=new Float32Array(N).fill(1.5);this.foam=new Float32Array(N);
+    this.wet=new Float32Array(N);this.hold=new Float32Array(N);this.curl=new Float32Array(N).fill(1);this.set=new Float32Array(N);this.mess=new Float32Array(N);this.layer=new Float32Array(N);this.seed=new Float32Array(N);this.blunt=new Float32Array(N);this.thick=new Float32Array(N);this.tie=new Int16Array(N).fill(-1);this.wake=new Float32Array(N).fill(1.5);this.foam=new Float32Array(N);this.tuck=new Uint8Array(N);this.faceY=person.h.eye[1]+.035;this.faceW=o.tuck||0;
     this.colr=new Uint8Array(N*COLS*4);this.data=new Float32Array(N*COLS*4);this.base=new Float32Array(N*3);
     const c0=lin(o.color??0x2a1a14),c1=o.color2!==undefined?lin(o.color2):c0;const f=V();roots.forEach((r,i)=>{r.q.toArray(this.root,i*3);r.n.toArray(this.nrm,i*3);this.g[i]=r.g;this.ang[i]=r.a;this.Y[i]=r.Y;this.seed[i]=R();const b=r.g===1?o.beard:null;
       this.L[i]=this.L0[i]=Math.max(.004,r.len??(b?(typeof b.len==='function'?b.len(r.a,r.q.y-person.h.mouth[1],R):b.len*(.8+.4*R())):o.len(r.a,r.Y,R,r.q)));this.thick[i]=(r.w??1)*(.85+.3*R());this.layer[i]=R();
-      const fl=r.flow||(b?[r.n.x*.55,-1,r.n.z*.35+.12]:o.flow?o.flow(r.q,r.n,r.a,r.Y,R):null)||this.fall(r);const m=o.mess??.12;for(let k=0;k<K-1;k++){const s=k*3+i*(K-1)*3;f.set(fl[0]+(R()-.5)*m,fl[1]+(R()-.5)*m,fl[2]+(R()-.5)*m).normalize();f.toArray(this.S,s);}
+      if(o.tuck&&r.g===0&&Math.abs(r.a)<1.5)this.tuck[i]=r.q.x>(o.part||0)?1:2;const fl=r.flow||(b?[r.n.x*.55,-1,r.n.z*.35+.12]:o.flow?o.flow(r.q,r.n,r.a,r.Y,R):null)||this.fall(r);const m=o.mess??.12;for(let k=0;k<K-1;k++){const s=k*3+i*(K-1)*3;if(r.path){const u=r.path(k,K);f.set(u[0],u[1],u[2]).normalize();this.hold[i]=1;}else f.set(fl[0]+(R()-.5)*m,fl[1]+(R()-.5)*m,fl[2]+(R()-.5)*m).normalize();f.toArray(this.S,s);}
       const cc=b?lin(b.color??o.color):r.color?lin(r.color):R()<(o.mix??0)?c1:c0;this.setCol(i,0,K,cc.r,cc.g,cc.b,1);});
     this.typeOf=i=>this.g[i]===1?(TYPES[o.beard.type]||TYPES.wavy):T;this.tB=o.beard?(TYPES[o.beard.type]||TYPES.wavy):T;
     this.gv=V(0,-9.8,0);this.wind=null;this.dirtyCap=true;this.ties=[];this.capInit();
@@ -102,7 +102,7 @@ export class Hair{
   step(dt,calm=0){const{N,pos,prev,S,L,root,ax,av,wake,layer,hold,wet,tie}=this,M=this.map,c=M.c,rad=M.rad,gx=this.gv.x,gy=this.gv.y,gz=this.gv.z,dt2=dt*dt,damp=calm?.55:Math.pow(.10,dt*3.2),gl=Math.hypot(gx,gy,gz)||1,ux=gx/gl,uy=gy/gl,uz=gz/gl,W=this.wind,cape=this.cape,T0=this.type,TB=this.tB;let moving=0;
     for(let i=0;i<N;i++){if(wake[i]<=0)continue;wake[i]-=dt;moving++;const T=this.g[i]===1?TB:T0;
       const want=this.axis(i);if(calm){ax[i]=want;av[i]=0;}else{av[i]+=(want-ax[i])*260*dt;av[i]*=Math.exp(-dt*9);ax[i]+=av[i]*dt;if(Math.abs(want-ax[i])>.0006||Math.abs(av[i])>.004)wake[i]=Math.max(wake[i],.25);}
-      let seg=Math.max(.0002,ax[i]/(K-1)),i3=i*3,b=i*K*3;pos[b]=root[i3];pos[b+1]=root[i3+1];pos[b+2]=root[i3+2];const w=wet[i],hd=hold[i]*(1-w),sl=T.stiff*(1-w*.55)*(1+this.set[i]*.4),lay=layer[i],lx=1-lay;let far=0;
+      let seg=Math.max(.0002,ax[i]/(K-1)),i3=i*3,b=i*K*3;pos[b]=root[i3];pos[b+1]=root[i3+1];pos[b+2]=root[i3+2];const tk=this.tuck[i],w=wet[i],hd=hold[i]*(1-w),sl=T.stiff*(1-w*.55)*(1+this.set[i]*.4),lay=layer[i],lx=1-lay;let far=0;
       let px=pos[b],py=pos[b+1],pz=pos[b+2],k0=1;const ti=tie[i];if(ti>=0){k0=this.tieStep(i,ti,dt);px=pos[b+(k0-1)*3];py=pos[b+(k0-1)*3+1];pz=pos[b+(k0-1)*3+2];if(k0>=K)continue;if(k0>1)seg=Math.max(.001,(ax[i]-this.tieD[i])/(K-k0));}
       for(let k=k0;k<K;k++){const a=b+k*3,s=(i*(K-1)+k-1)*3;let x=pos[a],y=pos[a+1],z=pos[a+2];const d=(k-k0+.5)*seg;let st=Math.exp(-d/sl);st=st+(1-st)*hd*.96;
         let vx=(x-prev[a])*damp,vy=(y-prev[a+1])*damp,vz=(z-prev[a+2])*damp;prev[a]=x;prev[a+1]=y;prev[a+2]=z;x+=vx+gx*dt2;y+=vy+gy*dt2;z+=vz+gz*dt2;
@@ -112,6 +112,7 @@ export class Hair{
         dx=x-px;dy=y-py;dz=z-pz;l=seg/(Math.sqrt(dx*dx+dy*dy+dz*dz)||1);x=px+dx*l;y=py+dy*l;z=pz+dz*l;
         // head, neck, cape
         dx=x-c[0];dy=y-c[1];dz=z-c[2];l=Math.sqrt(dx*dx+dy*dy+dz*dz)||1;if(l<.19){const r=rad(dx,dy,dz)+.0022+T.vol*(1-w*.72)*(.0025+.0125*lay)*Math.min(1,d*14)+ (T.puff?0:.0012*k*.2);if(l<r){const e=r/l;x=c[0]+dx*e;y=c[1]+dy*e;z=c[2]+dz*e;}}
+        if(tk&&z>c[2]+.012&&y<this.faceY+.05){const lim=this.faceW*ss(this.faceY+.05,this.faceY-.012,y)*(1+.10*lay);if((tk===1?x:-x)<lim)x+=((tk===1?lim:-lim)-x)*.35;}
         if(y<this.neckY+.055){const nz=z-this.neckZ,nr=.052+.010*lay,q2=x*x+nz*nz;if(q2<nr*nr){const e=nr/Math.sqrt(q2+1e-9);x*=e;z=this.neckZ+nz*e;}if(cape)y=Math.max(y,cape(x,z)+.004+.010*lay);}
         const mx=x-prev[a],my=y-prev[a+1],mz=z-prev[a+2],m2=mx*mx+my*my+mz*mz;if(m2>far)far=m2;pos[a]=x;pos[a+1]=y;pos[a+2]=z;px=x;py=y;pz=z;}
       if(far>1.2e-6&&wake[i]<.35)wake[i]=.35;}

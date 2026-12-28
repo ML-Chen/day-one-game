@@ -3,7 +3,8 @@ export const ROOT=new URL('../',import.meta.url);
 let done=0,total=0,cb=()=>{};export const onProgress=f=>cb=f;
 export const progress=()=>total?done/total:0;
 // Some servers unpack .gz files by themselves, so look at the first two bytes instead of trusting the name.
-export async function gz(path){total++;const r=await fetch(new URL(path,ROOT));if(!r.ok)throw Error(path+' '+r.status);let b=await r.arrayBuffer();const h=new Uint8Array(b,0,2);
+const kept=new Map();export function gz(path){let p=kept.get(path);if(!p){p=gz1(path);if(/masks|ground|height/.test(path)){kept.set(path,p);setTimeout(()=>kept.delete(path),90000);p.catch(()=>kept.delete(path));}}return p;} // two parts of the game read the same map: load it once
+async function gz1(path){total++;const r=await fetch(new URL(path,ROOT));if(!r.ok)throw Error(path+' '+r.status);let b=await r.arrayBuffer();const h=new Uint8Array(b,0,2);
   if(h[0]===0x1f&&h[1]===0x8b)b=await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();done++;cb(done/total);return b;}
 export async function json(path){total++;const r=await fetch(new URL(path,ROOT));if(!r.ok)throw Error(path+' '+r.status);const j=await r.json();done++;cb(done/total);return j;}
 export async function image(path){total++;const r=await fetch(new URL(path,ROOT));if(!r.ok)throw Error(path+' '+r.status);const b=await createImageBitmap(await r.blob(),{imageOrientation:'none',premultiplyAlpha:'none',colorSpaceConversion:'none'});done++;cb(done/total);return b;}
