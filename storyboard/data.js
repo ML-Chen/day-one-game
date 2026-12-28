@@ -20,7 +20,10 @@ const FRAMES = [
  {img:'pets', t:'Talking your parents into a pet', alt:'A kid kneels in an animal shelter while a scruffy dog licks their face',
   b:[],
   p:'You can adopt a dog, cat, rabbit, snake, lizard, bird, or fish. First you have to convince your parents, and then you have to do the real work: walks, hay, a heat lamp, or a clean tank.'},
- {img:'bagels', t:'You asked for 40 bagels and got 400', alt:'A mountain of bagels blocks a dentist’s door while delivery robots line up with more',
+ {img:'church', t:'Sunday at church, if you want to go', alt:'A teenager arrives alone at a sunlit church while an older woman in a grand hat makes room in the pew',
+  b:[{w:'Woman in the big hat',s:'Sit here, honey. The next hymn is a long one.',x:4,y:5}],
+  p:'You can walk into a neighborhood Episcopal church by yourself, in high school or as an adult. You can sing, help ring the bells, serve lunch to neighbors, or bring your pet to be blessed in October. The game never rewards you for going or punishes you for staying home.'},
+ {img:'bagels', t:'You asked for 40 bagels and got 400', alt:'A mountain of bagels sits on a cobblestone street in front of a surprised dentist',
   b:[{w:'Sal’s baker',s:'Four hundred bagels. To one dentist. Do you know what a dentist does with four hundred bagels?',x:4,y:5,a:'baker_1'}],
   p:'You signed the order without checking it. Mistakes happen in the real city, so now you have to get rid of 400 bagels before noon. The pigeons outside have noticed.'},
  {img:'roof', t:'A key to the roof', alt:'Two friends look out from a rooftop with a water tank at golden hour',
@@ -51,7 +54,7 @@ const FRAMES = [
 const FAMILY = [
  {img:'wedding', big:1, t:'A wedding on the pier', alt:'A couple under a flower arch by the Brooklyn Bridge at sunset, with friends cheering',
   b:[{w:'Your little cousin',s:'I only dropped the rings once.',x:4,y:6}],
-  p:'The guests are the people you helped in earlier years, so every player’s wedding has a different crowd.'},
+  p:'You can marry on the pier, at City Hall, or in church. The guests are the people you helped in earlier years, so every player’s wedding has a different crowd.'},
  {img:'shoes', t:'You’re late, and your toddler won’t wear shoes', alt:'A parent dressed for work kneels by the door as a toddler runs off with one shoe', b:[],
   p:'You can bargain, race, or let the toddler pick the shoes. The choice follows you to work, where you give a speech wearing one dinosaur sticker.'},
 ];
