@@ -10,7 +10,7 @@ export async function build(ctx){const {THREE,scene,q,pbr}=ctx;const V=(x,y,z)=>
   const az=N('saz',7)*Math.PI/180,el=N('sel',22)*Math.PI/180;
   await C.ready(ctx);const rom=!q.sky&&await has('/hdr/rom_dawn.hdr'),sky=q.sky||(rom?'rom_dawn':'qwantani_sunrise_puresky');
   const skyWin=rom&&await has('/hdr/w_shlane.hdr')?'shlane':null;
-  await ctx.setSky(sky,{...(rom?{sunAz:N('ssaz',48),win:skyWin}:{rotate:N('rot',0)}),envIntensity:N('env',rom?1.05:.55),bgIntensity:N('bg',rom?.85:.5),sunIntensity:N('sun',11),sunColor:0xffbe74,sunDir:[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)],shadowSize:17,shadowRes:4096,target:[0,2,-10]});
+  await ctx.setSky(sky,{...(rom?{sunAz:N('ssaz',48),win:skyWin}:{rotate:N('rot',0)}),envIntensity:N('env',rom?1.05:.55),bgIntensity:N('bg',rom?1.0:.5),sunIntensity:N('sun',11),sunColor:0xffbe74,sunDir:[Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)],shadowSize:17,shadowRes:4096,target:[0,2,-10]});
   ctx.sun.shadow.normalBias=.015;ctx.sun.shadow.bias=-.0003;ctx.renderer.shadowMap.type=THREE.PCFShadowMap;ctx.sun.shadow.radius=2.2;
   const std=(c,r=.8,m=0,x={})=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,...x});
   const [b1,b2,b3,roofM,stoneM,plaster,pave,wood]=await Promise.all([pbr('brick_wall_006'),pbr('brick_wall_006'),pbr('brick_wall_006'),pbr('grey_roof_tiles',1,{color:0x8d9092}),pbr('plastered_wall',1,{color:0xb5aca0}),pbr('worn_plaster_wall',1,{color:0xd9d2c4}),pbr('large_grey_tiles',1),pbr('wood_planks_grey',1,{color:0x9a8878})]);

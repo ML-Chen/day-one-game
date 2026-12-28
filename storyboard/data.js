@@ -5,8 +5,8 @@ const FRAMES = [
  {img:'class', t:'A geometry lesson with a clay elephant', alt:'A teacher points at a clay elephant that has collapsed on broken breadstick legs',
   b:[{w:'Teacher',s:'Twice as tall, eight times as heavy. The legs did not get the message.',x:30,y:5}],
   p:'Your teacher makes a clay elephant twice as tall. It now weighs eight times as much, but its legs are only four times as strong, so they snap.'},
- {img:'pool', t:'The school swim meet', alt:'A swimmer races in a bright indoor pool while teammates cheer and a pigeon stands on a starting block',
-  b:[{w:'Coach',s:'Lane four is a pigeon. Do not let it get in your head!',x:4,y:5}],
+ {img:'pool', t:'The school swim meet', alt:'A swimmer races in a bright indoor pool while teammates cheer from the deck',
+  b:[{w:'Coach',s:'You lost by one second! Yesterday you lost by a whole minute!',x:4,y:5}],
   p:'Hudson Science has its own pool. You get faster by practicing your strokes in rhythm, and by going to bed on time the night before a meet.'},
  {img:'pigeon', t:'Homework, on your street', alt:'A pigeon as tall as a building stands between brick houses',
   b:[{w:'Biscuit',s:'You asked for a bigger pigeon. This is a bigger pigeon.',x:4,y:6}],
@@ -22,7 +22,7 @@ const FRAMES = [
   p:'You can adopt a dog, cat, rabbit, snake, lizard, bird, or fish. First you have to convince your parents, and then you have to do the real work: walks, hay, a heat lamp, or a clean tank.'},
  {img:'bagels', t:'You asked for 40 bagels and got 400', alt:'A mountain of bagels blocks a dentist’s door while delivery robots line up with more',
   b:[{w:'Sal’s baker',s:'Four hundred bagels. To one dentist. Do you know what a dentist does with four hundred bagels?',x:4,y:5,a:'baker_1'}],
-  p:'You signed the order without checking it. Mistakes happen in the real city, so now you have to get rid of 400 bagels before noon. Pigeons offer to help.'},
+  p:'You signed the order without checking it. Mistakes happen in the real city, so now you have to get rid of 400 bagels before noon. The pigeons outside have noticed.'},
  {img:'roof', t:'A key to the roof', alt:'Two friends look out from a rooftop with a water tank at golden hour',
   b:[],
   p:'People you help give you keys. A neighbor whose plants you watered gives you the key to the roof, where you can see your school, the harbor, and three more places to explore.'},
@@ -36,8 +36,8 @@ const FRAMES = [
   b:[{w:'Visa clerk',s:'Your photo is excellent. You are not allowed to look that happy.',x:27,y:5,a:'visa_1'}],
   p:'Americans need a visa for an ordinary trip to China, so you apply for one before you fly. Then you step out on the riverfront at dusk.'},
  {img:'lane', dusk:1, big:1, t:'Breakfast in the lane', alt:'A breakfast stall steams in a narrow old Shanghai lane in the morning',
-  b:[{w:'Auntie Fang',s:'小朋友，吃点什么？煎饼、豆浆，都是热的！',zh:1,x:4,y:5,a:'ayi_1'},{w:'Biscuit',s:'She’s asking what you want to eat. Everything is hot. That is a fact, not a warning. Okay, it’s also a warning.',x:56,y:5,a:'biscuit_1'}],
-  p:'Auntie Fang speaks only Mandarin. When you order in Chinese, even badly, she gives you a free tea egg. Her first line means “What would you like, kid? Pancakes, soy milk, it’s all hot!”'},
+  b:[{w:'Auntie Fang',il:'ayi_1',x:3,y:5,a:'ayi_1'},{w:'Biscuit',s:'What would you like to eat, little friend? Savory pancakes, soy milk, it’s all hot!',x:62,y:5,a:'bis_t1'}],
+  p:'Auntie Fang speaks only Mandarin, and Biscuit interprets in your ear. When you order in Chinese, even badly, she gives you a free tea egg.'},
  {img:'college', big:1, t:'College on an island', alt:'Students sit on a lawn on Governors Island in front of a wooden hall, with the Manhattan skyline behind',
   b:[{w:'Ferry captain',s:'The boat drives itself. My job is knowing when to tell it no.',x:5,y:6,a:'captain_1'}],
   p:'In 2036 you start college on Governors Island, where a real climate campus is planned to open in 2029. You ride the ferry to class. If you miss it, you wait with the captain, who has opinions about everything.'},
@@ -49,7 +49,7 @@ const FRAMES = [
   p:'You find a problem in the neighborhood, build something, and ask strangers to pay for it. Your first customer is your mom. The second one is much harder.'},
 ];
 const FAMILY = [
- {img:'wedding', big:1, t:'A wedding on the pier', alt:'A couple under a flower arch by the Brooklyn Bridge at sunset, with friends cheering and a pigeon on the arch',
+ {img:'wedding', big:1, t:'A wedding on the pier', alt:'A couple under a flower arch by the Brooklyn Bridge at sunset, with friends cheering',
   b:[{w:'Your little cousin',s:'I only dropped the rings once.',x:4,y:6}],
   p:'The guests are the people you helped in earlier years, so every player’s wedding has a different crowd.'},
  {img:'shoes', t:'You’re late, and your toddler won’t wear shoes', alt:'A parent dressed for work kneels by the door as a toddler runs off with one shoe', b:[],
@@ -66,13 +66,24 @@ const TOYS = [
  {f:'bagel', t:'Bagel to the back of the head', p:'Throw a bagel so hard that it goes around the Earth and hits you from behind. It teaches how orbits work.'},
  {f:'mice', t:'Hide and seek with mice', p:'You’re the cat. The mice you miss have babies, and soon you can’t find any. It teaches natural selection.'},
 ];
+// word by word: characters, pinyin, English. 一 and 不 carry the tone they take in the sentence.
+const ZH = {
+ ayi_1: [['小朋友','xiǎopéngyǒu','little friend','，'],['吃','chī','eat'],['点','diǎn','a bit'],['什么','shénme','what','？'],['煎饼','jiānbing','savory pancake','、'],['豆浆','dòujiāng','soy milk','，'],['都','dōu','all'],['是','shì','is'],['热的','rè de','hot','！']],
+ kid_1: [['我','wǒ','I'],['要','yào','want'],['一个','yí gè','one'],['煎饼','jiānbing','savory pancake','，'],['不要','bú yào','don’t want'],['辣','là','spicy','，'],['谢谢','xièxie','thank you'],['阿姨','āyí','Auntie','。']],
+ ayi_2: [['你的','nǐ de','your'],['中文','Zhōngwén','Chinese'],['嘛','ma','well…','，'],['马马虎虎','mǎmǎhūhū','so-so (horse horse, tiger tiger)','。'],['不过','búguò','but','，'],['胆子','dǎnzi','courage'],['很','hěn','very'],['大','dà','big','！']],
+ ayi_3: [['哎哟','āiyō','oh my','，'],['说得','shuō de','spoken'],['真','zhēn','really'],['好','hǎo','well','！'],['再','zài','also'],['送','sòng','give free'],['你','nǐ','you'],['一个','yí gè','one'],['茶叶蛋','cháyèdàn','tea egg','。']],
+};
+const WORD_AUDIO = []; // single-word clips that passed the tone check
+const AUDIO_LATER = ['bis_t1','bis_t2','bis_t3','bis_ask']; // lines still being made: no play button yet
 const DRILL = [
- {w:'Biscuit', en:'Ask for a savory pancake that isn’t spicy.', a:null},
- {w:'You', zh:'我要一个煎饼，不要辣，谢谢阿姨。', en:'I’d like one pancake, not spicy. Thank you, Auntie.', a:'kid_1'},
- {w:'Auntie Fang', zh:'你的中文嘛，马马虎虎。不过，胆子很大！', en:'Your Chinese is so-so. But you’re brave!', a:'ayi_2'},
- {w:'Biscuit', en:'She says your Chinese is horse horse, tiger tiger. That means so-so. No animals were involved.', a:'biscuit_2'},
- {w:'Auntie Fang', zh:'哎哟，说得真好！再送你一个茶叶蛋。', en:'Oh, well said! Have a free tea egg.', a:'ayi_3'},
- {w:'Biscuit', en:'She’s giving you a free tea egg. I’ve been doing this for years, and nobody has ever given me an egg.', a:'biscuit_3'},
+ {w:'Auntie Fang', zh:'ayi_1'},
+ {w:'Biscuit', en:'What would you like to eat, little friend? Savory pancakes, soy milk, it’s all hot!', a:'bis_t1'},
+ {w:'Biscuit', en:'Now you try. Say: I’d like one pancake, not spicy. Thank you, Auntie.', a:'bis_ask'},
+ {w:'You', zh:'kid_1'},
+ {w:'Auntie Fang', zh:'ayi_2'},
+ {w:'Biscuit', en:'Your Chinese is so-so. But you’re brave!', a:'bis_t2'},
+ {w:'Auntie Fang', zh:'ayi_3'},
+ {w:'Biscuit', en:'Oh, well said! Here’s a free tea egg, too.', a:'bis_t3'},
 ];
 const JOBS = [
  ['Café worker','$17 an hour','A customer wants “the usual.” It’s their first visit.'],

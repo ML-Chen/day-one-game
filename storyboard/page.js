@@ -1,14 +1,18 @@
 {
 const $=s=>document.querySelector(s),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
 const PLAY='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z"/></svg>',STOP='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h12v12H4z"/></svg>';
-const btn=(a,w)=>a?`<button class="play" data-a="${a}" aria-label="Play ${w}">${PLAY}</button>`:'';
-const frame=f=>`<figure class="${f.big?'big':''}" id="f-${f.img}"><div class="pic ${f.b.length?'has':''}"><img src="img/${f.img}.jpg" alt="${f.alt}" loading="lazy" width="1600" height="900">${f.b.map(b=>`<div class="say" style="left:${b.x}%;top:${b.y}%">${btn(b.a,b.w)}<span><b>${b.w}</b><span${b.zh?' lang="zh-CN"':''}>${b.s}</span></span></div>`).join('')}</div><figcaption><h3>${f.t}</h3><p>${f.p}</p></figcaption></figure>`;
+const btn=(a,w)=>a&&!AUDIO_LATER.includes(a)?`<button class="play" data-a="${a}" aria-label="Play ${w}">${PLAY}</button>`:'';
+// a Chinese line with pinyin and English under every word
+const key=p=>p.normalize('NFD').replace(/[^a-z]/gi,'').toLowerCase();
+const words=k=>`<span class="il">${ZH[k].map(([h,p,g,e=''])=>{const a=key(p),on=WORD_AUDIO.includes(a),t=on?'button':'span';return`<${t} class="wd${on?' play-word':''}"${on?` data-a="words/${a}"`:''}><span class="hz" lang="zh-CN">${h}<i>${e}</i></span><span class="py" lang="zh-Latn-pinyin">${p}</span><span class="gl">${g}</span></${t}>`}).join('')}</span>`;
+const frame=f=>`<figure class="${f.big?'big':''}" id="f-${f.img}"><div class="pic ${f.b.length?'has':''}"><img src="img/${f.img}.jpg" alt="${f.alt}" loading="lazy" width="1600" height="900">${f.b.map(b=>`<div class="say${b.il?' wide':''}" style="left:${b.x}%;top:${b.y}%">${btn(b.a,b.w)}<span><b>${b.w}</b>${b.il?words(b.il):`<span>${b.s}</span>`}</span></div>`).join('')}</div><figcaption><h3>${f.t}</h3><p>${f.p}</p></figcaption></figure>`;
 $('#frames').innerHTML=FRAMES.map(frame).join('');$('#fam').innerHTML=FAMILY.map(frame).join('');
 document.querySelectorAll('figure img').forEach(i=>i.onerror=()=>i.closest('.pic').remove()); // a scene still being built shows its text only
 $('nav').innerHTML=[['story','Storyboard'],['day','A day'],['homework','Homework games'],['sports','Sports'],['friends','Multiplayer'],['chinese','Chinese'],['jobs','Jobs'],['chores','Taxes and visas'],['money','Money'],['family','Family'],['world','2032 to 2040'],['look','Graphics'],['cities','Cities'],['build','Build plan']].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('');
 $('#loop').innerHTML=LOOP.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
 $('#toys').innerHTML=TOYS.map(t=>`<div class="toy"><div class="box"><img src="img/toy_${t.f}.jpg" alt="" loading="lazy"><button class="go" data-f="${t.f}" aria-label="Play ${t.t}"><span>Play</span></button></div><h3>${t.t}</h3><p>${t.p}</p></div>`).join('');
-$('#drill').innerHTML=DRILL.map(d=>`<div class="line ${d.w==='You'?'repeat':''}">${btn(d.a,d.w)||'<span class="no"></span>'}<span><b>${d.w==='You'?'You repeat':d.w}</b>${d.zh?`<span lang="zh-CN">${d.zh}</span>`:''}${d.en}</span></div>`).join('');
+$('#drill').innerHTML=`<div class="hide"><button data-h="nopy" aria-pressed="true">Pinyin</button><button data-h="nogl" aria-pressed="true">English</button></div>`+DRILL.map(d=>`<div class="line ${d.w==='You'?'repeat':''}">${btn(d.zh||d.a,d.w)||'<span class="no"></span>'}<span><b>${d.w==='You'?'You repeat':d.w}</b>${d.zh?words(d.zh):d.en}</span></div>`).join('');
+document.querySelectorAll('.hide button').forEach(b=>b.onclick=()=>{const off=$('#drill').classList.toggle(b.dataset.h);b.ariaPressed=String(!off)});
 const row=r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>';
 $('#jobrows').innerHTML=JOBS.map(row).join('');$('#tiers').innerHTML=TIERS.map(row).join('');$('#cityrows').innerHTML=CITIES.map(row).join('');
 $('#prices').innerHTML=PRICES.map(([a,b])=>`<div class="price"><span>${a}</span><b>${b}</b></div>`).join('');
@@ -16,7 +20,7 @@ $('#sportlist').innerHTML=SPORTS.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('
 $('#friendlist').innerHTML=FRIENDS.map(c=>`<li>${c}</li>`).join('');$('#clues').innerHTML=CLUES.map(c=>`<li>${c}</li>`).join('');$('#open').innerHTML=OPEN.map(c=>`<li>${c}</li>`).join('');
 // one sound at a time
 let au=null,cur=null;const stop=()=>{if(au){au.pause();au=null}if(cur){cur.innerHTML=PLAY;cur=null}};
-document.addEventListener('click',e=>{const b=e.target.closest('.play');if(!b)return;const same=b===cur;stop();if(same)return;cur=b;b.innerHTML=STOP;au=new Audio(`audio/${b.dataset.a}.mp3`);au.onended=au.onerror=stop;au.play().catch(stop)});
+document.addEventListener('click',e=>{const wd=e.target.closest('.play-word');if(wd){stop();au=new Audio(`audio/${wd.dataset.a}.mp3`);au.play().catch(stop);return}const b=e.target.closest('.play');if(!b)return;const same=b===cur;stop();if(same)return;cur=b;b.innerHTML=STOP;au=new Audio(`audio/${b.dataset.a}.mp3`);au.onended=au.onerror=stop;au.play().catch(stop)});
 // games open in a dialog
 const dlg=el('<dialog aria-label="Homework game"><button>Close</button></dialog>');document.body.append(dlg);const shut=()=>{dlg.close();dlg.querySelector('iframe')?.remove()};dlg.querySelector('button').onclick=shut;dlg.addEventListener('close',()=>dlg.querySelector('iframe')?.remove());
 document.querySelectorAll('.go').forEach(b=>b.onclick=()=>{stop();const f=document.createElement('iframe');f.src=`play/${b.dataset.f}.html`;f.title='Homework game';dlg.append(f);dlg.showModal()});
@@ -24,7 +28,7 @@ document.querySelectorAll('.go').forEach(b=>b.onclick=()=>{stop();const f=docume
 const demos=$('#demos');
 {const d=el(`<div class="demo"><h3>File your taxes</h3><p>Your café year on the W-2 form:</p><div class="w2"><div>Box 1, what you earned<b>$4,420</b></div><div>Box 2, income tax already taken<b>$212</b></div></div><p>Did you earn more than $4,870, the amount a working teenager could earn tax-free?</p><div class="row"><button class="pick">Yes</button><button class="pick">No</button></div><p class="out" aria-live="polite"></p></div>`),o=d.querySelector('.out'),[y,n]=d.querySelectorAll('.pick');const set=(b,t)=>{y.ariaPressed=n.ariaPressed='false';b.ariaPressed='true';o.textContent=t};
  y.onclick=()=>set(y,'Look at Box 1 again. $4,420 is less than $4,870. The tax helper sighs, but kindly.');n.onclick=()=>set(n,'Right. You owe no income tax, so you get all $212 back. The $338 taken for Social Security and Medicare stays there.');demos.append(d)}
-{const S={plain:'Approved. The clerk stamps it so hard that the pigeon outside leaves.',grin:'Your photo is excellent. You are not allowed to look that happy.',shades:'The clerk asks which of you is the passport holder, you or the sunglasses.',bird:'The pigeon has been approved. You have not.'},N={plain:'Plain face',grin:'Huge grin',shades:'Sunglasses',bird:'Pigeon on head'};
+{const S={plain:'Approved. The clerk stamps it so hard that the pigeon outside leaves.',grin:'Your photo is excellent. You are not allowed to look that happy.',shades:'The clerk asks which of you is the passport holder, you or the sunglasses.',cap:'No hats in the photo. The clerk lends you a comb and says nothing.'},N={plain:'Plain face',grin:'Huge grin',shades:'Sunglasses',cap:'Baseball cap'};
  const d=el(`<div class="demo"><h3>Pick your visa photo</h3><p>Which one will the clerk accept?</p><div class="photos">${Object.keys(S).map(k=>`<button data-k="${k}" aria-label="${N[k]}"><img src="img/id_${k}.jpg" alt=""></button>`).join('')}</div><p class="out" aria-live="polite"></p></div>`),o=d.querySelector('.out');
  d.querySelectorAll('img').forEach(i=>i.onerror=()=>{const b=i.parentNode;b.textContent=N[b.dataset.k];b.style.color='#241a3f';b.style.fontWeight=600});
  d.querySelectorAll('button').forEach(b=>b.onclick=()=>{d.querySelectorAll('button').forEach(x=>x.ariaPressed=x===b);o.textContent=S[b.dataset.k]});demos.append(d)}

@@ -257,7 +257,9 @@ uniform sampler2D tR;uniform mat4 rvp;uniform vec3 rcam;varying vec3 vWP;float w
   .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 p=vWP.xz;float n=fb(p*.85+4.);float m=${mask};float lum=dot(diffuseColor.rgb,vec3(.33));wetK=smoothstep(.50,.62,n+m);poolK=smoothstep(.60,.655,n+m+(.18-lum)*.12);diffuseColor.rgb*=mix(1.,.42,wetK)*(.82+.36*fb(p*.5+20.));diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.93),.8);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-roughnessFactor=mix(max(roughnessFactor,.55),.22,wetK*.8);roughnessFactor=mix(roughnessFactor,.24,poolK);`)
+roughnessFactor=mix(max(roughnessFactor,.55),.22,wetK*.8);roughnessFactor=mix(roughnessFactor,.16,poolK);`)
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+reflectedLight.directSpecular=min(reflectedLight.directSpecular*mix(1.,.10,max(poolK,wetK)),vec3(1.6));`)
   .replace('#include <opaque_fragment>',`{vec3 V=normalize(vWP-rcam);vec2 r=(vec2(vn(vWP.xz*9.),vn(vWP.xz*9.+31.))-.5)*mix(.035,.006,poolK);vec3 n=normalize(vec3(r.x,1.,r.y));vec3 acc=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*2.4;vec3 nn=normalize(n+vec3(cos(a),0.,sin(a))*mix(.03,.004,poolK)*sqrt(float(i)/6.));vec3 d=reflect(V,nn);d.y=abs(d.y)+.001;vec4 c=rvp*vec4(d,0.);acc+=min(texture2D(tR,clamp(c.xy/c.w*.5+.5,.002,.998)).rgb,vec3(12.));}acc/=6.;float F=.03+.97*pow(1.-max(dot(n,-V),0.),4.);outgoingLight=mix(outgoingLight,acc,F*max(poolK,wetK*.45));}
 #include <opaque_fragment>`);};return mat;}
 // grey brick with red courses, soot, lime wash remnants. red=1 swaps the scheme
