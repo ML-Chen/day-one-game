@@ -8,7 +8,7 @@ const note=(n,e)=>{console.warn('skipped '+n+': '+(e?.stack||e));G.log.push('ski
 export async function plug(name,file,make){if(off.includes(name))return null;try{const m=await import(file),o=await make(m);if(o){o._n=name;o._bad=0;G.mods[name]=o;try{o.setQuality?.(DETAIL);}catch(e){note(name+'.setQuality',e);}}return o;}catch(e){note(name,e);return null;}}
 // Things to do: {x,z,r,icon,label,fn,when?,pri?}. The nearest one in reach becomes the big button.
 const acts=G.acts=new Set();G.act=o=>{acts.add(o);o.remove=()=>acts.delete(o);return o;};
-function pickAct(){if(P.lock||UI.ui.panelOpen||G.photo){UI.act(null);return;}let b=null,bd=1e9;for(const a of acts){if((a.place||'city')!==P.place)continue;const d=Math.hypot(a.x-P.x,a.z-P.z);if(d>a.r)continue;if(a.when&&!a.when())continue;const f=d<.4?1:((a.x-P.x)*Math.sin(P.ry)+(a.z-P.z)*Math.cos(P.ry))/d,s=d-(a.pri||0)-f*.5;if(s<bd){bd=s;b=a;}}UI.act(b?{icon:typeof b.icon==='function'?b.icon():b.icon,label:typeof b.label==='function'?b.label():b.label,fn:b.fn}:null);}
+function pickAct(){if(P.lock||UI.ui.panelOpen||G.photo){UI.act(null);return;}let b=null,bd=1e9;for(const a of acts){if((a.place||'city')!==P.place)continue;const d=Math.hypot(a.x-P.x,a.z-P.z);if(d>a.r)continue;if(a.when&&!a.when())continue;const f=d<.4?1:((a.x-P.x)*Math.sin(P.ry)+(a.z-P.z)*Math.cos(P.ry))/d,s=d-(typeof a.pri==='function'?a.pri():a.pri||0)-f*.5;if(s<bd){bd=s;b=a;}}UI.act(b?{icon:typeof b.icon==='function'?b.icon():b.icon,label:typeof b.label==='function'?b.label():b.label,fn:b.fn}:null);}
 // A short film shot: the camera glides from a to b while looking from la to lb, then the player has it back.
 G.shot=(secs,a,b,la,lb)=>new Promise(r=>{if(G.cine)G.cine.r();G.cine={t:0,secs,a,b,la,lb:lb||la,lock:false,r};P.lock=true;});
 const run=(o,f,...a)=>{if(!o||o._bad>4)return undefined;try{return o[f]?.(...a);}catch(e){o._bad++;note(o._n+'.'+f,e);}};
@@ -55,9 +55,9 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
   await plug('friends','./friends.js',m=>m.createFriends(ctx));if(G.intro){if(G.mods.friends)G.mods.friends.open();else G.started();}
   World.loadFar().then(()=>{G.far=true;}).catch(e=>{G.far=true;note('far',e);});World.loadSkies().catch(e=>note('skies',e));Snd.ready.then(()=>Snd.initVoices());
   await plug('street','./street.js',m=>m.createStreet(ctx)).then(o=>{if(o){const u=o.update?.bind(o);o.update=dt=>u?.(dt,P);Promise.resolve(o.ready).then(()=>{World.setLamps?.(o.lamps||[]);Marks.setGridTraffic(traffic);}).catch(e=>note('street',e));}});
-  await plug('life','./life.js',m=>m.createLife({scene,cam,traffic,ctx}));
+  await plug('crowd','./crowd.js',async m=>{const c=await m.loadCrowd({THREE,scene,base:'people/'});Actors.useCrowd(c);G.crowd=ctx.crowd=c;const u=c.update.bind(c);c.update=dt=>u(dt,camera);return c;});
+  await plug('life','./life.js',m=>m.createLife(ctx));
   await plug('animals','./animals.js',async m=>{const a=await m.createAnimals({scene,nav,mat,P,U,World,camera,spots:G.mods.street,on:(t,i)=>{if(i.d<30)Snd.sfx(t,Math.max(.1,1-i.d/30),clamp((i.x-P.x)/20,-1,1));}});const u=a.update.bind(a);a.update=dt=>u(dt,{P,people:people(),cars:traffic?.cars||[]});G.animals=a;G.PIGEONS=m.PIGEONS;return a;});
-  await plug('crowd','./crowd.js',async m=>{const c=await m.loadCrowd({THREE,scene,base:'people/'});Actors.useCrowd(c);G.crowd=c;const u=c.update.bind(c);c.update=dt=>u(dt,camera);return c;});
   await plug('cafe','./cafe.js',m=>m.createCafe(ctx));
   G.all=true;}
 boot().catch(e=>{console.error(e.stack||e);window.__fail=String(e.stack||e);const l=$('#load');if(l)l.innerHTML='<div class="card" style="text-align:center"><p>Oops. Let\'s try again.</p><button class="btn" onclick="location.reload()">Again</button></div>';});

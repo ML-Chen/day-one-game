@@ -68,7 +68,7 @@ function squirrelGeo(){const G=new Geo(5),AP=[],W=[[0,1]],N=()=>G.p.length/3,mar
 // iA: run, stride phase, sit up, tail flick. iB: body colour factor
 const SQ_V=`attribute vec4 aP;attribute vec4 iA,iB;vec2 r2(vec2 p,float a){float c=cos(a),s=sin(a);return vec2(p.x*c-p.y*s,p.x*s+p.y*c);}
 void sq(inout vec3 p,inout vec3 n){float k=aP.x,R=iA.x,h=max(.055-p.y,0.);if(k>1.5&&k<2.5){p.z+=sin(iA.y+aP.y*.25)*h*1.15*R;p.y+=max(0.,cos(iA.y))*h*.5*R;}if(k>2.5&&k<3.5){p.z+=sin(iA.y+2.5+aP.y*.2)*h*1.5*R;p.y+=max(0.,cos(iA.y+2.5))*h*.5*R;}
- if(k>.5&&k<1.5){vec2 o=vec2(.058,-.080);float w=clamp((length(p.yz-o)-.01)*6.,0.,1.);float a=(-.95*R+iA.w*.55+.10*sin(iA.y+1.)*R)*w;p.yz=o+r2(p.yz-o,-a);n.yz=r2(n.yz,-a);}
+ if(k>.5&&k<1.5){vec2 o=vec2(.058,-.080);float w=clamp((length(p.yz-o)-.01)*6.,0.,1.);float a=(.80*R+iA.w*.55+.16*sin(iA.y+1.)*R)*w;p.yz=o+r2(p.yz-o,-a);n.yz=r2(n.yz,-a);}
  else if(k<2.5||k>3.5){float w=smoothstep(-.06,.03,p.z)*iA.z;vec2 o=vec2(.035,-.045);p.yz=o+r2(p.yz-o,-.95*w);n.yz=r2(n.yz,-.95*w);if(k>3.5){vec2 q=o+r2(vec2(.082,.070)-o,-.95*w);p.yz=q+r2(p.yz-q,.85*w);n.yz=r2(n.yz,.85*w);}if(k>1.5&&k<2.5)p.z+=.012*iA.z;}
  p.y+=R*(.016*sin(iA.y+p.z*14.)+.012);}
 `;
@@ -141,7 +141,7 @@ export function createAnimals({scene,nav,mat,P,U,World=null,on=null,spots=null,c
      g.t-=dt;if(g.st==='soar'){g.a+=g.dir*dt*8.2/g.R;ring(g);g.x=O.x;g.y=O.y;g.z=O.z;ring(g,g.a+g.dir*.03);g.ry=atan2(O.x-g.x,O.z-g.z);g.roll=mix(g.roll,g.dir*.34,1-exp(-dt*2));g.pitch=-(O.y-g.y)*.5;const b=ss(.55,.8,sin(T*.7+g.i*2.1));g.fa=mix(.05,.46,b);g.fp+=dt*mix(4,15,b);if(g.t<0){const p=pick(loc.posts,6,150);if(p&&hypot(p.x-g.x,p.z-g.z)<110&&!gulls.some(q=>q!==g&&q.on&&hypot((q.lx??1e9)-p.x,(q.lz??1e9)-p.z)<.5))Object.assign(g,{st:'land',f:{t:0,T:hypot(p.x-g.x,p.z-g.z)/8+1.6,ax:g.x,ay:g.y,az:g.z},lx:p.x,ly:p.y,lz:p.z});else g.t=6+R()*12;}}
      else if(g.st==='perch'){g.open+=(0-g.open)*(1-exp(-dt*6));g.roll=g.pitch=0;g.pk=max(0,sin(T*.8+g.i*3)-.86)*4;if(R()<dt*.4)g.lk=g.ry+(R()-.5)*1.6;g.ry+=turn(g.ry,g.lk??g.ry)*(1-exp(-dt*3));if(g.t<0||dm<(me.run?7:2.6)){g.st='rise';g.f={t:0,T:3.4,ax:g.x,ay:g.y,az:g.z};g.a=atan2(g.z-g.cz,g.x-g.cx);g.lx=g.lz=1e9;g.pk=0;if(dm<20)emit('gull',g.x,g.y,g.z);}}
      else{const f=g.f;f.t+=dt;const rise=g.st==='rise',at=t=>{const u=ss(0,1,clamp(t/f.T));if(rise){ring(g,g.a+g.dir*(t-f.t)*8.2/g.R);O.x=mix(f.ax,O.x,u);O.y=mix(f.ay,O.y,1-(1-clamp(t/f.T))**2);O.z=mix(f.az,O.z,u);}else O.set(mix(f.ax,g.lx,u),mix(f.ay,g.ly,1-(1-u)**1.7)+sin(u*PI)*.8,mix(f.az,g.lz,u));return O;};if(rise)g.a+=g.dir*dt*8.2/g.R;at(f.t);g.x=O.x;g.y=O.y;g.z=O.z;at(f.t+.06);const vx=O.x-g.x,vy=O.y-g.y,vz=O.z-g.z,h=hypot(vx,vz);if(h>.02)g.ry+=turn(g.ry,atan2(vx,vz))*(1-exp(-dt*6));const end=f.T-f.t;g.roll*=exp(-dt*3);g.pitch=-clamp(atan2(vy,max(h,.05)),-.5,.7)*.7-(rise?0:end<.8?(.8-end)*.9:0);const b=rise?1:end<1.2?.9:.15;g.fa=mix(.08,.62,b);g.fp+=dt*mix(5,19,b);g.open+=(1-g.open)*(1-exp(-dt*12));if(end<=0){if(rise){g.st='soar';g.t=16+R()*30;}else{g.st='perch';g.lk=g.ry;g.t=14+R()*30;g.x=g.lx;g.y=g.ly;g.z=g.lz;}}}
-     place(g.x,g.y,g.z,g.pitch,g.ry,g.roll,1.5);gull.put(M,g.open,g.fp,g.open>.3?g.fa:0,0,g.pk,0,0,g.seed);if(blob&&g.st==='perch'&&dm<20)blob(g.x,g.y,g.z,.42);}
+     place(g.x,g.y,g.z,g.pitch,g.ry,g.roll,1.5);gull.put(M,g.open,g.fp,g.open>.3?g.fa:0,0,g.pk,0,0,g.seed);if(blob&&g.st==='perch'&&dm<20)blob(g.x,g.y,g.z,.26);}
     if(R()<dt*.10){const g=gulls[floor(R()*n)];if(g?.on)emit('gull',g.x,g.y,g.z);}gull.flush();}
 
   // ---- sparrows: little groups that hop under tables and along walls

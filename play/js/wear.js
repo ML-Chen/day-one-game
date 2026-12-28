@@ -1,7 +1,7 @@
 // Clothes for the light people models: coats, glasses, scarves, boots and extra hats, all in one skinned mesh per person.
 //   dress(person,{coat:'plaid',glasses:'heart',scarf:'boa',boots:'red',hat:'cowboy'},{tag:'$40'})  ; every field may be null
 // Shapes are fitted to the person's own body, so the same names work for everyone.
-import * as THREE from 'three';import {mat} from './shade.js';import {loaded} from './people.js';
+import * as THREE from 'three';import {mat} from './shade.js';import {loaded} from './people.js';import {Mesher} from './build.js';import {hatMesh} from './hats.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2,lerp=(a,b,t)=>a+(b-a)*t,clamp=(x,a=0,b=1)=>x<a?a:x>b?b:x,ss=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 const rng=(s=1)=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
 // slot, short label, price in dollars
@@ -130,4 +130,7 @@ export function dress(p,outfit={},{tag=false}={}){const F=fit(p.name);if(!F||p.w
     if(o.coat||o.glasses||o.scarf||o.boots){let g=CACHE.get(id);if(!g){const m=new Kit();m.skin=true;const{B,J}=F;if(o.coat)coatInto(m,F,o.coat,tag);if(o.scarf)scarfInto(m,F,o.scarf,o.coat);if(o.boots)bootsInto(m,F);if(o.glasses){m.m=new THREE.Matrix4().makeTranslation(0,F.eyeY-.003,F.eyeZ+.009);glassesInto(m,o.glasses,{w:[[B.head,1]]},F.eyeX+.004,1.22);m.m=null;}g=m.geo();g.boundingSphere=new THREE.Sphere(V(0,.85,0),1.4);CACHE.set(id,g);if(CACHE.size>KEEP){const k=CACHE.keys().next().value;CACHE.delete(k);}}
       const w=new THREE.SkinnedMesh(g,wearMat());w.bind(p.mesh.skeleton,new THREE.Matrix4());w.boundingSphere=new THREE.Sphere(V(0,.85,0),1.5);w.layers.enable(3);w.userData.cast=true;p.body.add(w);p.wearM=w;}
     p.mesh.geometry=trimmed(F,p.level,o);p.lod=d=>{const q=Math.max(d<9?0:d<26?1:2,p.minLod||0);if(q!==p.level){p.level=q;p.mesh.geometry=trimmed(F,q,o);if(p.wearM)p.wearM.visible=q<2||!!o.coat;}};}
-  if(outfit.hat!==undefined&&outfit.hat!==p.hat)p.setHat(outfit.hat||'none');return p;}
+  if(outfit.hat!==undefined)putHat(p,outfit.hat||'none');return p;}
+// Puts on any hat, old or new. The hair above the brim is hidden, so nothing pokes through.
+const HG=new Map();let HM=null;export function putHat(p,n){if((p.wearHat??p.hat)===n)return p;const X=HATS_EXTRA[n];p.wearHat=null;if(!X||hatMesh(n)){p.setHat(n);p.wearHat=n;return p;}
+  p.setHat('none');if(!HG.has(n)){const m=new Mesher();X(m);HG.set(n,m.geo());}HM??=mat({vertexColors:true,toon:true,double:true});const h=new THREE.Mesh(HG.get(n),HM);h.userData.cast=true;h.layers.enable(3);p.bones.head.add(h);p.hatM=h;p.hat='beanie';p.setLook?.({});p.wearHat=n;return p;}

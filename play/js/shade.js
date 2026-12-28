@@ -5,13 +5,13 @@ const v3=(...a)=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.
 export const blank=(r=255,g=r,b=r,a=255)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,a]),1,1);t.needsUpdate=true;return t;};
 // uSun: direction the light comes from (kept steep enough to reach the street). uSunD: where the sun or moon stands in the sky.
 export const U={uSun:v3(.6,.4,-.7),uSunD:v3(.6,.2,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0004,.004,.8,6),
-  uShH:f(blank(0)),uShF:f(0),uShR:v4(-850,-1050,1/2048,0),uBldH:f(blank(0)),uAO:f(blank(200)),uGlow:f(blank(0)),uWall:f(blank(255)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),uShop:v3(.5,.3,.12),
+  uShH:f(blank(0)),uShF:f(0),uShR:v4(-850,-1050,1/2048,1/2048),uBldR:v3(-850,-1050,1/2048),uBldH:f(blank(0)),uAO:f(blank(200)),uGlow:f(blank(0)),uWall:f(blank(255)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),uShop:v3(.5,.3,.12),
   uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
-  uSkyA:f(blank(120,90,140)),uSkyB:f(blank(120,90,140)),uSkyMix:f(0),uSkyRot:v2(0,0),uSkyEA:v3(.1,1,1),uSkyEB:v3(.1,1,1),uSkyK:f(1),uWarm:v3(1,.70,.38)};
+  uSkyA:f(blank(0,0,0,255)),uSkyB:f(blank(0,0,0,255)),uSkyMix:f(0),uSkyRot:v2(0,0),uSkyZ:v3(.05,.16,.5),uSkyM:v3(.25,.3,.6),uSkyH:v3(.7,.4,.4),uSkyW:v3(1.4,.6,.2),uSkyG:v3(1,.5,.2),uSkyK:f(1),uWarm:v3(1,.70,.38)};
 // The film curve. glow.js uses the same text, so the picture is the same with and without post-processing.
 export const FILM=`
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-vec3 filmic(vec3 x,float ex,float sat,vec3 shT,vec3 hiT){x=max(x*ex,0.);float m=max(max(x.r,x.g),max(x.b,1e-4));vec3 h=x/m*aces(vec3(m));x=mix(aces(x),h,.45);
+vec3 filmic(vec3 x,float ex,float sat,vec3 shT,vec3 hiT){x=max(x*ex,0.);float m=max(max(x.r,x.g),max(x.b,1e-4));vec3 h=x/m*aces(vec3(m));x=mix(aces(x),h,.55);
  float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(shT,hiT,smoothstep(.04,.6,l));x=max(mix(vec3(l),x,sat),0.);return pow(min(x,1.),vec3(1./2.2));}
 `;
 // Colours travel from the scene to glow.js in 8 bits: y = sqrt(x/(1+x)). Works on every device, keeps bright lights bright, and edges stay smooth.
@@ -21,10 +21,11 @@ vec3 dec(vec3 y){y*=y;return y/max(1.-y,.012);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
 export const HEAD=`
-uniform vec3 uSun,uSunD,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShop,uShT,uHiT,uWarm,uSkyEA,uSkyEB;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uBldH,uAO,uGlow,uWall,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uShF,uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK,uPost;uniform vec2 uSkyRot;
+uniform vec3 uSun,uSunD,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShop,uShT,uHiT,uWarm,uSkyZ,uSkyM,uSkyH,uSkyW,uSkyG,uBldR;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uBldH,uAO,uGlow,uWall,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uShF,uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK,uPost;uniform vec2 uSkyRot;
 ${FILM}${CODEC}
 // x: is this point in the sun (0..1); y: how much sunny wall and pavement is around it (0..1)
-vec2 cityLit(vec3 p){vec4 t=texture2D(uShH,(p.xz-uShR.xy)*uShR.z);vec2 h=mix(t.rb,t.ga,uShF);return vec2(smoothstep(-.8,.9,p.y-h.x),h.y);}
+vec2 cityLit(vec3 p){vec2 u=(p.xz-uShR.xy)*uShR.zw,e=min(u,1.-u);float k=min(e.x,e.y);if(k<=0.)return vec2(1.,.4);vec4 t=texture2D(uShH,u);vec2 h=mix(t.rb,t.ga,uShF);return mix(vec2(1.,.4),vec2(smoothstep(-.45,.55,p.y-h.x),h.y),min(k*30.,1.));}
+float bldTop(vec2 p){return texture2D(uBldH,(p-uBldR.xy)*uBldR.z).r;}
 float citySun(vec3 p){return cityLit(p).x;}
 float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0011,texture2D(uDyn,c.xy+o*uDynPx*1.4).r);}return mix(1.,s*.25,k);}
 vec2 mapUV(vec3 p){return (p.xz-uAoR.xy)*uAoR.zw;}
@@ -35,8 +36,10 @@ float hz1(vec2 n){vec2 s=uSun.xz/max(length(uSun.xz),.01);return dot(n,s);}
 vec3 amb(vec3 n){return n.y>0.?mix(uAmbS,uAmbT,n.y):mix(uAmbS,uAmbB,-n.y);}
 // warm light thrown back by sunny walls and pavement; strongest on faces that look away from the sun
 vec3 bounce(vec3 n,float b){return uSunC*vec3(.165,.118,.085)*b*(.62-.38*hz1(n.xz))*(1.-.45*max(n.y,0.));}
-float skyV(float e,vec3 k){return 1.-(e<k.x?e*k.y:1.-(1.-e)*k.z);}
-vec3 skyT(vec3 d,float l){float a=atan(d.z,d.x)*.15915494+.5,e=1.-acos(clamp(d.y,0.,1.))*.63661977;vec3 c=textureLod(uSkyA,vec2(a+uSkyRot.x,min(skyV(e,uSkyEA),.997)),l).rgb;c*=c;if(uSkyMix>0.){vec3 b=textureLod(uSkyB,vec2(a+uSkyRot.y,min(skyV(e,uSkyEB),.997)),l).rgb;c=mix(c,b*b,uSkyMix);}return c*6.*uSkyK;}
+// clear sky: deep at the top, glowing toward the sun; clouds are pictures laid over it (rgb = light, a = how much sky shows through)
+vec3 skyClear(vec3 d){float mu=dot(d,uSunD),t=max(d.y,0.);vec3 h=mix(uSkyH,uSkyW,smoothstep(-.55,1.,mu));vec3 c=mix(mix(h,uSkyM,smoothstep(0.,.27,t)),uSkyZ,smoothstep(.14,.92,t));float g=max(1.-mu,0.);return c+uSkyG*(exp(-g*36.)*.55+exp(-g*7.)*.38);}
+vec4 clouds(vec3 d,float l){float a=atan(d.z,d.x)*.15915494+.5,v=min(acos(clamp(d.y,0.,1.))*.63661977,.998);vec4 c=textureLod(uSkyA,vec2(a+uSkyRot.x,v),l);c.rgb*=c.rgb;if(uSkyMix>0.){vec4 b=textureLod(uSkyB,vec2(a+uSkyRot.y,v),l);c=mix(c,vec4(b.rgb*b.rgb,b.a),uSkyMix);}c.rgb*=3.;return c;}
+vec3 skyT(vec3 d,float l){vec4 c=clouds(d,l+1.);return (skyClear(d)*c.a+c.rgb)*uSkyK;}
 vec3 haze(vec3 c,vec3 p){vec3 r=p-cameraPosition;float L=length(r);vec3 v=r/max(L,.01);L=max(L-25.,0.);float k=uFog.y*v.y;float od=uFog.x*exp(-uFog.y*max(cameraPosition.y,0.))*(abs(k*L)<1e-3?L:(1.-exp(-k*L))/k);float f=min(1.-exp(-od),uFog.z);return mix(c,mix(uFogC,uFogS,pow(max(dot(v,uSunD),0.),uFog.w)),f);}
 vec3 film(vec3 x){if(uPost>.5)return enc(x)+(ign(gl_FragCoord.xy)-.5)/255.;return filmic(x,uExp,uSat,uShT,uHiT);}
 float distCode(vec3 p){return uPost>.5?clamp(60./(60.+length(p-cameraPosition)),.02,.98):1.;}
@@ -100,7 +103,7 @@ void main(){vec3 a=uCol*vC;float al=1.;
 #endif
  float o=skyOpen(vP);vec3 lamp=lampLight(vP);
 #ifdef TOON
- vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*1.45*max(o,.62)+bounce(N,lt.y)*1.3+uAmbB*.35;
+ vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*(1.45+uNight*.5)*max(o,.62)+bounce(N,lt.y)*1.3+uAmbB*.35+vec3(.085,.07,.06)*uNight;
 #else
  vec3 am=amb(N)*o+bounce(N,lt.y);
  // things standing on the street are darker toward their foot

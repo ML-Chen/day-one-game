@@ -24,6 +24,9 @@ ${o.vert||''}`).replace('#include <project_vertex>',`#include <project_vertex>
 #ifdef USE_BATCHING
 wq=batchingMatrix*wq;wn=mat3(batchingMatrix)*wn;
 #endif
+#ifdef USE_INSTANCING
+wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
+#endif
 vWP=(modelMatrix*wq).xyz;vWN=mat3(modelMatrix)*wn;}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying vec4 vM;varying vec3 vWP,vWN;
@@ -47,14 +50,14 @@ ${LAMP}${o.fpars||''}`)
 #include <opaque_fragment>`);};
   m.customProgramCacheKey=()=>'uber'+JSON.stringify(m.defines)+(o.key||'');return m;}
 // People: soft cartoon shading that still takes real shadows. k: 0 cloth 1 skin 2 face 3 hair 4 eyes 5 top
-export function peopleMat(map){const m=new THREE.MeshToonMaterial({map});
+export function peopleMat(map){const m=new THREE.MeshToonMaterial({map});m.alphaToCoverage=true;
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,G,{uFlush:{value:new THREE.Vector4(0,0,0,0)}});m.userData.u=s.uniforms;
     s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
 attribute float aK;varying float vK;varying vec3 vWP,vWN,vHP;`).replace('#include <begin_vertex>','#include <begin_vertex>\nvK=aK;vHP=position;')
      .replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=mat3(modelMatrix)*objectNormal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying float vK;varying vec3 vWP,vWN,vHP;uniform vec4 uFlush;${LAMP}`)
-     .replace('#include <map_fragment>',`float kk=floor(vK+.5);vec4 tx=texture2D(map,vMapUv,-.8);if(kk>7.5){kk-=8.;if(tx.a<.65)discard;}vec3 al=tx.rgb*tx.rgb;al=mix(vec3(dot(al,vec3(.3,.59,.11))),al,kk==1.||kk==2.?.84:.86);if(kk==1.||kk==2.)al=mix(al,al*vec3(1.10,1.,.96),.6);
+     .replace('#include <map_fragment>',`float kk=floor(vK+.5);vec4 tx=texture2D(map,vMapUv,-.8);if(kk>7.5){kk-=8.;diffuseColor.a=clamp((tx.a-.5)*3.4,0.,1.);if(diffuseColor.a<.06)discard;}vec3 al=tx.rgb*tx.rgb;al=mix(vec3(dot(al,vec3(.3,.59,.11))),al,kk==1.||kk==2.?.84:.86);if(kk==1.||kk==2.)al=mix(al,al*vec3(1.10,1.,.96),.6);
 if(kk==1.||kk==2.)al=mix(al,uFlush.rgb*dot(al,vec3(.4,.5,.1))*1.7,uFlush.a);diffuseColor.rgb*=al;`)
      .replace('#include <gradientmap_pars_fragment>',`vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l);return vec3(smoothstep(-.08,.20,d)*.80+smoothstep(.2,.9,d)*.26);}`)
      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>

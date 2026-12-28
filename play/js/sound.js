@@ -124,6 +124,16 @@ export const SCORE={
   parts:[{p:'charleston',i:'piano',g:.55,pan:-.25,lo:55,hi:71},{p:'walk',i:'bass',g:.9},{p:'brushtrain',i:'drums',g:.32},{p:'offpizz',i:'pizz',g:.46,pan:.34,lo:62,hi:78},{p:'kick4',i:'drums',g:.4},{p:'claps24',i:'drums',g:.18},
    {p:'marim',i:'marimba',g:.36,L:1,pan:-.4,lo:65,hi:82},{p:'tamb',i:'drums',g:.16,L:1}]},
 
+ // The little carousel at the pier: glockenspiel, flute and vibes, like an old music box.
+ carousel:{title:'Painted Horses',bpm:168,beats:3,swing:.5,dry:1,
+  S:{
+   A:{ch:'C6|G9|C6|.|Am7|Em7|Dm7|G9|C6|G9|Em7|A7b9|Dm9|G13|C6|.',
+    mel:'E5/2 G5/1|F5/1 D5/1 B4/1|C5/1 E5/1 G5/1|C6/3|A5/1 C6/1 A5/1|G5/2 E5/1|F5/1 E5/1 D5/1|G5/3|E5/2 G5/1|F5/1 D5/1 B4/1|E5/1 G5/1 B5/1|A5/2 E5/1|F5/1 A5/1 F5/1|E5/1 D5/1 B4/1|C5/3|-/3'},
+   B:{ch:'Fmaj7|F#dim7|C6|A7b9|Dm9|G13|C6|C9',
+    mel:'A5/1 C6/1 A5/1|A5/2 F#5/1|G5/1 E5/1 C5/1|E5/2 G5/1|F5/1 A5/1 C6/1|B5/1 G5/1 E5/1|C6/3|-/3'}},
+  forms:['A B A','A A B A'],lead:{A:['glock','flute','glock'],B:['flute','glock']},leadUp:{glock:12},
+  parts:[{p:'oompah',i:'vibes',g:.42,lo:58,hi:73},{p:'bass3',i:'bass',g:.5}]},
+
  // The street musician: tenor saxophone with a friend on double bass. Heard from where they stand.
  busker:{title:'Corner Serenade',bpm:88,beats:4,swing:.62,dry:1,
   S:{
@@ -155,6 +165,7 @@ const PLAY={
  charleston(c,e,m,r,o){const P=[[[0,1.2],[1.5,.4]],[[.5,.4],[2.5,.5]],[[0,.4],[1.5,.4],[3,.4]],[[1,.4],[2.5,1]]],two=c.ch.length>1,p=two?[[0,.8],[2,.4],[3.5,.35]]:P[(c.bar*7+(r()*2|0))%4];for(const[t,d]of p){const h=[...c.ch].reverse().find(h=>h.t<=t+.01);if(!m.v||m.c!==h.c.s){m.v=voicing(h.c,m.v,o.lo,o.hi);m.c=h.c.s;}STRUM(m.v,t,d,.62+r()*.16,e,.006);}},
  stride(c,e,m,r,o){for(let b=0;b<4;b++){const h=[...c.ch].reverse().find(h=>h.t<=b);if(m.c!==h.c.s){m.v=voicing(h.c,m.v,o.lo,o.hi);m.c=h.c.s;}if(b%2)STRUM(m.v,b,.32,.7+r()*.1,e,.004);else if(r()<.16)STRUM(m.v.slice(1),b+.5,.25,.45,e,.004);}},
  waltz(c,e,m,r,o){const h=c.ch[0],v=m.v=voicing(h.c,m.v,o.lo,o.hi),k=(c.bar*5+(r()*2|0))%4;if(k===0){STRUM(v,1,.8,.55,e);STRUM(v.slice(1),2,.7,.48,e);}else if(k===1){STRUM(v,1.5,1.3,.58,e);}else if(k===2){e(0,2.8,v[0],.5);e(.5,2.4,v[1],.44);e(1,2,v[2],.5);e(1.5,1.4,v[3]??v[1],.52);e(2,1,v[2],.42);}else{STRUM(v,1,1.8,.56,e,.02);}},
+ oompah(c,e,m,r,o){const h=c.ch[0],v=m.v=voicing(h.c,m.v,o.lo,o.hi);for(const b of[1,2])for(const n of v.slice(0,3))e(b,.5,n,b===1?.6:.52);},
  ballad(c,e,m,r,o){for(const h of c.ch){const v=m.v=voicing(h.c,m.v,o.lo,o.hi);STRUM(v,h.t,h.len*.96,.55+r()*.08,e,.026);if(h.len>=4&&r()<.75){const u=v.slice(-2);e(h.t+2.5,1.4,u[0],.34);e(h.t+3,1,u[1],.38);if(r()<.4)e(h.t+3.5,.6,u[1]+(h.c.minor?3:2)<78?h.c.pcs.includes((u[1]+3)%12)?u[1]+3:u[1]:u[1],.3);}}},
  guide(c,e,m,r){for(const h of c.ch){const w=[h.c.pcs[0],h.c.pcs[2]];let b=null;for(let n=57;n<=71;n++)if(w.includes(n%12)&&(b===null||Math.abs(n-(m.n??64))<Math.abs(b-(m.n??64))))b=n;m.n=b;e(h.t,h.len*1.02,b,.6);}},
  pad(c,e,m,r,o){for(const h of c.ch){const same=m.c===h.c.s;const v=m.v=voicing(h.c,m.v,o.lo,o.hi);m.c=h.c.s;if(same&&c.beats*c.bar%2)continue;const len=c.hold(h);for(const n of[v[0],v[2],v[3]??v[1]])e(h.t,len,n,.55);}},
@@ -190,7 +201,7 @@ const PLAY={
  walk3(c,e,m,r){const h=c.ch[0],b=48+((h.c.r-48)%12+12)%12,t=h.c.minor?3:4;[b,b+t,b+h.c.five].forEach((n,i)=>e(i,.5,n+12,.6+(i===0?.15:0)));}};
 // Instrument manners: rel = how long a note rings after the finger leaves, bright = tone follows loudness
 const MAN={piano:{rel:.28,ring:.35,br:1},harp:{rel:.7,ring:1.6},vibes:{rel:.6,ring:.9,br:1},flute:{rel:.12,wind:1,g:.8},clar:{rel:.1,wind:1,g:.74},sax:{rel:.12,wind:1,g:.95},trump:{rel:.16,wind:1,g:.8},bass:{rel:.1,ring:.05,g:.68},pizz:{rel:.2,ring:.5},strings:{rel:.45,wind:1,pad:1,g:1.3},glock:{rel:.5,ring:1.6},marimba:{rel:.2,ring:.8},kalimba:{rel:.4,ring:1.2},drums:{rel:.1,ring:3}};
-const LEADG={flute:1.0,clar:.95,vibes:.95,piano:1.2,trump:1.0,sax:1.2,strings:.9},LEADPAN={flute:.12,clar:.1,vibes:.05,piano:-.05,trump:.08,sax:0,strings:0};
+const LEADG={glock:.7,flute:1.0,clar:.95,vibes:.95,piano:1.2,trump:1.0,sax:1.2,strings:.9},LEADPAN={glock:0,flute:.12,clar:.1,vibes:.05,piano:-.05,trump:.08,sax:0,strings:0};
 
 // One section (8 bars or so) becomes a list of notes {t,d (seconds), n, v, i, g, pan, L}.
 function* writeSection(T,id,lead,mem,r,t0,nextFirst){const s=T.S[id],B=T.beats,spb=60/T.bpm,sw=T.swing,out=[];
@@ -201,7 +212,7 @@ function* writeSection(T,id,lead,mem,r,t0,nextFirst){const s=T.S[id],B=T.beats,s
   for(let pi=0;pi<T.parts.length;pi++){const o=T.parts[pi];if(o.in&&!o.in.split(' ').includes(id))continue;const m=mem[pi]||(mem[pi]={}),man=MAN[o.i];for(let b=0;b<Math.min(n,fin);b++){const ch=bars[b],nx=bars[b+1]?bars[b+1][0].c:nextFirst;
       const c={bar:b,beats:B,ch,next:nx,sec:id,held:b>0&&bars[b-1][bars[b-1].length-1].c.s===ch[0].c.s,same:nx&&nx.s===ch[0].c.s,hold:h=>{let len=h.len;if(h===ch[ch.length-1])for(let k=b+1;k<Math.min(n,fin);k++){if(bars[k].length===1&&bars[k][0].c.s===h.c.s&&len<B*1.99)len+=B;else break;}return Math.min(len,4.4/spb);}};
       PLAY[o.p](c,(t,d,note,v,late=0)=>{const a=time(b*B+t);out.push({t:Math.max(0,a+nz()+late),d:d*spb,n:note,v,i:o.i,g:o.g*(man.g||1),pan:o.pan||0,L:o.L||0});},m,r,o);}yield;}
-  if(s.mel){let mel=parseMel(s.mel);const G=LEADG[lead],oct=lead==='trump'&&Math.max(...mel.map(x=>x.n))>84?-12:lead==='strings'?0:0;mel.forEach((x,k)=>{const nx=mel[k+1],pv=mel[k-1],leg=pv&&Math.abs(pv.t+pv.d-x.t)<.01&&Math.abs(pv.n-x.n)<=5&&pv.n!==x.n,wind=MAN[lead].wind;
+  if(s.mel){let mel=parseMel(s.mel);const G=LEADG[lead],oct=lead==='trump'&&Math.max(...mel.map(x=>x.n))>84?-12:T.leadUp?.[lead]||0;mel.forEach((x,k)=>{const nx=mel[k+1],pv=mel[k-1],leg=pv&&Math.abs(pv.t+pv.d-x.t)<.01&&Math.abs(pv.n-x.n)<=5&&pv.n!==x.n,wind=MAN[lead].wind;
       const strong=x.t%1===0?(x.t%B===0?.1:.05):0,arch=.06*Math.sin(Math.PI*((x.t%(4*B))/(4*B))),v=clamp(.72+strong+arch+(x.n-74)*.006+(r()-.5)*.07,.4,1);
       const a=time(x.t)+nz()*.7+(wind?-.018:.004),end=time(x.t+x.d),join=nx&&Math.abs(nx.t-x.t-x.d)<.01;let d=end-time(x.t);if(wind)d=join?d+.03:d*.9;else if(x.d<=.5&&!join)d*=.7;
       if(x.g)out.push({t:a-.07,d:.075,n:x.n-1+oct+tr,v:v*.6,i:lead,g:G,pan:LEADPAN[lead],L:0,lead:1});
@@ -337,13 +348,13 @@ const beds={};function bed(name,v,pan=0){let b=beds[name];if(v<.004){if(b&&b.h&&
 const T={gull:5,horn:14,bird:4,honk:9,cup:2,sub:8,walk:0,slow:0,k:0};let hourWas=-1,near=[],buskAt=null;
 const onPier=(x,z)=>(x-497)*.603+(z-492)*.798>9&&x>430&&x<760;
 function ambience(dt,st){const h=st.hour??15,night=clamp(h>=19.5?(h-19.5)/1.5:h<6.5?(6.5-h)/1.5:0),inn=st.indoors?1:0,out1=1-inn*.82,water=st.water??0;T.slow-=dt;for(const k of['gull','horn','bird','honk','cup','sub','walk'])T[k]-=dt;
-  if(T.slow<=0){T.slow=.12;const kinds={};for(const n of near){const d=Math.hypot(n.x-ear.x,n.z-ear.z),k=n.kind;if(!kinds[k]||d<kinds[k].d)kinds[k]={d,x:n.x,z:n.z,c:(kinds[k]?.c||0)+1};else kinds[k].c++;}T.kinds=kinds;const K=(k,near=3,far=40)=>kinds[k]?spat(kinds[k].x,kinds[k].z,near,far):{g:0,pan:0};
+  if(T.slow<=0){T.slow=.12;const kinds={};const see=(L,kind)=>{if(L)for(const n of L){const dx=n.x-ear.x,dz=n.z-ear.z;if(dx>70||dx<-70||dz>70||dz<-70)continue;const d=Math.hypot(dx,dz),k=kind||n.kind;if(!kinds[k]||d<kinds[k].d)kinds[k]={d,x:n.x,z:n.z};}};see(near);const w=st.street;if(w){see(w.trees,'tree');see(w.tables,'table');see(w.spots);}T.kinds=kinds;const K=(k,near=3,far=40)=>kinds[k]?spat(kinds[k].x,kinds[k].z,near,far):{g:0,pan:0};
     bed('city',(.30-.12*night)*out1*(1-.45*water));bed('water',water*.5*out1);const tr=K('tree',4,28);bed('leaves',Math.max(tr.g*.4,.05)*out1,tr.pan*.6);bed('crickets',night*(.05+.3*Math.max(tr.g,st.surface==='grass'?.7:0))*out1,tr.pan*.4);
     const cf=K('cafe',4,30),tb=K('table',4,24),cc=cf.g>tb.g?cf:tb;bed('murmur',Math.max(cc.g*.45*(1-.4*night),/caf|sal/i.test(st.place||'')?.4:0),cc.pan*.7);const fo=K('fountain',3,30),hy=K('hydrant',3,26),ff=fo.g>hy.g?fo:hy;bed('fountain',ff.g*.5,ff.pan);
     // street musician
-    const mu=K('musician',4,55);buskAt=kinds.musician||null;if(!buskG&&buskAt){buskG=C.createGain();buskG.gain.value=0;const o=buskG;if(C.createStereoPanner){buskP=C.createStereoPanner();o.connect(buskP).connect(bus.amb);}else o.connect(bus.amb);}
+    let mu=K('musician',4,55),ck=K('carousel',5,60);const which=ck.g>mu.g?'carousel':'busker';if(ck.g>mu.g)mu=ck;buskAt=mu.g>0?mu:null;if(busk?.cur&&buskAt&&busk.cur.name!==which)busk.fade(1.2);if(!buskG&&buskAt){buskG=C.createGain();buskG.gain.value=0;const o=buskG;if(C.createStereoPanner){buskP=C.createStereoPanner();o.connect(buskP).connect(bus.amb);}else o.connect(bus.amb);}
     if(buskG){const want=buskAt?mu.g*1.5:0;setG(buskG.gain,want,.25);if(buskP)setG(buskP.pan,mu.pan,.2);buskT=buskAt?6:buskT-.12;const close=buskAt?clamp((mu.g-.12)/.22):0;setG(quietG.gain,1-close,.8);
-      if(buskAt&&!busk?.cur&&busk){if(busk.wait===null){buskRest=5+R()*7;busk.wait=0;}if((buskRest-=.12)<=0)busk.begin('busker');}else if(busk?.cur&&buskT<0)busk.fade(1);}
+      if(buskAt&&!busk?.cur&&busk){if(busk.wait===null){buskRest=5+R()*7;busk.wait=0;}if((buskRest-=.12)<=0)busk.begin(which);}else if(busk?.cur&&buskT<0)busk.fade(1);}
     // the hour from two real churches
     const hr=Math.floor(h);if(hourWas<0)hourWas=hr;else if(hr!==hourWas){const jump=(hr-hourWas+24)%24>1;hourWas=hr;if(!jump&&!inn){let b=CHURCH[0],bd=1e9;for(const c of CHURCH){const d=Math.hypot(c[0]-ear.x,c[1]-ear.z);if(d<bd){bd=d;b=c;}}const q=spat(b[0],b[1],60,900),n=(hr+11)%12+1;for(let i=0;i<n;i++)play('bell',{when:.05+i*2.1,volume:.25+.75*q.g,pan:q.pan*.8,pitch:b[2]});}}}
   if(inn)return;const K=T.kinds||{},day=1-night;
@@ -355,11 +366,14 @@ function ambience(dt,st){const h=st.hour??15,night=clamp(h>=19.5?(h-19.5)/1.5:h<
   if(T.walk<0){T.walk=1.05;const p=K.crosswalk;if(p&&p.d<16)play('crosswalk',{x:p.x,z:p.z,volume:.8});}
   if(T.sub<0){T.sub=3;let b=null,bd=34;for(const s of SUBWAY){const d=Math.hypot(s[0]-ear.x,s[1]-ear.z);if(d<bd){bd=d;b=s;}}const p=K.subway&&K.subway.d<34?[K.subway.x,K.subway.z]:b;if(p){T.sub=28+R()*45;const q=spat(p[0],p[1],8,42);play('subway',{volume:q.g,pan:q.pan*.5});}}}
 let buskRest=1;
-// Call once per frame. st: {x,z,speed,surface,hour,place,camYaw,near:[{kind,x,z}],water:0..1,indoors,activity}. Everything is optional.
+// Call once per frame. street: the object from street.js (its trees, tables and spots make sound). st: {street,x,z,speed,surface,hour,place,camYaw,near:[{kind,x,z}],water:0..1,indoors,activity}. Everything is optional.
 export function update(dt,st={}){if(!C||C.state!=='running')return;if(st.x!==undefined){ear.x=st.x;ear.z=st.z;ear.set=true;}if(st.camYaw!==undefined)ear.yaw=st.camYaw;near=st.near||[];surface=st.surface||(ear.set&&onPier(ear.x,ear.z)?'wood':'stone');
   if(!st.place||st.place==='city'){if(ear.set&&onPier(ear.x,ear.z))st.place='pier';}music(dt,st);if(busk?.cur)busk.tick();if(!S.mute)ambience(dt,st);tickVoice();}
 // Older form, still fine: tickSound(dt,{water,night,out})
 export function tickSound(dt,o={}){update(dt,{hour:o.hour??((o.night||0)>.5?22:15),...o,indoors:o.indoors??o.out===false});}
+
+// The street tells what happens there: window event 'street' {kind,x,z,note}. A known name plays; note chooses the key on the street piano.
+addEventListener('street',e=>{const d=e.detail||{};if(d.kind==='piano'||d.kind==='key'&&Number.isFinite(d.note))pianoKey((d.note|0)>=36?(d.note|0)-60:d.note|0,{x:d.x,z:d.z});else play({spray:'splash',hydrant:'splash',bubbles:'bubble',ring:'bikeBell',steam:'whoosh',horn:'horn'}[d.kind]||d.kind,{x:d.x,z:d.z});});
 
 /* ------------------------------------------------------------------ spoken lines ------------------------------------------------------------------ */
 // One line at a time. The music steps back while somebody speaks. Missing files are silently skipped.

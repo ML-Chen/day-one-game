@@ -6,12 +6,12 @@ export const rng=(s=1)=>{s=(s*2654435761)>>>0||1;return()=>{s=(s+0x6D2B79F5)>>>0
 export const lin=c=>new THREE.Color(c); // three keeps colours linear
 const v=(x,y,z)=>({value:V(x,y,z)});
 export const HEADY=1.20; // height of the head joint above the floor; the chair is pumped up or down for small and tall people
-export const U={uL:v(-.55,.62,.56),uLC:v(2.35,1.95,1.5),uAT:v(.60,.60,.74),uAB:v(.44,.27,.30),uRD:v(.75,.25,-.62),uRC:v(.95,.55,.85),uTime:{value:0},uExp:{value:1},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShPx:{value:1/768},uHead:{value:new THREE.Matrix4()},uBody:{value:new THREE.Matrix4()},uClip:{value:new THREE.Vector4(0,1,0,99)}};
+export const U={uL:v(-.55,.62,.56),uLC:v(1.95,1.62,1.26),uAT:v(.52,.52,.62),uAB:v(.38,.25,.28),uRD:v(.75,.25,-.62),uRC:v(.95,.55,.85),uTime:{value:0},uExp:{value:1},uSh:{value:null},uShM:{value:new THREE.Matrix4()},uShOn:{value:0},uShPx:{value:1/768},uHead:{value:new THREE.Matrix4()},uBody:{value:new THREE.Matrix4()},uClip:{value:new THREE.Vector4(0,1,0,99)}};
 U.uL.value.normalize();U.uRD.value.normalize();
 export const GL=`
 uniform vec3 uL,uLC,uAT,uAB,uRD,uRC;uniform float uTime,uExp,uShOn,uShPx;uniform mat4 uShM;uniform highp sampler2DShadow uSh;
 float shadow(vec3 p,float b){if(uShOn<.5)return 1.;vec3 c=(uShM*vec4(p,1.)).xyz;if(c.x<.01||c.y<.01||c.x>.99||c.y>.99||c.z>1.)return 1.;c.z-=b;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=texture(uSh,vec3(c.xy+o*uShPx*2.2,c.z));}return s*.25;}
-vec3 film(vec3 x){x*=uExp;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(vec3(.95,.96,1.08),vec3(1.04,1.,.95),smoothstep(.05,.6,l));x=max(mix(vec3(l),x,1.14),0.);return pow(x,vec3(1./2.2));}
+vec3 film(vec3 x){x*=uExp;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(vec3(.95,.96,1.08),vec3(1.04,1.,.95),smoothstep(.05,.6,l));x=max(mix(vec3(l),x,1.03),0.);return pow(x,vec3(1./2.2));}
 vec3 amb(vec3 n){return mix(uAB,uAT,n.y*.5+.5);}
 vec3 envr(vec3 d){vec3 c=mix(vec3(.10,.05,.05),vec3(.16,.34,.34),smoothstep(-.4,.3,d.y));c=mix(c,vec3(.65,.5,.42),smoothstep(.55,1.,d.y));float w=smoothstep(.25,.45,d.z)*smoothstep(-.15,.05,d.y)*smoothstep(.75,.6,d.y);w*=smoothstep(.04,.07,abs(fract(d.x*1.6)-.5));return c+vec3(3.2,2.4,1.5)*w*smoothstep(.5,-.6,d.x);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
