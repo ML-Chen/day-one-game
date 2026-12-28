@@ -10,10 +10,12 @@ export const groundY=(x,z)=>{let s=0;for(const[a,b]of[[0,0],[.18,0],[-.18,0],[0,
 // round obstacles (tables, trees, lamps): {x,z,r,h}
 export function addObst(x,z,r,h=9){const o={x,z,r,h};obst.push(o);for(let i=Math.floor((x-r-1)/CS);i<=Math.floor((x+r+1)/CS);i++)for(let j=Math.floor((z-r-1)/CS);j<=Math.floor((z+r+1)/CS);j++){const k=i*4096+j;let c=cells.get(k);if(!c)cells.set(k,c=[]);c.push(o);}return o;}
 export function removeObst(o){for(const c of cells.values()){const i=c.indexOf(o);if(i>=0)c.splice(i,1);}}
+// Places the trail must not lead through, such as the gap between a table and a window: {x,z,r}
+export const gaps=[];
 export const near=(x,z)=>cells.get(Math.floor(x/CS)*4096+Math.floor(z/CS))||[];
 // Push a circle out of walls, water and obstacles. Changes p{x,z} in place; y = feet height above the street.
-export function push(p,r,y=0){for(let k=0;k<4;k++){let moved=false;const d=walkDist(p.x,p.z);if(d<r){const e=.3;let gx=walkDist(p.x+e,p.z)-walkDist(p.x-e,p.z),gz=walkDist(p.x,p.z+e)-walkDist(p.x,p.z-e);const l=Math.hypot(gx,gz);if(l>1e-4){const m=Math.min(r-d,.5);p.x+=gx/l*m;p.z+=gz/l*m;moved=true;}}
-    for(const o of near(p.x,p.z)){if(y>o.h)continue;const dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz),q=o.r+r;if(l<q){if(l<1e-4)p.x+=q;else{p.x+=dx/l*(q-l);p.z+=dz/l*(q-l);}moved=true;}}
+export function push(p,r,y=0,ghost=false){/* ghost: chairs and tables let the child through for a moment, walls, trees and counters never do */for(let k=0;k<4;k++){let moved=false;const d=walkDist(p.x,p.z);if(d<r){const e=.3;let gx=walkDist(p.x+e,p.z)-walkDist(p.x-e,p.z),gz=walkDist(p.x,p.z+e)-walkDist(p.x,p.z-e);const l=Math.hypot(gx,gz);if(l>1e-4){const m=Math.min(r-d,.5);p.x+=gx/l*m;p.z+=gz/l*m;moved=true;}}
+    for(const o of near(p.x,p.z)){if(y>o.h||ghost&&o.h<=2.05&&!o.hard)continue;const dx=p.x-o.x,dz=p.z-o.z,l=Math.hypot(dx,dz),q=o.r+r;if(l<q){if(l<1e-4)p.x+=q;else{p.x+=dx/l*(q-l);p.z+=dz/l*(q-l);}moved=true;}}
     if(!moved)break;}return p;}
 export const ok=(x,z,r=.25)=>walkDist(x,z)>r*.8;
 // nearest good standing point, spiral search

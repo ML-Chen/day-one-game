@@ -51,6 +51,7 @@ export const ICON={
  pan:w(`<ellipse cx="26" cy="36" rx="20" ry="17" fill="#5b6472"/><path d="M45 31l15-9" stroke-width="8"/><circle cx="26" cy="36" r="10" fill="#fff9ec"/><circle cx="26" cy="36" r="4.500" fill="#ffb52e" stroke="none"/>`),
  slides:w(`<path d="M8 10h48v32H8z" fill="#fff"/><path d="M32 42v14M22 56h20"/><path d="M18 34V26M28 34V18M38 34v-6M46 34V22" stroke="#3f6fd1" stroke-width="6"/>`),
  scissors:w(`<circle cx="16" cy="46" r="9" fill="#ff6b57"/><circle cx="46" cy="46" r="9" fill="#ff6b57"/><path d="M22 39L44 8M40 39L18 8" stroke-width="6"/>`),
+ school:w(`<path d="M8 56V30l24-14 24 14v26z" fill="#ff8f6b"/><path d="M4 32L32 14l28 18" fill="none"/><path d="M32 14V4l12 4-12 4" fill="#ffcf4a"/><circle cx="32" cy="30" r="6" fill="#fff"/><path d="M32 27v3h3" stroke-width="2.400"/><path d="M26 56V43h12v13" fill="#fff6e4"/><path d="M14 40h6v7h-6zM44 40h6v7h-6z" fill="#9adfe0"/><path d="M4 56h56"/>`),
  laptop:w(`<path d="M14 14h36v28H14z" fill="#9adfe0"/><path d="M6 48h52l-4 6H10z" fill="#cfd3d8"/><path d="M26 22l-6 6 6 6M38 22l6 6-6 6"/>`),
  whistle:w(`<path d="M22 22h34v12H46a14 14 0 1 1-24-10z" fill="#ff6b57"/><circle cx="31" cy="37" r="6" fill="#fff1d6"/><path d="M36 14V6M46 14l5-6M26 14l-5-6"/>`),
  flag:w(`<path d="M15 8v49" stroke-width="5"/><path d="M16 11c10-6 18 5 34-1v24c-16 6-24-5-34 1z" fill="#fff9ec"/><g fill="#33214f" stroke="none"><path d="M18 12h8v7h-8zM34 13h8v7h-8zM26 19h8v7h-8zM42 18h7v7h-7zM18 26h8v6h-8zM34 27h8v6h-8z"/></g>`),
@@ -79,6 +80,8 @@ export const ICON={
  paw:w(`<g fill="#ff8a5c"><ellipse cx="32" cy="42" rx="13" ry="11"/><ellipse cx="13" cy="29" rx="5.5" ry="7.5" transform="rotate(-24 13 29)"/><ellipse cx="25" cy="17" rx="5.5" ry="8"/><ellipse cx="39" cy="17" rx="5.5" ry="8"/><ellipse cx="51" cy="29" rx="5.5" ry="7.5" transform="rotate(24 51 29)"/></g>`),
  roof:w(`<path d="M10 56V26h20v30M30 56V14h24v42" fill="#ffb52e"/><path d="M4 56h56M17 34v5M23 34v5M38 24v5M46 24v5M38 38v5M46 38v5"/>`),
  moon:w(`<path d="M44 44A24 24 0 0 1 24 8a25 25 0 1 0 28 32c-3 2-5 3-8 4z" fill="#ffe08a"/>`),sun:w(`<circle cx="32" cy="32" r="13" fill="#ffcf4a"/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6" stroke-width="5" stroke="#ff9d2e"/>`)};
-export const svgURL=n=>'data:image/svg+xml;utf8,'+encodeURIComponent(ICON[n]||ICON.talk);
+// "back-cup": the same picture, small and pale on a tray, with an arrow going down: put it back
+const putBack=n=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g opacity=".62">${ICON[n].replace('<svg ','<svg x="15" y="24" ').replace(/width="128" height="128"/,'width="34" height="34"')}</g><path d="M4 50h8v6h40v-6h8v12H4z" fill="#8a94a6" stroke="#33214f" stroke-width="3" stroke-linejoin="round"/><path d="M25 3h14v13h9L32 32 16 16h9z" fill="#2f8fd0" stroke="#33214f" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+export const svgURL=n=>'data:image/svg+xml;utf8,'+encodeURIComponent(ICON[n]||(n?.startsWith?.('back-')&&ICON[n.slice(5)]?putBack(n.slice(5)):ICON.talk));
 export const img=(n,s=40)=>`<img src="${svgURL(n)}" width="${s}" height="${s}" alt="" draggable="false">`;
 const cache=new Map();export const iconImage=n=>{if(!cache.has(n))cache.set(n,new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=svgURL(n);}));return cache.get(n);};
