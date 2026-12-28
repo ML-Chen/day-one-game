@@ -14,7 +14,7 @@ $('#toys').innerHTML=TOYS.map(t=>`<div class="toy"><div class="box"><img src="im
 $('#drill').innerHTML=`<div class="hide"><button data-h="nopy" aria-pressed="true">Pinyin</button><button data-h="nogl" aria-pressed="true">English</button></div>`+DRILL.map(d=>`<div class="line ${d.w==='You'?'repeat':''}">${btn(d.zh||d.a,d.w)||'<span class="no"></span>'}<span><b>${d.w==='You'?'You repeat':d.w}</b>${d.zh?words(d.zh):d.en}</span></div>`).join('');
 document.querySelectorAll('.hide button').forEach(b=>b.onclick=()=>{const off=$('#drill').classList.toggle(b.dataset.h);b.ariaPressed=String(!off)});
 const row=r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>';
-$('#jobrows').innerHTML=JOBS.map(row).join('');$('#tiers').innerHTML=TIERS.map(row).join('');$('#cityrows').innerHTML=CITIES.map(row).join('');
+$('#jobrows').innerHTML=JOBS.map(row).join('');$('#tiers').innerHTML=TIERS.map(t=>`<li>${t}</li>`).join('');$('#cityrows').innerHTML=CITIES.map(row).join('');
 $('#prices').innerHTML=PRICES.map(([a,b])=>`<div class="price"><span>${a}</span><b>${b}</b></div>`).join('');
 $('#sportlist').innerHTML=SPORTS.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
 $('#friendlist').innerHTML=FRIENDS.map(c=>`<li>${c}</li>`).join('');$('#clues').innerHTML=CLUES.map(c=>`<li>${c}</li>`).join('');$('#open').innerHTML=OPEN.map(c=>`<li>${c}</li>`).join('');

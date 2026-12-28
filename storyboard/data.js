@@ -6,7 +6,7 @@ const FRAMES = [
   b:[{w:'Teacher',s:'Twice as tall, eight times as heavy. The legs did not get the message.',x:30,y:5}],
   p:'Your teacher makes a clay elephant twice as tall. It now weighs eight times as much, but its legs are only four times as strong, so they snap.'},
  {img:'pool', t:'The school swim meet', alt:'A swimmer races in a bright indoor pool while teammates cheer from the deck',
-  b:[{w:'Coach',s:'You lost by one second! Yesterday you lost by a whole minute!',x:4,y:5}],
+  b:[{w:'Coach',s:'You lost by one second! Yesterday you lost by a whole minute!',x:4,y:5,a:'coach_1'}],
   p:'Hudson Science has its own pool. You get faster by practicing your strokes in rhythm, and by going to bed on time the night before a meet.'},
  {img:'pigeon', t:'Homework, on your street', alt:'A pigeon as tall as a building stands between brick houses',
   b:[{w:'Biscuit',s:'You asked for a bigger pigeon. This is a bigger pigeon.',x:4,y:6}],
@@ -26,9 +26,9 @@ const FRAMES = [
  {img:'roof', t:'A key to the roof', alt:'Two friends look out from a rooftop with a water tank at golden hour',
   b:[],
   p:'People you help give you keys. A neighbor whose plants you watered gives you the key to the roof, where you can see your school, the harbor, and three more places to explore.'},
- {img:'home', t:'Taxes at your bedroom desk', alt:'A teenager at a desk in a small bedroom at night with city lights outside',
-  b:[{w:'Tax helper',s:'Box one is what you earned. Box two is what we already took. Please do not cry on the form.',x:4,y:5,a:'tax_1'}],
-  p:'Your first tax form arrives in January. You find two numbers, answer one question, and get a refund. You can try it below.'},
+ {img:'home', t:'Taxes at your bedroom desk', alt:'A teenager fills in a tax form at a bedroom desk at night while a small sibling holds up a toy dinosaur and a parent brings fruit',
+  b:[{w:'Tax helper',s:'Box one is what you earned. Box two is what we already took. Please do not cry on the form.',x:3,y:5,a:'tax_1'},{w:'Little sibling',s:'Can Rex be a dependent?',x:66,y:5}],
+  p:'Your first tax form arrives in January. You find two numbers, answer one question, and get a refund. A dependent is a person you support, so Rex the dinosaur doesn’t count. You can try the form below.'},
  {img:'rain', big:1, t:'A storm, and a robot that missed its ride', alt:'A kid holds an umbrella over a small delivery robot on a rainy street at night',
   b:[{w:'Biscuit',s:'It is waterproof. But it says thank you.',x:5,y:7}],
   p:'Weather changes who is out and what they need. If you help the robot, it remembers you, and a week later it finds you when you’re lost.'},
@@ -74,7 +74,7 @@ const ZH = {
  ayi_3: [['哎哟','āiyō','oh my','，'],['说得','shuō de','spoken'],['真','zhēn','really'],['好','hǎo','well','！'],['再','zài','also'],['送','sòng','give free'],['你','nǐ','you'],['一个','yí gè','one'],['茶叶蛋','cháyèdàn','tea egg','。']],
 };
 const WORD_AUDIO = []; // single-word clips that passed the tone check
-const AUDIO_LATER = ['bis_t1','bis_t2','bis_t3','bis_ask']; // lines still being made: no play button yet
+const AUDIO_LATER = []; // lines still being made: no play button yet
 const DRILL = [
  {w:'Auntie Fang', zh:'ayi_1'},
  {w:'Biscuit', en:'What would you like to eat, little friend? Savory pancakes, soy milk, it’s all hot!', a:'bis_t1'},
@@ -123,7 +123,7 @@ const CLUES = [
  'Adults change the subject when anyone mentions one particular summer.',
  'Floodgates along the East River fold up out of the sidewalk before a storm. Those gates are already real.',
 ];
-const TIERS = [['Phone','Fewer trees and people, simpler reflections, a shorter view'],['Laptop','The full street, with soft shadows and water reflections'],['Strong gaming computer','What you see on this page, in motion and at higher resolution']];
+const TIERS = ['Draws fewer pixels, which makes the picture a little softer','Simplifies shadows','Shows fewer people and pigeons','Thins out trees and grass','Simplifies reflections'];
 const CITIES = [
  ['Lower Manhattan','Free, official','First. Every street can be explored.'],
  ['The rest of Manhattan','Free, official','Next, a few subway stops: Central Park, Times Square, the Met.'],

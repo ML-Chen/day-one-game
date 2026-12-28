@@ -1,0 +1,16 @@
+import * as THREE from 'three';import {onProgress,lerp,clamp} from './assets.js';import {U,QUAL,mat} from './shade.js';import {loadNav} from './nav.js';import {initInput,readInput,endFrame,I} from './input.js';import {P,cam,spawn,movePlayer,moveCamera} from './player.js';
+import * as World from './world.js';
+const $=s=>document.querySelector(s),q=new URLSearchParams(location.search);const phone=q.has('phone')||matchMedia('(pointer:coarse)').matches;
+QUAL.low=q.has('low')||phone;QUAL.dyn=q.has('nodyn')?0:QUAL.low?512:1024;
+const renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:!phone||devicePixelRatio<2,powerPreference:'high-performance'});renderer.outputColorSpace=THREE.LinearSRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.info.autoReset=false;
+const scene=new THREE.Scene();scene.matrixWorldAutoUpdate=true;const camera=new THREE.PerspectiveCamera(62,1,.15,6000);
+let ratio=Math.min(devicePixelRatio,phone?1.5:2);function size(){renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.fov=camera.aspect<1?74:62;camera.updateProjectionMatrix();}addEventListener('resize',size);size();
+const G=window.__g={P,cam,scene,camera,renderer,World,U,THREE};
+onProgress(p=>{const b=$('#bar i');if(b)b.style.width=p*100+'%';});
+(async()=>{const w=await World.loadWorld(scene,renderer);await loadNav(World.meta);initInput($('#c'),{stick:$('#stick')});
+  const dummy=new THREE.Mesh(new THREE.CapsuleGeometry(.24,1.1,4,10).translate(0,.8,0),mat({color:0xe07a1f,toon:true}));scene.add(dummy);
+  spawn(+(q.get('x')??690),+(q.get('z')??440),0,+(q.get('yaw')??-.6));World.setTime(+(q.get('h')??19.2),true);
+  $('#load').remove();let last=performance.now(),T=0;
+  const frame=(dt)=>{T+=dt;U.uTime.value=T;readInput();movePlayer(dt);dummy.position.set(P.x,P.y,P.z);dummy.rotation.y=P.ry;moveCamera(camera,dt);endFrame();renderer.info.reset();renderer.render(scene,camera);};G.frame=frame;
+  const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;frame(dt);if(!G.stop)requestAnimationFrame(loop);};G.ready=true;if(!q.has('manual'))requestAnimationFrame(loop);else frame(.016);World.loadFar().then(()=>{G.far=true;});World.loadSkies();
+})().catch(e=>{console.error(e.stack||e);window.__fail=String(e.stack||e);});

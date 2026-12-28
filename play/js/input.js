@@ -1,0 +1,14 @@
+// Keyboard + mouse, or touch: stick on the left, drag to look on the right, one big action button.
+import {clamp} from './assets.js';
+export const I={mx:0,my:0,lx:0,ly:0,run:false,jump:false,act:false,touch:false,zoom:0,locked:false,enabled:true};const keys=new Set();let el,stickId=null,sx=0,sy=0,lookId=null,px=0,py=0,ui={};
+export function initInput(canvas,dom){el=canvas;ui=dom;
+  addEventListener('keydown',e=>{if(e.repeat||e.metaKey||e.ctrlKey)return;keys.add(e.code);if(e.code==='Space'||e.code==='Enter'||e.code==='KeyE'){if(e.code==='Space')I.jump=true;else I.act=true;if(I.enabled)e.preventDefault();}if(e.code.startsWith('Arrow')&&I.enabled)e.preventDefault();});
+  addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear());
+  let down=false;canvas.addEventListener('pointerdown',e=>{if(!I.enabled)return;if(e.pointerType==='touch'){I.touch=true;document.body.classList.add('touch');if(e.clientX<innerWidth*.45&&stickId===null){stickId=e.pointerId;sx=e.clientX;sy=e.clientY;stick(0,0,true);}else if(lookId===null){lookId=e.pointerId;px=e.clientX;py=e.clientY;}}else{down=true;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId);}});
+  addEventListener('pointermove',e=>{if(e.pointerId===stickId){const R=54;let dx=(e.clientX-sx)/R,dy=(e.clientY-sy)/R;const l=Math.hypot(dx,dy);if(l>1){dx/=l;dy/=l;}I.mx=dx;I.my=-dy;I.run=l>1.25||Math.hypot(dx,dy)>.93;stick(dx*R,dy*R,true);}else if(e.pointerId===lookId||down&&e.pointerType!=='touch'){const k=e.pointerType==='touch'?.0062:.0045;I.lx+=(e.clientX-px)*k;I.ly+=(e.clientY-py)*k;px=e.clientX;py=e.clientY;}});
+  const up=e=>{if(e.pointerId===stickId){stickId=null;I.mx=I.my=0;I.run=false;stick(0,0,false);}if(e.pointerId===lookId)lookId=null;if(e.pointerType!=='touch')down=false;};addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  canvas.addEventListener('wheel',e=>{if(I.enabled){I.zoom=clamp(I.zoom+Math.sign(e.deltaY)*.15,-.6,.8);e.preventDefault();}},{passive:false});canvas.addEventListener('contextmenu',e=>e.preventDefault());}
+function stick(x,y,on){const s=ui.stick;if(!s)return;s.style.opacity=on?1:.45;if(on){s.style.left=sx-60+'px';s.style.top=sy-60+'px';s.style.bottom='auto';}else{s.style.left='';s.style.top='';s.style.bottom='';}s.firstElementChild.style.transform=`translate(${x}px,${y}px)`;}
+export function readInput(){if(stickId===null){const k=(a,b)=>(keys.has(a)||keys.has(b))?1:0;let x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),y=k('KeyW','ArrowUp')-k('KeyS','ArrowDown');const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}I.mx=x;I.my=y;I.run=keys.has('ShiftLeft')||keys.has('ShiftRight');if(keys.has('KeyQ'))I.lx-=.03;if(keys.has('KeyR'))I.lx+=.03;}
+  if(!I.enabled){I.mx=I.my=0;I.act=I.jump=false;I.lx=I.ly=0;}return I;}
+export const endFrame=()=>{I.lx=I.ly=0;I.jump=I.act=false;};

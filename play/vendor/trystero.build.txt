@@ -1,0 +1,18 @@
+How play/vendor/trystero.js was made (28 December 2026)
+
+Sources, all from registry.npmjs.org, all MIT:
+  @trystero-p2p/core 0.27.0
+  @trystero-p2p/nostr 0.27.0
+  @trystero-p2p/torrent 0.27.0
+  @noble/secp256k1 3.3.0
+
+entry.js:
+  export {joinRoom as joinNostr, createUserIdentity, importUserIdentity, exportUserIdentity} from '@trystero-p2p/nostr';
+  export {joinRoom as joinTorrent} from '@trystero-p2p/torrent';
+  export {createEvent, createSigner, topicToKind} from './node_modules/@trystero-p2p/nostr/dist/protocol.mjs';
+  export {Point} from '@noble/secp256k1';
+
+Command (esbuild 0.28.2):
+  esbuild entry.js --bundle --format=esm --minify --target=es2022 --legal-comments=none --outfile=trystero.js
+
+The library source is unchanged. The game loads this file only when a player chooses "Play together".

@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>net test page</title>
+<script type="module">
+// A stand-in for the game: one player on a known path, no graphics.
+import { createNet } from '../net.js';
+import * as links from '../net-links.js';
+import * as wire from '../net-wire.js';
+const q = new URLSearchParams(location.search);
+window.log = []; window.events = []; window.states = [];
+window.links = links; window.wire = wire;
+window.make = (config = {}) => {
+  window.net = createNet({
+    onState: (s, keys) => states.push({ s: JSON.parse(JSON.stringify(s)), keys }),
+    onEvent: (t, d, from) => events.push({ t, d, from }),
+    onPeers: (l, c) => log.push({ n: l.length, ...c }),
+    events: { key: { op: ['won'], id: 'id' }, robot: { op: ['boop'], id: [0, 40] } },
+    config: { transport: q.get('net') === 'local' ? 'tab' : 'auto', ...config },
+  });
+  window.ends = []; net.on('end', w => ends.push(w));
+  window.knocks = []; net.on('knock', k => knocks.push(k)); net.on('knockgone', k => { window.knocks = knocks.filter(o => o.id !== k.id); });
+  net.on('trouble', c => (window.troubles ??= []).push(c));
+  return true;
+};
+// The true path at a given moment (ms on the clock all pages of this machine share):
+// running at 6 m/s round a rounded square, with sharp turns now and then.
+window.truth = (t, lane) => {
+  const R = 14 + lane * 6, v = 6, a = t / 1000 * v / R;
+  const wob = 1.5 * Math.sin(t / 700);
+  return { x: 100 + (R + wob) * Math.cos(a), y: 0, z: 200 + (R + wob) * Math.sin(a) };
+};
+window.walk = (lane, look = {}) => {
+  let on = true;
+  const step = () => {
+    if (!on) return;
+    const t = performance.timeOrigin + performance.now(), p = truth(t, lane), n = truth(t + 20, lane);
+    net.setLocal({ ...p, ry: Math.atan2(n.x - p.x, n.z - p.z), anim: 'run', color: lane, hat: lane, carry: 'none', place: 'city', ...look });
+  };
+  const id = setInterval(step, 16);
+  return window.stopWalk = () => { on = false; clearInterval(id); };
+};
+// Watches one player for `ms`, 60 times a second, and compares with the true path.
+window.watch = (id, lane, ms, net_ = net) => new Promise(done => {
+  const shots = [], t0 = performance.now();
+  const iv = setInterval(() => {
+    const now = performance.now(), p = net_.peers().find(p => p.id === id);
+    if (p) shots.push({ now, x: p.x, z: p.z, speed: p.speed });
+    if (now - t0 < ms) return;
+    clearInterval(iv);
+    // The picture is deliberately late. Find the lateness that fits best, then measure what is left.
+    const err = late => shots.map(s => { const q = truth(performance.timeOrigin + s.now - late, lane); return Math.hypot(q.x - s.x, q.z - s.z); });
+    const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+    let best = 0, bestE = Infinity;
+    for (let l = 60; l < 400; l += 2) { const e = mean(err(l)); if (e < bestE) { bestE = e; best = l; } }
+    const e = err(best).sort((a, b) => a - b);
+    const steps = [];
+    for (let i = 1; i < shots.length; i++) { const dt = (shots[i].now - shots[i - 1].now) / 1000; if (dt > 0.005) steps.push(Math.hypot(shots[i].x - shots[i - 1].x, shots[i].z - shots[i - 1].z) / dt); }
+    steps.sort((a, b) => a - b);
+    const at = (a, f) => +a[Math.floor((a.length - 1) * f)].toFixed(3);
+    done({ shots: shots.length, lateMs: best, meanM: +mean(e).toFixed(3), p95M: at(e, 0.95), maxM: at(e, 1), speedP05: at(steps, 0.05), speedMedian: at(steps, 0.5), speedP95: at(steps, 0.95), speedMax: at(steps, 1) });
+  }, 16);
+});
+if (q.has('auto')) make();
+window.ready = true;
+</script>

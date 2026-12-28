@@ -1,0 +1,5 @@
+import * as P from '/lib/pets.js';import {romance} from '/lib/romance.js';
+// row of pets. q: what=P.dog({}),... cam at fov gap
+export async function build(ctx){const {THREE,scene,q}=ctx;await romance(ctx,q.look||'day',{sunAz:+(q.az||215),size:+(q.ss||2.4),target:[0,.3,0]});const g=new THREE.Mesh(new THREE.PlaneGeometry(60,60).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0xd9b892,roughness:.8}));g.receiveShadow=true;scene.add(g);
+ const t0=performance.now(),L=eval('['+(q.what||'P.dog({})')+']');let x=0;const gap=+(q.gap||.08);for(const o of L){const b=new THREE.Box3().setFromObject(o),w=b.max.x-b.min.x;o.position.x=x-b.min.x;o.rotation.y=+(q.ry||0);x+=w+gap;scene.add(o);}for(const o of L)o.position.x-=(x-gap)/2;console.log('BUILD',Math.round(performance.now()-t0),'width',x.toFixed(2));
+ ctx.look.aoRadius=.12;ctx.look.fog.density=0;const c=new THREE.PerspectiveCamera(+(q.fov||24),1,.02,400);c.position.set(...(q.cam||'.3,.75,4').split(',').map(Number));c.lookAt(...(q.at||'0,.3,0').split(',').map(Number));return{camera:c};}
