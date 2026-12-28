@@ -246,7 +246,7 @@ function mixJob(blk,layer,sr,mono){const ev=blk.ev.filter(e=>e.L===layer);if(!ev
 
 /* ------------------------------------------------------------------ the mixer ------------------------------------------------------------------ */
 let C=null,out,duckG,quietG;const bus={};let vol={music:.8,effects:.8,voices:.9};try{const v=JSON.parse(localStorage.getItem('dayone_vol')||'null');if(v)for(const k in vol)if(Number.isFinite(v[k]))vol[k]=clamp(v[k]);}catch{}
-const MIX={music:1.55,effects:1,voices:1.1,amb:1},on=()=>!!C&&C.state==='running'&&!S.mute;
+const MIX={music:1.1,effects:.5,voices:1,amb:.8},on=()=>!!C&&C.state==='running'&&!S.mute;
 const setG=(p,v,s=.05)=>{if(C)p.setTargetAtTime(v,C.currentTime,s);};
 function levels(s=.05){if(!C)return;setG(out.gain,S.mute?0:1,.03);setG(bus.music.gain,S.music===false?0:vol.music/.8*MIX.music,s);setG(bus.fx.gain,vol.effects/.8*MIX.effects,s);setG(bus.amb.gain,vol.effects/.8*MIX.amb,s);setG(bus.voice.gain,vol.voices/.9*MIX.voices,s);}
 function make(){if(C||!AC)return;try{C=new AC({latencyHint:'interactive'});}catch{try{C=new AC();}catch{return;}}const g=v=>{const n=C.createGain();n.gain.value=v;return n;};out=g(S.mute?0:1);const lim=C.createDynamicsCompressor();lim.threshold.value=-8;lim.knee.value=6;lim.ratio.value=12;lim.attack.value=.003;lim.release.value=.18;out.connect(lim).connect(C.destination);

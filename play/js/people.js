@@ -37,7 +37,7 @@ export function person(name,{tint=null,hat='none',lod=0,skin=null,hair=null}={})
     const st=h.h/1.7;const air=anim==='jump'&&!self.wheel;
     // from a fast walk upward people run; both start with the right foot touching the ground. Slow walks take smaller steps, so feet never slide.
     const wa=h.stride?Math.min(1,.34+.66*speed/1.05):1,step=h.stride?h.stride*wa:.95+.31*speed;
-    let rw=base==='walk'?ss(1.9,2.7,speed):0;if(base==='walk'){const p0=self.phase;self.phase+=dt*mixN(speed/(step*st),Gait.cadence(speed)/Math.sqrt(st),rw);if(Math.floor(self.phase*2)!==Math.floor(p0*2))self.steps++;}
+    let rw=base==='walk'?ss(1.9,2.7,speed):0;if(base==='walk'){const p0=self.phase;self.phase+=dt*mixN(speed/(step*st),Gait.rate(speed,st),rw);if(Math.floor(self.phase*2)!==Math.floor(p0*2))self.steps++;}
     const mode=air?'air':rw>.5?'run':base;if(mode!==self.was){if(air){const p=((self.phase%1)+1)%1;self.lead=p<.5?'L':'R';}else if(self.was==='air'){if(speed>2.6)self.phase=self.lead==='R'?.02:.52;else self.landT=.34;}self.was=mode;self.rt=0;}self.rt+=Math.abs(dt);if(self.landT>0)self.landT-=Math.abs(dt);
     const lk=!air&&self.landT>0&&speed<1.5?self.landT/.34:0,pose=air?Gait.jump(self.gait,vy/4.4,speed,self.lead):rw>0?Gait.run(self.gait,self.phase,speed):lk>0?Gait.land(self.gait,lk>.72?1-(lk-.72)/.28*.45:Math.sin(lk/.72*Math.PI/2)**2):null,pw=air?1:rw>0?rw:lk>0?1:0;
     const map={wave:'wave',cheer:'cheer',shrug:'shrug',point:'point',carry:'hold',work:'hold',hold:'hold',phone:'phone',crossed:'crossed',hipHands:'hipHands',think:'think',photo:'photo',tray:'carryTray'};top=map[anim]||(carry==='tray'&&h.clips.carryTray?'carryTray':carry?'hold':null);if(top&&!h.clips[top])top='hold';if(self.wheel)top=null;
@@ -46,7 +46,7 @@ export function person(name,{tint=null,hat='none',lod=0,skin=null,hair=null}={})
       if(!moving&&!pw){if(n==='chest')Qa.multiply(Qc.setFromAxisAngle(AX,breathe));else if(n==='head')Qa.multiply(Qc.setFromEuler(EU.set(breathe*.5,Math.sin(self.t*.43)*.10+self.look,0)));}
       if(anim==='wave'&&n==='elbowR')Qa.multiply(Qc.setFromEuler(EU.set(0,0,Math.sin(self.t*9)*.28)));if(anim==='cheer'&&n==='chest')Qa.multiply(Qc.setFromAxisAngle(AX,Math.sin(self.t*10)*.08));
       const c=self.cur[i];s>=1?c.copy(Qa):c.slerp(Qa,s);bones[i+1].quaternion.copy(c);}
-    hipAt(full?ft:f0,Ha);if(k>0&&!full)Ha.lerp(hipAt(f1,Hb),k);if(wa<1&&base==='walk'&&!full)Ha.lerp(hipAt(h.clips.stand[0],Hb),1-wa);if(pw>0)Ha.lerp(Ht.set(pose.x,pose.y,pose.z),pw);if(anim==='cheer')Ha.y+=Math.abs(Math.sin(self.t*8))*.07;s>=1?self.hip.copy(Ha):self.hip.lerp(Ha,s);B.hips.position.copy(self.hip);};
+    hipAt(full?ft:f0,Ha);if(k>0&&!full)Ha.lerp(hipAt(f1,Hb),k);if(wa<1&&base==='walk'&&!full)Ha.lerp(hipAt(h.clips.stand[0],Hb),1-wa).y+=wa*(1-wa)*.075;if(pw>0)Ha.lerp(Ht.set(pose.x,pose.y,pose.z),pw);if(anim==='cheer')Ha.y+=Math.abs(Math.sin(self.t*8))*.07;s>=1?self.hip.copy(Ha):self.hip.lerp(Ha,s);B.hips.position.copy(self.hip);};
   self.update(.01);return self;}
 
 // One person from the five look numbers used by the game and by friends in the same city.

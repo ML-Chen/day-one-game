@@ -2,11 +2,12 @@
 <script type="importmap">{"imports":{"three":"../../../vendor/three.module.min.js"}}</script><canvas id="c"></canvas>
 <script type="module">
 import {THREE,V,U,HEADY} from '../common.js';import {Person,loadPerson} from '../person.js';import {Hair} from '../strands.js';import {Stage} from '../stage.js';
-const q=new URLSearchParams(location.search),S=new Stage(document.getElementById('c'));S.size(innerWidth,innerHeight,1);S.r.setClearColor(0x1c5a5a,1);
+import {Room} from '../room.js';const q=new URLSearchParams(location.search),S=new Stage(document.getElementById('c'));S.size(innerWidth,innerHeight,1);S.r.setClearColor(0x1c5a5a,1);
 const L=await loadPerson(q.get('p')||'mina'),P=new Person(L);const mod=await import('../customers.js').catch(e=>{console.log(e.message);return{HAIR:{}}});
 const spec=mod.HAIR[q.get('h')||q.get('p')||'mina']||{type:'straight',len:()=>.2,color:0x1a1518};
 const t0=performance.now(),H=q.has('bald')?null:new Hair(P,spec);if(H){H.neckZ=P.h.neck[2];console.log('locks',H.N,'scalp',H.nScalp,(performance.now()-t0).toFixed(0)+'ms');}
 S.attach(P,H);P.setFace(q.get('f')||'smile');for(let i=0;i<20;i++)P.update(.05);P.u.uBrowC.value.set(spec.brow??0x1a1518);
-window.T={S,P,H,U,THREE,draw(yaw=0,tilt=0,zoom=1){S.yaw=yaw;S.tilt=tilt;S.zoom=zoom;S.pose();S.frame();if(H)H.flush();S.r.info.reset();S.shadow();S.r.clear();S.r.render(S.scene,S.cam);return JSON.stringify(S.r.info.render);}};
+S.fov=+(q.get('fov')||23);let room=null;if(q.has('room')){room=new Room(S.r);S.frame();const zb=+(q.get('zb')||.8);room.start(Math.round(S.w*1.5/zb*(+(q.get('q')||.6))),Math.round(S.h*1.5/zb*(+(q.get('q')||.6))),S.camPos,S.fov,S.w/S.h,S.centre(),zb);console.log('room tris',room.geo.index.count/3);const t=performance.now();for(let i=0;i<(+q.get('room')||44);i++)room.step();room.finish();S.scene.add(room.backQuad);console.log('room',(performance.now()-t).toFixed(0));}
+window.T={S,P,H,U,THREE,draw(yaw=0,tilt=0,zoom=1){S.yaw=yaw;S.tilt=tilt;S.zoom=zoom;S.pose();S.frame();room?.view(S.zoom,S.shift.x,S.shift.y);if(H)H.flush();S.r.info.reset();S.shadow();S.r.clear();S.r.render(S.scene,S.cam);return JSON.stringify(S.r.info.render);}};
 T.draw(+(q.get('yaw')||0));window.ready=1;
 </script>

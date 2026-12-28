@@ -2,12 +2,14 @@
 import {THREE,V,clamp,lerp,ss,U,HEADY} from './common.js';
 export class Stage{
   constructor(canvas){const r=this.r=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});r.outputColorSpace=THREE.LinearSRGBColorSpace;r.toneMapping=THREE.NoToneMapping;r.autoClear=false;r.info.autoReset=false;
-    this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(24,1,.1,20);this.camPos=V(0,HEADY+.13,2.35);this.camAt=V(0,HEADY+.02,0);this.fov=24;this.shift=new THREE.Vector2(0,0);this.zoom=1;this.w=2;this.h=2;this.pr=1;
+    this.scene=new THREE.Scene();this.cam=new THREE.PerspectiveCamera(24,1,.1,20);this.camPos=V(.52,HEADY+.16,2.35);this.fov=24;this.spot=new THREE.Vector2(0,0);this.at=V(0,HEADY+.115,0);this.shift=new THREE.Vector2(0,0);this.back=null;this.zoom=1;this.w=2;this.h=2;this.pr=1;
     this.shSize=768;const dt=new THREE.DepthTexture(this.shSize,this.shSize,THREE.UnsignedIntType);dt.compareFunction=THREE.LessEqualCompare;dt.minFilter=dt.magFilter=THREE.LinearFilter;this.shRT=new THREE.WebGLRenderTarget(this.shSize,this.shSize,{depthTexture:dt});this.shCam=new THREE.OrthographicCamera(-.50,.50,.50,-.50,.1,4);U.uSh.value=dt;U.uShPx.value=1/this.shSize;this.shScene=new THREE.Scene();
     this.yaw=0;this.tilt=0;this.roll=0;this.nod=0;this.turn=0;this.lift=0;this.person=null;this.hair=null;this.shadows=true;}
   size(w,h,pr){this.w=w;this.h=h;this.pr=pr;this.r.setPixelRatio(pr);this.r.setSize(w,h,false);}
-  // shift: where the head sits, in parts of the screen, away from the middle
-  frame(){const c=this.cam;c.aspect=this.w/this.h;c.fov=this.fov;c.zoom=this.zoom;c.position.copy(this.camPos);c.lookAt(this.camAt);c.updateProjectionMatrix();const m=c.projectionMatrix.elements;m[8]-=this.shift.x*2;m[9]-=this.shift.y*2;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();c.updateMatrixWorld();}
+  // The camera always looks straight at the wall, like a stage set. spot: where the head sits on the screen (-1..1)
+  frame(){const c=this.cam;c.aspect=this.w/this.h;c.fov=this.fov;c.zoom=this.zoom;c.position.copy(this.camPos);c.rotation.set(0,0,0);c.updateProjectionMatrix();const m=c.projectionMatrix.elements,d=this.camPos.z-this.at.z;this.shift.set((this.spot.x-m[0]*(this.at.x-this.camPos.x)/d)*.5,(this.spot.y-m[5]*(this.at.y-this.camPos.y)/d)*.5);m[8]-=this.shift.x*2;m[9]-=this.shift.y*2;c.projectionMatrixInverse.copy(c.projectionMatrix).invert();c.updateMatrixWorld();}
+  // the middle of the unshifted picture that a wide backdrop should cover
+  centre(){const f=1/Math.tan(this.fov*Math.PI/360),d=this.camPos.z-this.at.z;return[f/(this.w/this.h)*(this.at.x-this.camPos.x)/d,f*(this.at.y-this.camPos.y)/d];}
   pose(){const B=U.uBody.value,H=U.uHead.value,p=this.person,nk=p?p.h.neck:[0,-.08,0];const T=(this._t??=new THREE.Matrix4()),R=(this._r??=new THREE.Matrix4()),E=(this._e??=new THREE.Euler());B.makeRotationY(this.yaw).setPosition(0,HEADY+this.lift,0);
     H.copy(B).multiply(T.makeTranslation(nk[0],nk[1],nk[2]+.01)).multiply(R.makeRotationFromEuler(E.set(this.tilt+this.nod,this.turn,this.roll,'YXZ'))).multiply(T.makeTranslation(-nk[0],-nk[1],-nk[2]-.01));(this.headInv??=new THREE.Matrix4()).copy(H).invert();}
   attach(person,hair){if(this.person){this.person.root.removeFromParent();}if(this.hair)this.hair.root3.removeFromParent();this.person=person;this.hair=hair;if(person)this.scene.add(person.root);if(hair)this.scene.add(hair.root3);}

@@ -9,6 +9,8 @@ const page = async (b, address = url) => {
   const p = await (await b.newContext({ viewport: { width: 390, height: 780 } })).newPage();
   p.on('pageerror', e => errors.push(String(e).slice(0, 200)));
   await p.addInitScript(() => { const P = RTCPeerConnection; window.pcs = []; window.RTCPeerConnection = class extends P { constructor(...a) { super(...a); pcs.push(this); } }; });
+  // This machine has no graphics card: drawing the city takes all its time and would spoil the times below. DRAW=1 keeps it on.
+  if (!process.env.DRAW) await p.addInitScript(() => { const t = setInterval(() => { if (window.__g) { window.__g.norender = true; if (window.__g.all) clearInterval(t); } }, 5); });
   await p.goto(address, { waitUntil: 'commit' }); await p.waitForSelector('dialog.lo-root[open]', { timeout: 45000 }); return p;
 };
 /** Which way the two browsers really found each other: host = same network, srflx = through STUN, relay = TURN. */

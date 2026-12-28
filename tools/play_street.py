@@ -122,20 +122,23 @@ hero('spray',300,505,.35,None,path=.1,wall=1.6)
 hero('spray',450,376,.35,None,path=.1,wall=1.6)
 for i,p in enumerate([(700,403),(726,436),(733,552),(700,585),(516,520),(560,560)]):hero('scope',*p,.35,off(*p),1,i,path=.1)
 for i,(x,z) in enumerate([(470,398),(497,447),(612,455),(690,470),(655,500),(-15,650),(-30,625)]):hero('cart',x,z,1.25,None,1,i,path=.1,wall=2)
+# the corner where the game begins: a flower stall on one side, fruit on the other
+def onst(kind,a,q,r,v,s=1,turn=0):x,z=glo(a,q);put(kind,x,z,math.atan2(-math.copysign(1,q)*n_[0],-math.copysign(1,q)*n_[1])+turn,s,v,r)
+onst('stall',17.0,3.45,1.1,1,1,.12);onst('stall',15.6,-3.75,1.1,0,1,-.12);onst('box',19.6,3.75,.6,3);onst('pot',14.7,3.6,.3,3);onst('pot',13.3,-4.2,.3,0);onst('pot',18.1,-4.0,.3,1);onst('aboard',18.6,2.45,.32,3,1,1.2);onst('box',19.6,-4.1,.6,1)
 # ---------- 2. shop fronts ----------
 TY=14;recent=[];nshop=0
 def shoptype(x,z):
     c=[t for t in range(TY) if not any(t==q[2] and math.hypot(x-q[0],z-q[1])<48 for q in recent)] or list(range(TY));t=R.choice(c);recent.append((x,z,t));return t
-FIX=[(-61,657,2),(-68,664.5,1),(-104,686,3),(-86,668,None)]
+FIX=[(*glo(16.6,4.7),3),(*glo(20.8,4.7),1),(*glo(-10,-5),2),(*glo(-4.5,-5),0),(*glo(2,-5),13),(*glo(7.5,-5),11),(*glo(-25,-6.2),8),(*glo(25.5,-6.5),10),(*glo(36,-5.6),5),(*glo(41.5,-5),2),(*glo(39,4.7),12)]
 for w in sorted(WL,key=lambda w:at(fmin,*w['a'],99)):
     (ax,az),(bx,bz),(nx,nz),L=w['a'],w['b'],w['n'],w['L'];mx,mz=(ax+bx)/2,(az+bz)/2;w['g']=G=grid(w)
     if not(X0+3<mx<X1-3 and Z0+3<mz<Z1-3):continue
     ry=math.atan2(nx,nz);fe=at(fmin,mx,mz,99);w['fe']=fe;w['ry']=ry
     p=(mx+nx*1.3,mz+nz*1.3);w['open']=at(wd,*p)>.6 and at(bd,*p)>.8
+    if abs(mx+92.56)<1 and abs(mz-689.02)<1:put('thrift',mx,mz,ry,L/7.5);w['open']=w['side']=False;continue
     if not w['open'] or L<4.3 or w['H']<4:continue
     ok=all(not at(cars,mx+nx*d,mz+nz*d,1) and at(wd,mx+nx*d,mz+nz*d)>.2 for d in(1,1.8,2.5));w['side']=ok
     a,q=loc(mx,mz);onstone=at(sm,mx,mz,99)<8 and -64<a<56
-    if abs(mx+92.56)<1 and abs(mz-689.02)<1:put('thrift',mx,mz,ry,L/7.5);continue
     if not ok:continue
     wide=0
     while wide<14 and not at(cars,mx+nx*(wide+.5),mz+nz*(wide+.5),1) and at(wd,mx+nx*(wide+.5),mz+nz*(wide+.5))>0:wide+=.5
@@ -146,9 +149,11 @@ for w in sorted(WL,key=lambda w:at(fmin,*w['a'],99)):
     if wm<4 or w['st']==6:continue
     dx,dz=(bx-ax)/L,(bz-az)/L;top=3.6 if w['st']==4 else min(4.9,w['H'])
     # the wall runs left to right as seen from the street?
+    c0=.25
+    if onstone and 7<a<24 and q>0 and L>12:c0,wm,m=(.25,4.2,2) if abs(loc(ax,az)[0]-23.1)<.6 else (L-8.65,4.2,2)   # Sal's end of this house stays free
     for i in range(m):
-        c=.25+wm*(i+.5);x,z=ax+dx*c,az+dz*c;a,q=loc(x,z)
-        if onstone and -13.8-wm/2<a<14.2+wm/2:continue
+        c=c0+wm*(i+.5);x,z=ax+dx*c,az+dz*c;a,q=loc(x,z)
+        if onstone and q>0 and -13.8-wm/2<a<14.2+wm/2:continue
         if onstone and q>0 and abs(a-30)<wm/2+1.7:continue
         if R.random()>pr:continue
         t=next((v for fx,fz,v in FIX if v is not None and math.hypot(x-fx,z-fz)<3.5),None)
@@ -173,13 +178,13 @@ def ring(lo,hi,arr=cd,extra=None):
     m=(arr>lo)&(arr<hi)&(wd>.5)&~cars
     if extra is not None:m&=extra
     j,i=np.nonzero(m);p=list(zip((i+.5)/Q+X0,(j+.5)/Q+Z0));R.shuffle(p);return p
-for x,z in ring(.75,.95):
+for x,z in ring(.9,1.15):
     if at(fmin,x,z,99)<40 or R.random()<.02:
         if free(x,z,.32,gap=5.2,wall=2.2,curb=.2):tree(x,z,R.uniform(.85,1.1))
 # ---------- 4. lamp posts ----------
 lamps=[]
 def lampfree(x,z,d):return all(math.hypot(x-a,z-q)>d for a,q in lamps)
-for x,z in ring(.5,.65):
+for x,z in ring(.45,.75):
     if lampfree(x,z,21 if at(fmin,x,z,99)<30 else 27) and free(x,z,.16,gap=1.2,wall=1.7,path=.3,cross=2.6):lamps.append((x,z));put('lamp',x,z,face(x,z),1,0,.16)
 for x,z in ring(5,99,cd,(bd>1.2)&(wd>1.1)&((wd<1.5)|(bd<4)|(cd>12))&(fmin<60)):
     if lampfree(x,z,17) and free(x,z,.16,gap=1.2,wall=1.0,path=.3):lamps.append((x,z));put('lamp',x,z,off(x,z),1,0,.16)
