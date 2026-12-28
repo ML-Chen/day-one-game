@@ -198,7 +198,7 @@ function land(f){
   let th=(Math.atan2(f.hitP[0],f.hitP[1])*180/Math.PI+360)%360;const [px,py]=P(...f.hitP),up=[px/R*1.2,py/R*1.2];
   const e=eaters.find(e=>Math.abs(e.th-th)<6);
   trails.push({p:f.trail,t:0});
-  if(e){const first=!e.fed;e.fed++;e.hop=1;e.chew=now;snd.munch();if(f.k==='piano')snd.item('piano',1);puff(px*1.08,py*1.08,16,['#e29a48','#fff3d6','#b8692b'],R*.35,up);if(first)snd.ding(goals.indexOf(e)*2);return}
+  if(e){const first=!e.fed;e.fed++;e.hop=1;e.chew=now;snd.munch();if(f.k==='piano')snd.item('piano',1);puff(px*1.08,py*1.08,16,['#e29a48','#fff3d6','#b8692b'],R*.35,up);if(first){window.dayRound?.();snd.ding(goals.indexOf(e)*2)};return}
   const wet=(th>30.5&&th<33)||(th>116&&th<130)||(th>147&&th<158)||(th>177&&th<205)||(th>241&&th<288)||(th>340&&th<346)||(th>327&&th<332);
   if(wet){snd.splash();puff(px,py,26,['#dff8fb','#8fe0e6','#fff'],R*.5,up)}else{snd.thud();snd.item(f.k,1);shake=.25;puff(px,py,16,th>31&&th<86||th>205&&th<241?['#fff','#d5eef5']:['#d9b98a','#e29a48','#fff3d6'],R*.35,up)}
   // it stays stuck there for a while
@@ -207,7 +207,7 @@ function land(f){
 function bonk(f){
   hats.push({k:f.k});if(hats.length>6)hats.shift();dizzyUntil=now+1.5;snd.bonk();snd.item(f.k,1);shake=.5;stop=.13;punch=1;
   puff(0,-(R0/RE*R)-kidH()*.2,14,['#ffd34d','#fff','#ff8a3c'],R*.5);
-  const me=goals[4];const straight=Math.abs(f.o.h)<.12*R0*VC; if(!straight){if(!me.fed){me.fed=1;setTimeout(()=>snd.ding(8),500);setTimeout(()=>talk('It kept falling… and kept missing!',3.6),900)}}
+  const me=goals[4];const straight=Math.abs(f.o.h)<.12*R0*VC; if(!straight){window.dayRound?.();if(!me.fed){me.fed=1;setTimeout(()=>snd.ding(8),500);setTimeout(()=>talk('It kept falling… and kept missing!',3.6),900)}}
 }
 /* ---------- input ---------- */
 const pt=e=>[e.clientX,e.clientY];
@@ -327,7 +327,8 @@ addEventListener('resize',resize);resize();requestAnimationFrame(frame);
 window.__toy={MU,RE,R0,VC,VMAX,TS,makeOrbit,posAt,launch,doDuck,state:()=>({n:fly.length,fly:fly.map(f=>({eta:f.eta,laps:f.laps,kept:!!f.kept,hit:f.hitT})),hats:hats.length,best,fed:goals.map(e=>e.fed),roo:roo.fed})};
 </script><script>
 // The phone's back button closes this game and goes back to the city. The city's X takes the extra step away again.
-if(parent!==window){let on=false,end=false;addEventListener('pointerup',()=>{if(on||end)return;on=true;try{history.pushState({game:1},'')}catch(e){}},true);
+// Each finished round is reported, so the city knows that the child has really played.
+if(parent!==window){let on=false,end=false;window.dayRound=()=>parent.postMessage({type:'round'},'*');addEventListener('pointerup',()=>{if(on||end)return;on=true;try{history.pushState({game:1},'')}catch(e){}},true);
 addEventListener('popstate',()=>{if(end)return;end=true;on=false;parent.postMessage({type:'done',dollars:0},'*')});
 addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='leave'||end)return;end=true;parent.postMessage({type:'done',dollars:0},'*');if(on)history.back()})}
 </script></body></html>

@@ -84,7 +84,7 @@ const snd={catch(n){const f=700+n*70;tone(f,f*1.9,.09,'square',.12);tone(f*1.9,f
 /* ---------- play ---------- */
 function smack(x,y){wake();tapped=true;paw=[x,y];pawT=now;if(mode!=='hunt')return;let best=null,bd=S*.62;for(const m of mice){const d=Math.hypot(m.x-x,m.y-y);if(d<bd){bd=d;best=m}}
   if(best){mice=mice.filter(m=>m!==best);caught++;patience=Math.min(PATIENCE,patience+.8);catMood=1;snd.catch(caught);flying.push({m:best,x:best.x,y:best.y,vx:(R()-.5)*W*.5,vy:-H*.75,r:0,vr:(R()-.5)*16});for(let i=0;i<8;i++)bits.push({x:best.x,y:best.y,vx:(R()-.5)*S*8,vy:-R()*S*6,l:.5,c:css(best.g.slice(0,3))});
-    if(caught>=CATCH){hist[hist.length-1].t=mt;setTimeout(breed,420);mode='wait'}}
+    if(caught>=CATCH){window.dayRound?.();hist[hist.length-1].t=mt;setTimeout(breed,420);mode='wait'}}
   else{snd.miss();shake=.18;catMood=-.6;const p=sctx.getImageData(clamp(x*D|0,0,scene.width-1),clamp(y*D|0,0,scene.height-1),1,1).data;for(let i=0;i<7;i++)bits.push({x,y,vx:(R()-.5)*S*6,vy:-R()*S*5,l:.45,c:`rgb(${p[0]},${p[1]},${p[2]})`})}}
 cv.addEventListener('pointerdown',e=>{kb=false;smack(e.clientX,e.clientY)});cv.addEventListener('pointermove',e=>{cur=[e.clientX,e.clientY]});
 const keys={};addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){keys[e.key]=1;kb=true;e.preventDefault()}else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)smack(...cur)}});addEventListener('keyup',e=>keys[e.key]=0);
@@ -93,7 +93,7 @@ const pick=document.getElementById('pick');for(const k in PL){const b=document.c
 function update(dt){now+=dt;mt+=dt;if(sayT&&now>sayT){say.classList.remove('on');sayT=0}
   if(kb){cur[0]=clamp(cur[0]+((keys.ArrowRight||0)-(keys.ArrowLeft||0))*dt*W*.5,0,W);cur[1]=clamp(cur[1]+((keys.ArrowDown||0)-(keys.ArrowUp||0))*dt*W*.5,0,H)}
   shake=Math.max(0,shake-dt);catMood=lerp(catMood,0,1-Math.exp(-dt*1.6));
-  if(mode==='hunt'&&tapped){patience-=dt;if(patience<=0){mode='win';mt=0;hist[hist.length-1].t=99;snd.meow();setTimeout(()=>snd.giggle(),600);if(gen>2)setTimeout(()=>talk('You caught the easy ones. The hidden ones had babies!',5),1500);mice.forEach((m,i)=>m.dance=.4+R()*.5);if(gen>2)setTimeout(()=>{const b=[...pick.children][Object.keys(PL).indexOf(place)];b.classList.add('won')},900)}}
+  if(mode==='hunt'&&tapped){patience-=dt;if(patience<=0){window.dayRound?.();mode='win';mt=0;hist[hist.length-1].t=99;snd.meow();setTimeout(()=>snd.giggle(),600);if(gen>2)setTimeout(()=>talk('You caught the easy ones. The hidden ones had babies!',5),1500);mice.forEach((m,i)=>m.dance=.4+R()*.5);if(gen>2)setTimeout(()=>{const b=[...pick.children][Object.keys(PL).indexOf(place)];b.classList.add('won')},900)}}
   if(mode==='win'&&mt>8){mice=mice.slice();breedAfterWin()}
   if(mode==='breed'){for(const m of mice)if(m.born){if(mt>m.born)m.sz=Math.min(.62,m.sz+dt*4)}if(mt>1.15)for(const m of mice){if(m.go){m.tx=m.go[0];m.ty=m.go[1];m.go=null}m.sz=Math.min(1,m.sz+dt*.9)}
     if(mt>2.35){mice.forEach(m=>{m.born=0;m.sz=1;m.x=m.tx;m.y=m.ty});gen++;begin()}}
@@ -133,7 +133,8 @@ window.__toy={get mice(){return mice},get mode(){return mode},get gen(){return g
  trial(place2,rounds,see){const z=zone(),b=(()=>{const a=[0,0,0];for(let i=0;i<60;i++)around(lerp(z.x0,z.x1,R()),lerp(z.y0,z.y1,R()),S*.5).forEach((v,k)=>a[k]+=v/60);return a})();const V=g=>{const w=g[6]*.35;return dist(g.slice(0,3),b)*(1-w)+dist(g.slice(3,6),b)*w};let p=Array.from({length:POP},newGenes),o=[];for(let r=0;r<=rounds;r++){o.push(+(p.reduce((s,g)=>s+V(g),0)/POP).toFixed(3));p=p.map(g=>[see?V(g)+gauss()*.03:R(),g]).sort((a,b)=>a[0]-b[0]).slice(0,POP-CATCH).map(q=>q[1]);const k=[];for(let i=0;i<CATCH;i++){k.push(baby(p[R()*p.length|0],p[R()*p.length|0]))}p=p.concat(k)}return o}};
 </script><script>
 // The phone's back button closes this game and goes back to the city. The city's X takes the extra step away again.
-if(parent!==window){let on=false,end=false;addEventListener('pointerup',()=>{if(on||end)return;on=true;try{history.pushState({game:1},'')}catch(e){}},true);
+// Each finished round is reported, so the city knows that the child has really played.
+if(parent!==window){let on=false,end=false;window.dayRound=()=>parent.postMessage({type:'round'},'*');addEventListener('pointerup',()=>{if(on||end)return;on=true;try{history.pushState({game:1},'')}catch(e){}},true);
 addEventListener('popstate',()=>{if(end)return;end=true;on=false;parent.postMessage({type:'done',dollars:0},'*')});
 addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='leave'||end)return;end=true;parent.postMessage({type:'done',dollars:0},'*');if(on)history.back()})}
 </script></body></html>
