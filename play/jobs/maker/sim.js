@@ -61,7 +61,7 @@ function makeSpec(q){
   if(V==='push')c.push(()=>{s.walls=0},()=>{s.touch='ouch'});
   if(V==='catch')c.push(()=>{s.need=-1},()=>{s.touch='ouch'});
   if(V==='dodge')c.push(()=>{s.ov=7});
-  const u=r(),want=k>=2?0:k===1?(u<.3?1:0):(u<.2?0:u<.85?1:2);
+  const cl=Object.keys(said).length,u=r(),want=k>=2?0:k===1?(u<.3-cl*.12?1:0):(u<.2+cl*.25?0:u<.85+cl*.1?1:2);// the more was said, the less has to be guessed
   for(let i=0;i<want&&c.length;i++){const j=r.i(c.length);c.splice(j,1)[0]()}
   return s}
 
@@ -86,7 +86,9 @@ function problems(s){const o=[],V=s.verb,add=(at,a,hard=1)=>o.push({at,a,hard});
   if((V==='push'||V==='catch')&&(s.touch==='ouch'||s.touch==='bounce'||s.touch==='vanish'||s.touch==='near'||s.touch==='join'&&V==='push')&&s.obj!=='none')add('obj','touch');
   if(run&&(s.cam==='stuck'||s.cam==='eye'))add('cam','cam');
   if(s.cam==='far')add('cam','cam',0);
-  if(s.who==='all'&&s.obj!=='none'&&V!=='push'&&V!=='catch')add('obj','who',V==='race'?1:0);
+  if(s.who==='all'&&s.obj!=='none'&&V!=='push')add('obj','who',V==='jump'||V==='fly'?0:1);
+  if(V==='push'&&s.goal!=='none'&&s.obj!=='none'&&s.gs<.5*s.os)add('goal','size');
+  if(V==='race'&&s.obj!=='none'&&s.n>0&&s.touch==='ouch'&&s.ov<=2&&s.hv>=.3&&s.ov*.73>s.hv*.9)add(s.ov>1?'obj':'hero','speed');
   if((V==='jump'||V==='dodge'||V==='fly'||V==='race')&&s.obj!=='none'&&(s.touch==='point'||s.touch==='grump'))add('obj','touch',0);
   return o}
 

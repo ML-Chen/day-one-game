@@ -55,6 +55,7 @@ Biscuit is the same small, bright assistant voice as in the rest of the game. It
 | codebad | Biscuit | Hmm. One picture is wrong. | gentle |
 | yourdraw | Biscuit | Your friend drew this one. Draw yours! | inviting |
 | still | Biscuit | Are you still there? | small voice |
+| enough | Biscuit | They like it! Is it finished? | hopeful |
 | b_go | Little brother | My turn! My turn! | very excited, about 5 years old |
 | b_again | Little brother | Again! Again! | very excited |
 | b_laugh | Little brother | Ha ha ha! Did you see that? | laughing hard |
