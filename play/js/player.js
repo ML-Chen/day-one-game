@@ -23,4 +23,4 @@ export function moveCamera(c,dt,extra=0){const cp=Math.cos(cam.pitch),sp=Math.si
   else{let t=.35;while(t<D){const y=ty+sp*t,b=bldDist(tx+dx*t,tz+dz*t);if(b<.32){d=Math.max(.6,t-.1);break;}t+=Math.max(.08,Math.min(.5,(b-.3)*.8));}}
   cam.cur=d<cam.cur?lerp(cam.cur,d,1-Math.exp(-dt*22)):lerp(cam.cur,d,1-Math.exp(-dt*3.5));const r=Math.min(cam.cur,d+.05);
   let cy=ty+sp*r;const gy=(zone.floor?zone.floor.y:-1.9)+.25;let look=0;if(!zone.floor&&walkDist(tx+dx*r,tz+dz*r)>0?cy<.45:cy<gy){const lim=!zone.floor&&walkDist(tx+dx*r,tz+dz*r)>0?.45:gy;look=lim-cy;cy=lim;}
-  const side=.28*clamp((r-1)/2);c.position.set(tx+dx*r+Math.cos(cam.yaw)*side,cy,tz+dz*r-Math.sin(cam.yaw)*side);c.rotation.set(-cam.pitch+(look?look/Math.max(r,1)*.9:0),cam.yaw,0,'YXZ');}
+  let side=(P.place==='city'?.62:.28)*clamp((r-1)/2);if(!zone.floor)while(side>.05&&bldDist(tx+dx*r+Math.cos(cam.yaw)*side,tz+dz*r-Math.sin(cam.yaw)*side)<.3)side-=.08;c.position.set(tx+dx*r+Math.cos(cam.yaw)*side,cy,tz+dz*r-Math.sin(cam.yaw)*side);c.rotation.set(-cam.pitch+(look?look/Math.max(r,1)*.9:0),cam.yaw,0,'YXZ');}

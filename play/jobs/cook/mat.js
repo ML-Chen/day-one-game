@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 export const G={uDay:{value:new THREE.Vector3(1,.8,.6)},uLampC:{value:new THREE.Vector3(1,.6,.3)},uL0:{value:new THREE.Vector4(0,1,-.6,1)},uL1:{value:new THREE.Vector4(0,1,-2,1)},uL2:{value:new THREE.Vector4(0,1,-2,1)},uGlowK:{value:1},uTime:{value:0},uWin:{value:new THREE.Vector3(1,1,1)},uSat:{value:1.14},uAmbK:{value:1}};
 THREE.ShaderChunk.tonemapping_pars_fragment=THREE.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }',
-`vec3 CustomToneMapping(vec3 x){x*=toneMappingExposure;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(vec3(.93,.96,1.08),vec3(1.04,1.,.94),smoothstep(.05,.6,l));return clamp(mix(vec3(l),x,1.13),0.,1.);}`);
+`vec3 CustomToneMapping(vec3 x){x*=toneMappingExposure;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(vec3(.93,.96,1.08),vec3(1.04,1.,.94),smoothstep(.05,.6,l));return clamp(mix(vec3(l),x,1.03),0.,1.);}`);
 const LAMP=`uniform vec4 uL0,uL1,uL2;uniform vec3 uLampC,uDay;uniform float uGlowK,uAmbK;
 vec3 lampAt(vec4 L,vec3 p,vec3 n){vec3 d=L.xyz-p;float r=dot(d,d);d*=inversesqrt(r);return uLampC*L.w*(max(dot(n,d),0.)*.8+.2)/(r*1.6+.35);}
 vec3 lamps(vec3 p,vec3 n){return lampAt(uL0,p,n)+lampAt(uL1,p,n)+lampAt(uL2,p,n);}`;
@@ -54,7 +54,7 @@ attribute float aK;varying float vK;varying vec3 vWP,vWN,vHP;`).replace('#includ
      .replace('#include <project_vertex>','#include <project_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;vWN=mat3(modelMatrix)*objectNormal;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
 varying float vK;varying vec3 vWP,vWN,vHP;uniform vec4 uFlush;${LAMP}`)
-     .replace('#include <map_fragment>',`vec4 tx=texture2D(map,vMapUv);if(tx.a<.65)discard;float kk=floor(vK+.5);vec3 al=tx.rgb*tx.rgb;if(kk==1.||kk==2.)al=mix(al,al*vec3(1.10,1.,.96),.6);
+     .replace('#include <map_fragment>',`float kk=floor(vK+.5);vec4 tx=texture2D(map,vMapUv,-.8);if(kk>7.5){kk-=8.;if(tx.a<.65)discard;}vec3 al=tx.rgb*tx.rgb;al=mix(vec3(dot(al,vec3(.3,.59,.11))),al,kk==1.||kk==2.?.84:.86);if(kk==1.||kk==2.)al=mix(al,al*vec3(1.10,1.,.96),.6);
 if(kk==1.||kk==2.)al=mix(al,uFlush.rgb*dot(al,vec3(.4,.5,.1))*1.7,uFlush.a);diffuseColor.rgb*=al;`)
      .replace('#include <gradientmap_pars_fragment>',`vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l);return vec3(smoothstep(-.08,.20,d)*.80+smoothstep(.2,.9,d)*.26);}`)
      .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>

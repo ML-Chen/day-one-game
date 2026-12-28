@@ -29,7 +29,7 @@ G.dress=dress;
 async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(World.meta);UI.initUI();initInput($('#c'),{stick:$('#stick')});Shadow.initBlobs(scene);Marks.initMarks(scene);Actors.actor.scene=scene;
   if(q.has('hat'))S.look.hat=People.HATS.indexOf(q.get('hat'));await dress();
   if(glowM){try{glow=await(glowM.createGlow?glowM.createGlow({renderer,scene,camera,U,World}):glowM);G.glow=glow;}catch(e){note('glow',e);glow=null;}}
-  const start=S.pos&&!q.has('x')?S.pos:[+(q.get('x')??-71.1),+(q.get('z')??660.4)];spawn(start[0],start[1],+(q.get('ry')??-.78),+(q.get('yaw')??2.36));cam.pitch=.10;let hour=+(q.get('h')??S.hour);if(!Number.isFinite(hour))hour=14.2;World.setTime(hour,true);G.setHour=h=>{hour=h;World.setTime(h,true);};
+  const start=S.pos&&!q.has('x')?S.pos:[+(q.get('x')??-71.1),+(q.get('z')??660.4)];spawn(start[0],start[1],+(q.get('ry')??-.78),+(q.get('yaw')??2.36));cam.pitch=.17;let hour=+(q.get('h')??S.hour);if(!Number.isFinite(hour))hour=14.2;World.setTime(hour,true);G.setHour=h=>{hour=h;World.setTime(h,true);};
   const ctx={G,scene,camera,cam,THREE,nav,mat,glowMat,P,S,U,World,People,Marks,UI,Snd,I,Actors,plug};G.ctx=ctx;
   // cars
   const traffic=G.traffic=await plug('traffic','./traffic.js',async m=>{let snd=null;const S0=()=>{const a=Snd.audio();if(!snd&&a?.ctx)snd=m.carSounds(a.ctx,a.fx||a.ctx.destination);return snd;};let v=0;return m.createTraffic({scene,P,cam,nav,mat,glowMat,count:14,people:()=>G.mods.life?.people||[],on:(n,d)=>{const s=S.mute?null:S0();if(n==='honk')s?.honk(.14*Math.max(.12,1-Math.hypot(d.x-P.x,d.z-P.z)/40),d.kind);if(n==='nearmiss')s?.freeze();if(n==='rewind')s?.rewind(d.seconds);if(n==='ready')Snd.say('g_rewind'+(v++%3+1));}});});Marks.setGridTraffic(traffic);
@@ -54,7 +54,7 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
   // everything below may arrive a little later
   await plug('friends','./friends.js',m=>m.createFriends(ctx));if(G.intro){if(G.mods.friends)G.mods.friends.open();else G.started();}
   World.loadFar().then(()=>{G.far=true;}).catch(e=>{G.far=true;note('far',e);});World.loadSkies().catch(e=>note('skies',e));Snd.ready.then(()=>Snd.initVoices());
-  await plug('street','./street.js',m=>m.createStreet(ctx)).then(o=>{if(o){const u=o.update?.bind(o);o.update=dt=>u?.(dt,P);Marks.setGridTraffic(traffic);}});
+  await plug('street','./street.js',m=>m.createStreet(ctx)).then(o=>{if(o){const u=o.update?.bind(o);o.update=dt=>u?.(dt,P);Promise.resolve(o.ready).then(()=>{World.setLamps?.(o.lamps||[]);Marks.setGridTraffic(traffic);}).catch(e=>note('street',e));}});
   await plug('life','./life.js',m=>m.createLife({scene,cam,traffic,ctx}));
   await plug('animals','./animals.js',async m=>{const a=await m.createAnimals({scene,nav,mat,P,U,World,camera,spots:G.mods.street,on:(t,i)=>{if(i.d<30)Snd.sfx(t,Math.max(.1,1-i.d/30),clamp((i.x-P.x)/20,-1,1));}});const u=a.update.bind(a);a.update=dt=>u(dt,{P,people:people(),cars:traffic?.cars||[]});G.animals=a;G.PIGEONS=m.PIGEONS;return a;});
   await plug('crowd','./crowd.js',async m=>{const c=await m.loadCrowd({THREE,scene,base:'people/'});Actors.useCrowd(c);G.crowd=c;const u=c.update.bind(c);c.update=dt=>u(dt,camera);return c;});

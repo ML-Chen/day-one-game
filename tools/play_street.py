@@ -85,17 +85,18 @@ def put(kind,x,z,ry=0,s=1,v=0,r=0,y=None):
     if y is None:y=0 if at(road,x,z,0) else .15
     out.setdefault(kind,[]).append([round(x,2),round(y,2),round(z,2),round(ry%(2*math.pi),3),round(s,3),v])
 KEEP=[(485,420,5.5),(640,470,6.5),(*glo(30,3.5),2.2),(-93.35,688.25,1.9),(690,440,3)]   # doors and start points of the play and rooms helpers
-def why(x,z,r,gap=1.6,path=.5,wall=2.1,cross=3.6,curb=.12):
+def why(x,z,r,gap=1.6,path=.5,wall=2.1,cross=3.6,curb=.12,deep=None):
+    R_=r;r=deep or r                              # long things along the curb: r = half length, deep = half depth
     if at(wd,x,z)<r+.1:return 'edge'
     if at(cars,x,z,1) or at(cd,x,z)<r+curb:return 'curb'
-    if at(xe,x,z,9)<cross+r or at(xr,x,z,9)<2.2+r:return 'cross'
+    if at(xe,x,z,9)<cross+R_ or at(xr,x,z,9)<2.2+r:return 'cross'
     if at(pd_,x,z,9)<path+r and at(sm,x,z,99)>7:return 'path'
     if at(bd,x,z,9)<wall+r:return 'wall'
     if any(math.hypot(x-a,z-q)<k+r for a,q,k in KEEP):return 'keep'
     a,q=loc(x,z)
     if -70<a<56 and abs(q)<1.85+r and at(sm,x,z,99)<7:return 'lane'
     if -14<a<15 and abs(q)<9:return 'cafe'
-    return 'hit' if hits(x,z,r,gap) else ''
+    return 'hit' if hits(x,z,R_,gap) else ''
 free=lambda *a,**k:not why(*a,**k)
 def near(x,z,r,reach=14,**k):                      # nearest free spot to a wish
     for i in range(1400):
@@ -202,23 +203,24 @@ last={}
 def far(kind,x,z,d):return all(math.hypot(x-a,z-q)>d for a,q in last.get(kind,()))
 def curb(kind,x,z,r,d,v=0,s=1,ry=None,**k):
     if far(kind,x,z,d) and free(x,z,r,**k):put(kind,x,z,face(x,z) if ry is None else ry,s,v,r);last.setdefault(kind,[]).append((x,z));return True
-for x,z in ring(1.2,1.45):
+for x,z in ring(.9,1.15):
     if at(bd,x,z,9)+at(cd,x,z)<4.9:continue
     k=R.random();F=at(fmin,x,z,99)<30
-    if k<.4:curb('cart',x,z,1.25,34 if F else 70,R.randrange(8),gap=1.2)
-    elif k<.8:curb('stall',x,z,1.1,26 if F else 60,R.randrange(5),gap=1.2)
+    if k<.4:curb('cart',x,z,1.25,34 if F else 70,R.randrange(8),gap=1.2,deep=.7,path=.3)
+    elif k<.8:curb('stall',x,z,1.2,26 if F else 60,R.randrange(5),gap=1.2,deep=.7,path=.3)
 for x,z in ring(.6,.8):
     curb('hydrant',x,z,.24,46,0,gap=1.0,wall=1.6)
-for x,z in ring(.75,1.0):
-    k=R.random();F=at(fmin,x,z,99)<30
-    if k<.2:curb('news',x,z,.62,30 if F else 55,R.randrange(1000),gap=.9)
-    elif k<.4:curb('rack',x,z,.95,28 if F else 45,R.randrange(1000),gap=.9)
-    elif k<.6:curb('bench',x,z,.8,16 if F else 32,R.randrange(1000),gap=.9)
-    elif k<.7:curb('trash',x,z,.3,36,R.randrange(3),gap=.7)
-    elif k<.76:curb('mail',x,z,.35,90,0,gap=.9)
-    else:curb('box',x,z,.55,7 if F else 14,R.randrange(1000),gap=.9)
+for x,z in ring(.55,.8):
+    k=R.random();F=at(fmin,x,z,99)<30;o=dict(gap=.9,path=.3,wall=2.0,deep=.3)
+    if k<.2:curb('news',x,z,.68,26 if F else 45,R.randrange(1000),**o)
+    elif k<.45:curb('bench',x,z,.88,15 if F else 30,R.randrange(1000),**o)
+    elif k<.57:curb('trash',x,z,.3,30,R.randrange(3),gap=.7,path=.3)
+    elif k<.62:curb('mail',x,z,.35,85,0,**o)
+    else:curb('box',x,z,.64,8 if F else 14,R.randrange(1000),**o)
+for x,z in ring(1.0,1.15):
+    curb('rack',x,z,1.1,26 if at(fmin,x,z,99)<30 else 42,R.randrange(1000),gap=.8,path=.25,wall=2.0,deep=.85)
 for x,z in ring(.45,.62):
-    if at(fmin,x,z,99)<60 or R.random()<.5:curb('pot',x,z,.3,6 if at(fmin,x,z,99)<30 else 12,R.randrange(1000),gap=1.0,wall=1.5,path=.35)
+    if at(fmin,x,z,99)<60 or R.random()<.5:curb('pot',x,z,.3,6 if at(fmin,x,z,99)<30 else 12,R.randrange(1000),gap=.9,wall=1.7,path=.2)
 # ---------- 7. squares and piers ----------
 def noise(x,z,c=17.):                              # soft random field, 0..1: decides where groups of tables stand
     h=lambda i,j:abs(math.sin(i*127.1+j*311.7)*43758.5453)%1

@@ -2,9 +2,9 @@
 import {createNet,ANIMS,CARRY,EMOTES} from '../net.js';import {createLobby} from '../lobby.js';import {blobAt} from './shadow.js';import {clamp,lerp} from './assets.js';import {spawn} from './player.js';
 export async function createFriends(ctx){const {G,scene,P,S,People,Marks,Snd,UI,nav}=ctx,all=new Map(),api={playing:false,onEmote:[],onEvent:[]};const emo=new Set(EMOTES);
   const net=createNet({onEvent:(...a)=>got(...a),events:ctx.netEvents||{}});
-  const lobby=createLobby({net,hairs:8,look:S.look,onPlay:({mode,look})=>play(mode,look)});api.net=net;api.lobby=lobby;api.open=()=>lobby.open();lobby.hud.id='bFriends';document.querySelector('#tr').prepend(lobby.hud);
-  UI.ui.onInvite=()=>lobby.invite();let near=false,clockT=0;
-  function play(mode,look){Object.assign(S.look,look);G.dress?.();Snd.initVoices?.();api.playing=true;lobby.close();if(mode==='together'&&!net.isHost)near=true;G.started?.();}
+  const lobby=createLobby({net,hairs:8,look:S.picked?S.look:undefined,onPlay:({mode,look})=>play(mode,look)});api.net=net;api.lobby=lobby;api.open=()=>lobby.open();lobby.hud.id='bFriends';document.querySelector('#tr').prepend(lobby.hud);
+  UI.ui.onInvite=()=>lobby.invite();if(lobby.style)UI.ui.onLook=()=>lobby.style();let near=false,clockT=0;
+  function play(mode,look){Object.assign(S.look,look);S.picked=true;G.dress?.();Snd.initVoices?.();api.playing=true;lobby.close();if(mode==='together'&&!net.isHost)near=true;G.started?.();}
   UI.ui.onEmote=k=>{if(!emo.has(k))return;P.emote=k;P.emoteT=2.4;Snd.sfx('pop');if(k==='wave'||k==='cheer')G.mods.life?.waveBack?.();net.send('emote',{kind:k});for(const f of api.onEmote)f(k);};
   function got(type,data,from){if(type==='emote'){const f=all.get(from?.id??from);if(f&&emo.has(data.kind)){f.emo=data.kind;f.emoT=2.4;f.b.set(data.kind,'need').hide(false);f.bT=2.6;Snd.sfx('pop',clamp(1-Math.hypot(f.x-P.x,f.z-P.z)/50,.15,1));}}for(const fn of api.onEvent)fn(type,data,from);}
   const key=p=>[p.skin,p.hair,p.hairColor,p.color,p.hat].join();

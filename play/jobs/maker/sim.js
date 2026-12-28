@@ -77,13 +77,13 @@ function problems(s){const o=[],V=s.verb,add=(at,a,hard=1)=>o.push({at,a,hard});
   if(s.obj==='none'&&V==='push')add('hero','obj');if(s.obj==='none'&&V==='catch')add('hero','obj');
   if(s.n===0&&s.obj!=='none'&&(V==='push'||V==='catch'))add('obj','n');
   if(s.hs>2)add('hero','size');if(s.hs<.3&&(V==='push'||V==='catch'))add('hero','size');
-  if(s.os>({jump:2.5,dodge:1.7,catch:2.6,fly:1.6,push:1.7,race:1.6}[V]))add('obj','size');if(s.os<.3&&V==='push')add('obj','size');
-  if(s.hv>2||s.hv<.3)add('hero','speed');if(s.ov>2&&V!=='push'||s.ov>2&&s.n)add('obj','speed');if(s.ov<.3&&(V==='catch'))add('obj','speed');
+  if(s.obj!=='none'){if(s.os>({jump:2.5,dodge:1.7,catch:2.6,fly:1.6,push:1.7,race:1.6}[V]))add('obj','size');if(s.os<.3&&V==='push')add('obj','size')}
+  if(s.hv>2||s.hv<.3)add('hero','speed');if(s.ov>2&&s.n&&s.obj!=='none')add('obj','speed');if(s.ov<.3&&(V==='catch'))add('obj','speed');
   if(run&&s.goal!=='none'&&s.need!==-1){if(s.goalAt==='sky'||s.goalAt==='under')add('goal','at');if(s.gh)add('goal','gh');if(s.far===12)add('goal','far')}
   if(run&&s.goalAt==='nose')add('goal','at',0);
   if(s.need===-1)add(s.goal==='none'||V==='catch'?'score':'score','need');
   if(V==='push'&&!s.walls)add('edge','walls');
-  if((V==='push'||V==='catch')&&(s.touch==='ouch'||s.touch==='bounce'||s.touch==='vanish'||s.touch==='near'||s.touch==='join'&&V==='push'))add('obj','touch');
+  if((V==='push'||V==='catch')&&(s.touch==='ouch'||s.touch==='bounce'||s.touch==='vanish'||s.touch==='near'||s.touch==='join'&&V==='push')&&s.obj!=='none')add('obj','touch');
   if(run&&(s.cam==='stuck'||s.cam==='eye'))add('cam','cam');
   if(s.cam==='far')add('cam','cam',0);
   if(s.who==='all'&&s.obj!=='none'&&V!=='push'&&V!=='catch')add('obj','who',V==='race'?1:0);
@@ -265,7 +265,7 @@ class Sim{
     if(this.g){this.g.y=Math.max(0,this.g.y-5*dt);for(const e of this.e)if(!e.land&&Math.abs(e.x-this.g.x)<1.4){e.land=.01;e.vy=4;e.vx=e.x>this.g.x?3:-3}if(this.g.y<=1.2&&Math.abs(h.x-this.g.x)<.95&&s.floor!=='none'){this.win()}}}
   touchFall(){const s=this.s,h=this.h;for(const e of this.e){if(!e.on||e.land||h.b>0)continue;const dx=e.x-h.x,dy=(e.y+.42*e.s)-(h.y+.5*h.s),R=e.r+this.heroR,d=dx*dx+dy*dy;
       if(this.V==='catch'){const top=h.y+.9*h.s+Math.min(this.tail.length,30)*.42*Math.min(1,s.os);if(d<(R+.12)**2||(Math.abs(dx)<R+.12&&e.y<top&&e.y>top-.8&&!e.bad)){if(e.bad){if(h.inv<=0)this.bonk(e),this.tail.splice(-2)}
-          else if(s.touch==='point'||s.touch==='grump'||s.touch==='push'){e.on=0;this.pts++;this.k++;this.tail.push({k:e.k,s:e.s});this.say(s.touch==='grump'?'grump':'point',h.x,top,this.pts);if(tw(s,'grow'))h.s=Math.min(h.s*1.05,2*s.hs);if(this.tail.length>14)this.st.laugh+=.1}
+          else if(s.touch==='point'||s.touch==='grump'||s.touch==='push'||s.touch==='join'){e.on=0;this.pts++;this.k++;this.tail.push({k:e.k,s:e.s});this.say(s.touch==='grump'?'grump':'point',h.x,top,this.pts);if(tw(s,'grow'))h.s=Math.min(h.s*1.05,2*s.hs);if(this.tail.length>14)this.st.laugh+=.1}
           else if(s.touch==='bounce'){e.land=.01;e.vy=9;e.vx=(this.r()-.5)*8;this.say('boing',e.x,e.y)}else if(s.touch==='ouch'){if(h.inv<=0){e.on=0;this.bonk(e);this.tail.length=0;this.pts=0}}else{e.on=0;this.say('pop',e.x,e.y)}}}
       else if(d<R*R){if(s.touch==='ouch'){if(h.inv<=0){e.land=.01;e.vy=6;e.vx=(e.x>=h.x?1:-1)*4;this.bonk(e)}}else if(s.touch==='bounce'){e.land=.01;e.vy=9;e.vx=(e.x>=h.x?1:-1)*5;this.st.bounces++;this.st.laugh+=.2;this.say('boing',e.x,e.y)}else this.hit(e)}
       else if(!e.nr&&e.y<h.y+.3&&d<(R+.4)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}}
