@@ -35,7 +35,7 @@ function collide(P,i,h){const o=i*3,s=P.S[i],r=s[3];let x=P.x[o],y=P.x[o+1],z=P.
     // rub against the moving metal
     if(d>0){LP.copy(LQ).sub(c.pos).applyQuaternion(c.inv);TV.copy(LP).applyQuaternion(c.pq).add(c.pp);const cx=(LQ.x-TV.x)/SUB,cy=(LQ.y-TV.y)/SUB,cz=(LQ.z-TV.z)/SUB;let tx=x-P.px[o]-cx,ty=0,tz=z-P.px[o+2]-cz;const l=Math.hypot(tx,tz);if(l>1e-7){const f=Math.min(1,(c.mu*d*2+c.mu*.00006)/l);x-=tx*f;z-=tz*f;}}}
   // flat things
-  let H=0,zone=0;const b=box.board;if(b.on&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2){H=b.h;zone=1;}else if(z<box.ledgeZ&&z>-.73){H=box.ledge;zone=2;}else if(z<=-.73||z>.47){H=-9;}
+  let H=0,zone=0;const b=box.board;if(b.on&&Math.abs(x-b.x)<b.w/2&&Math.abs(z-b.z)<b.d/2){H=b.h;zone=1;}else if(z<box.ledgeZ&&z>-.73){H=box.ledge;zone=2;}else if(z<=-.73||z>.62){H=-9;}
   if(y-r<H&&y>H-.045){const d=H-(y-r);y=H+r;if(P.vy<-.35&&P.age>.05)hooks.hit(P,-P.vy,zone);P.touch=.12;const tx=x-P.px[o],tz=z-P.px[o+2],l=Math.hypot(tx,tz);if(l>1e-7){const f=Math.min(1,(.8*d*2+.00006)/l);x-=tx*f;z-=tz*f;}}
   P.x[o]=x;P.x[o+1]=y;P.x[o+2]=z;}
 const Aq=new THREE.Quaternion(),om=V(),cx=V(),cy=V(),cz=V(),ax=V(),ay=V(),az=V(),t0=V();

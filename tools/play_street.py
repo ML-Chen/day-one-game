@@ -151,6 +151,26 @@ for i in range(8):fix('cafe',640.5+(i%4)*3.6+(i//4)*1.2,419.5-(i%4)*2.3+(i//4)*4
 for i,(x,z,v) in enumerate([(622,440,0),(628,436.2,1),(634,432.4,2)]):fix('cart',x,z,1.25,math.atan2(CX-x,CZ-z),1,v)
 fix('balloons',645.5,436,.6,1.2);fix('stage',655,462,1.5,2.6);fix('bench',650.6,465.5,.85,2.2);fix('bench',651.2,457.5,.85,1.2)
 moor(*EA,[(14,0,2.3),(26,3,2.3),(41,1,2.3)]);moor(*EB,[(12,4,2.3),(24,2,2.3),(42,9,3.6),(60,0,2.3),(72,5,2.3),(86,1,2.3)]);moor(604,566,654,624.5,[(14,1,2.3),(30,2,2.3),(52,3,2.3)]);moor(551,560,569,582,[(10,2,2.3)])
+# the second pier: a garden under a roof of lights, with the best view of the harbor at its end
+P1=(546.5,600,593.5,654.5);P2=(575,597.5,610,640);P3=(610,640,594,654.5)
+QUIET.append((580,628,34))
+edge(*P1,[('bench',12,1.0,PI_,0),('scope',30,.75,PI_,0),('bench',58,1.0,PI_,0),('bed',20,7,0,0),('bed',62,8.5,0,3),('swings',66,3.4,0,0)])
+edge(*P2,[('bench',10,1.0,PI_,0),('bench',30,1.0,PI_,0),('bed',18,7.5,0,1),('chimes',26,5,0,0),('cart',6,7,PI_,2),('cafe',36,4,.3,2),('cafe',40,6.5,.8,5),('cafe',44,4,0,2),('balloons',34,9.5,PI_,0)])
+edge(*P3,[('scope',5,.75,PI_,0),('scope',17,.75,PI_,0),('bench',9.5,1.0,PI_,0),('bench',12.8,1.0,PI_,0)])
+def lamps_on(x0,z0,x1,z1,ts,inn=1.1):
+    dx,dz,L=line_(x0,z0,x1,z1);nx,nz=-dz,dx;o=[]
+    if at(wd,(x0+x1)/2+nx*2,(z0+z1)/2+nz*2)<.5:nx,nz=-nx,-nz
+    for t in ts:
+        x,z=x0+dx*t+nx*inn,z0+dz*t+nz*inn;o.append((x,z));fix('lamp',x,z,.16,math.atan2(dx,dz),1,0)
+    return o
+def strings(a,b,h=4.6):
+    for(x,z),(q,w) in zip(a,b):out['span'].append([0,round(x,2),h,round(z,2),round(q,2),h,round(w,2)])
+A1=lamps_on(*P1,[4,16,28,42,54,68]);A2=lamps_on(*P2,[4,16,28,40,51]);strings(A2,A1[1:]);strings(A2[:-1],A1[2:]);strings(A2[1:],A1[1:-1]);strings(A2,A2[1:])
+moor(546.5,600,574,632,[(12,4,2.3),(28,0,2.3)]);moor(*P2,[(16,5,2.3),(32,3,2.3),(46,1,2.3)])
+# the quiet side of the first pier
+EW=(604,566,654,624.5);W1=lamps_on(*EW,[6,20,34,48,62,74]);strings(W1,W1[1:])
+edge(*EW,[('bench',t,1.0,PI_,0) for t in(12,41,68)]+[('scope',27,.75,PI_,0),('scope',72,.75,PI_,0),('pot',16,1.2,0,0),('pot',37,1.2,0,3),('box',55,1.2,0,1),('chimes',62,4,0,0)])
+fix('bed',672,533,1.25,0,1,2);fix('stall',668.5,527,1.1,2.3,1,0);fix('bench',712,571,.85,2.2);fix('bed',706,567,1.25,0,1,0);fix('cafe',709,576.5,.62,.4,1,2);fix('cafe',704,580,.62,1,1,1)
 hero('stage',478,392,1.5,None,path=.2)
 hero('board',-38,652,.8,None,path=.2)
 hero('spray',300,505,.35,None,path=.1,wall=1.6,curb=-.1)
@@ -177,7 +197,7 @@ for w in sorted(WL,key=lambda w:at(fmin,*w['a'],99)):
     p=(mx+nx*1.3,mz+nz*1.3);w['open']=at(wd,*p)>.6 and at(bd,*p)>.8
     if abs(mx+92.56)<1 and abs(mz-689.02)<1:put('thrift',mx,mz,ry,L/7.5);w['open']=w['side']=False;continue
     if not w['open'] or L<4.3 or w['H']<4:continue
-    ok=all(not at(cars,mx+nx*d,mz+nz*d,1) and at(wd,mx+nx*d,mz+nz*d)>.2 for d in(.9,1.6,2.0));w['side']=ok
+    ok=all(not at(cars,mx+nx*d,mz+nz*d,1) and at(wd,mx+nx*d,mz+nz*d)>.2 for d in(.9,1.6));w['side']=ok
     a,q=loc(mx,mz);onstone=at(sm,mx,mz,99)<8 and -64<a<56;w['stone']=onstone
     if onstone and q>0 and -15<a<37:continue                 # laid out by hand below
     if not ok:continue

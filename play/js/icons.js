@@ -52,6 +52,7 @@ export const ICON={
  slides:w(`<path d="M8 10h48v32H8z" fill="#fff"/><path d="M32 42v14M22 56h20"/><path d="M18 34V26M28 34V18M38 34v-6M46 34V22" stroke="#3f6fd1" stroke-width="6"/>`),
  scissors:w(`<circle cx="16" cy="46" r="9" fill="#ff6b57"/><circle cx="46" cy="46" r="9" fill="#ff6b57"/><path d="M22 39L44 8M40 39L18 8" stroke-width="6"/>`),
  laptop:w(`<path d="M14 14h36v28H14z" fill="#9adfe0"/><path d="M6 48h52l-4 6H10z" fill="#cfd3d8"/><path d="M26 22l-6 6 6 6M38 22l6 6-6 6"/>`),
+ whistle:w(`<path d="M22 22h34v12H46a14 14 0 1 1-24-10z" fill="#ff6b57"/><circle cx="31" cy="37" r="6" fill="#fff1d6"/><path d="M36 14V6M46 14l5-6M26 14l-5-6"/>`),
  paw:w(`<g fill="#ff8a5c"><ellipse cx="32" cy="42" rx="13" ry="11"/><ellipse cx="13" cy="29" rx="5.5" ry="7.5" transform="rotate(-24 13 29)"/><ellipse cx="25" cy="17" rx="5.5" ry="8"/><ellipse cx="39" cy="17" rx="5.5" ry="8"/><ellipse cx="51" cy="29" rx="5.5" ry="7.5" transform="rotate(24 51 29)"/></g>`),
  roof:w(`<path d="M10 56V26h20v30M30 56V14h24v42" fill="#ffb52e"/><path d="M4 56h56M17 34v5M23 34v5M38 24v5M46 24v5M38 38v5M46 38v5"/>`),
  moon:w(`<path d="M44 44A24 24 0 0 1 24 8a25 25 0 1 0 28 32c-3 2-5 3-8 4z" fill="#ffe08a"/>`),sun:w(`<circle cx="32" cy="32" r="13" fill="#ffcf4a"/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6" stroke-width="5" stroke="#ff9d2e"/>`)};

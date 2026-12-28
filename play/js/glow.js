@@ -1,6 +1,11 @@
 // Everything that happens to the picture after the scene is drawn: soft glow around bright things, sun beams between the buildings, film curve, vignette.
 //   const glow=createGlow({renderer}); each frame glow.render(scene, camera) instead of renderer.render(scene, camera); glow.setQuality(0..5); glow.setSize() after a size change.
-// Cost at full quality, in picture-sized passes: scene resolve 1, beams 1/16 (16 reads), blur 1/16 (5), glow chain about 0.17 (4 to 8 reads), final pass 1 (7 reads).
+// Cost estimate (counted from the shaders, NOT measured on a real graphics chip), step 4, a scene of 1.05 million pixels:
+//   texture reads per pixel: walls 10, road 17 (cobbles 19, right beside walls +4), water 21, people 8, sky 1 to 2. Average about 14, drawn about 1.3 times over = 19 million.
+//   after the scene, in passes the size of the picture: resolve of the 4 samples 1, beams 1/16 (12 reads), blur 1/16 (5), glow chain 0.17 (4 to 8), last pass 1 at screen size (7) = 10 million reads.
+//   calculation: roughly 900 steps per scene pixel, about 1.2 billion per picture; memory traffic about 70 MB.
+//   That gives about 5 to 6 ms on built-in graphics from 2020 on (2 trillion steps/s at about 35 % use) and about 12 to 15 ms on small ones from 2017 (0.4 trillion). The slower ones go down to a smaller picture by themselves.
+//   Each step down saves: 5 to 4 a quarter of the shadow map, fewer reflections; 4 to 3 shorter beams; 3 to 2 half the edge samples, no beams, no rooms behind windows; 2 to 1 no edge samples, half shadow map; 1 to 0 no moving shadows, reflections, glints or far buildings.
 import * as THREE from 'three';import {U,FILM,CODEC} from './shade.js';
 const STEPS=[{aa:0,fx:1,n:3,beam:0},{aa:0,fx:1,n:4,beam:0},{aa:2,fx:0,n:4,beam:0},{aa:4,fx:0,n:5,beam:8},{aa:4,fx:0,n:5,beam:12},{aa:4,fx:0,n:5,beam:16}];
 let R=null,Q=4,q=STEPS[4],main=null,down=[],up=[],beam=null,W=0,H=0,ok=false,T=THREE.HalfFloatType,M={},broken=false;

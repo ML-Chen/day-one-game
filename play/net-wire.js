@@ -17,7 +17,7 @@ export const SKINS = ['#f7dcc4', '#f0c6a0', '#dfa878', '#c98d62', '#a86f47', '#8
 export const HAIR_COLORS = ['#1f1a1c', '#3d2a20', '#6b4226', '#a8552c', '#c99a56', '#e8cf9a', '#8f8a92', '#d8557f', '#3f9fb0', '#6f58b8'];
 /** What a player looks like: five small numbers, each an index into one of the lists above. */
 export const LOOK = { skin: SKINS, hair: HAIRS, hairColor: HAIR_COLORS, color: COLORS, hat: HATS };
-const LOOK_KEYS = Object.keys(LOOK);
+const LOOK_KEYS = Object.keys(LOOK), WEAR = 5;             // WEAR: coat, glasses, scarf, boots, hat
 export const EMOTES = ['wave', 'cheer', 'shrug', 'point'];
 
 export const LIMITS = {
@@ -36,7 +36,7 @@ export const EVENTS = {
   fireworks: { rate: 1 },
   // The next three belong to coop.js.
   pigeon: { id: [0, 99] },
-  cafe: { op: ['join', 'leave', 'hold', 'give', 'num', 'ok'], order: [0, 9999], item: 'id', item2: 'id', n: [0, 9999], rate: 8 },
+  cafe: { op: ['join', 'leave', 'hold', 'give', 'num', 'ok', 'bag'], order: [0, 9999], item: 'id', item2: 'id', n: [0, 9999], rate: 8 },
   race: { op: ['ready', 'cancel', 'finish'], course: [0, 15], ms: [0, 36e5] },
   homework: { game: 'id', op: ['start', 'progress', 'done'], score: [0, 1e6] },
   visit: { op: ['knock', 'enter', 'leave'], home: 'id' },
@@ -109,15 +109,19 @@ export function checkEvent(events, type, data) {
   return out;
 }
 
-/** Takes {skin, hair, hairColor, color, hat} or the same five numbers in a list. */
+/** Takes {skin, hair, hairColor, color, hat, wear} or the same numbers in a list. wear = clothes from
+ *  the shop as five numbers in a text such as '1.10.0.20.23' (see js/wear.js), or '' for none. */
 export function cleanLook(v) {
-  const list = Array.isArray(v) ? v : isPlain(v) ? LOOK_KEYS.map(k => v[k] ?? 0) : null;
-  if (!list || list.length !== LOOK_KEYS.length) return null;
-  const out = {};
+  if (!Array.isArray(v) && !isPlain(v)) return null;
+  const list = Array.isArray(v) ? v : LOOK_KEYS.map(k => v[k] ?? 0), n = LOOK_KEYS.length;
+  if (list.length !== n && list.length !== n + WEAR) return null;
+  const wear = Array.isArray(v) ? list.slice(n) : typeof v.wear === 'string' && v.wear.length < 16 && v.wear ? v.wear.split('.').map(Number) : [];
+  if (wear.length && wear.length !== WEAR || !wear.every(w => isInt(w, 0, 99))) return null;
+  const out = { wear: wear.some(Boolean) ? wear.join('.') : '' };
   for (const [i, k] of LOOK_KEYS.entries()) { if (!isInt(list[i], 0, LOOK[k].length - 1)) return null; out[k] = list[i]; }
   return out;
 }
-export const lookList = look => LOOK_KEYS.map(k => look[k]);
+export const lookList = look => [...LOOK_KEYS.map(k => look[k]), ...(look.wear ? look.wear.split('.').map(Number) : [])];
 
 /** Allows `rate` messages per second with short bursts. */
 export class Bucket {

@@ -5,7 +5,7 @@ export const FK=-.92,FD=-.72,ZB=-4.05,XW=2.75,CEIL=2.05;
 export const TABLES={ // x,z, cloth, guests:[who,x,z,turn]
  abel:{x:-1.02,z:-1.78,r:.36,seats:[['abel',-1.17,-2.20,.20]]},
  date:{x:0,z:-1.46,r:.34,seats:[['theo',-.50,-1.56,.98],['june',.50,-1.56,-.98]]},
- kid:{x:1.04,z:-1.78,r:.36,seats:[['pip',.86,-2.20,.0],['mum',1.44,-2.08,-.62]]},
+ kid:{x:1.14,z:-1.78,r:.36,seats:[['pip',1.06,-2.22,-.04],['mum',1.56,-2.04,-.66]]},
  crit:{x:.02,z:-2.72,r:.33,seats:[['crit',.0,-3.16,.02]]}};
 const teal=0x0f5f5c,brass=0xe0a63c,copper=0xd9743c,cream=0xf6ead2,red=0xb3202c,mag=0xc2266b,wal=0x6b3a20;
 export function buildSet(){const S=new Shape(),H=new Shape(),Gl=new Shape();const r=rng(7);const add=(s,q=S)=>q.add(s);
@@ -15,16 +15,16 @@ export function buildSet(){const S=new Shape(),H=new Shape(),Gl=new Shape();cons
   const chip=(w,h)=>{const g=new Shape(),b=.006,x=w/2,y=h/2,q=[[-x,-y,-.006],[x,-y,-.006],[x,y,-.006],[-x,y,-.006],[-x+b,-y+b,.008],[x-b,-y+b,.008],[x-b,y-b,.008],[-x+b,y-b,.008]],n=[[-.4,-.4,.8],[.4,-.4,.8],[.4,.4,.8],[-.4,.4,.8]];for(let i=0;i<8;i++){g.p.push(...q[i]);g.n.push(...(i<4?n[i]:[n[i-4][0]*.12,n[i-4][1]*.12,.99]));g.u.push(0,0);}g.i=[4,5,6,4,6,7,0,1,5,0,5,4,1,2,6,1,6,5,2,3,7,2,7,6,3,0,4,3,4,7];return g;};
   const tile=(x,y,z,w,h,ry,c)=>add(chip(w,h).paint(jit(c,.18),.09).at(x,y,z,0,ry,0));
   // ---------- counter: thick wood strips, black hob, marble slab for plating
-  {const n=11,z0=-.42,z1=.46,w=(z1-z0)/n;for(let i=0;i<n;i++)for(let k=-3;k<3;k++){const x0=k*.62+(i%2)*.31,z=z0+w*(i+.5);if(x0>1.9)continue;const g=grid(.619,w-.0012,8,1);g.map((x,y,zz)=>[x,y,zz]);const u0=r()*.4,v0=r()*.8;for(let q=0;q<g.u.length;q+=2){g.u[q]=u0+g.u[q]*.58;g.u[q+1]=v0+g.u[q+1]*.18;}tex(g,'walnut',jit(0xb9a08c,.30),.38);add(g.at(x0+.31,0,z));}
-   B(3.9,.05,.02,0,-.026,.468,0x4a2a1a,.35,0,0,.008);B(3.8,.86,.02,0,-.49,.44,teal,.4);
+  {const n=13,z0=-.42,z1=.62,w=(z1-z0)/n;for(let i=0;i<n;i++)for(let k=-3;k<3;k++){const x0=k*.62+(i%2)*.31,z=z0+w*(i+.5);if(x0>1.9)continue;const g=grid(.619,w-.0012,8,1);g.map((x,y,zz)=>[x,y,zz]);const u0=r()*.4,v0=r()*.8;for(let q=0;q<g.u.length;q+=2){g.u[q]=u0+g.u[q]*.58;g.u[q+1]=v0+g.u[q+1]*.18;}tex(g,'walnut',jit(0x7d6c63,.30),.36);add(g.at(x0+.31,0,z));}
+   B(3.9,.05,.02,0,-.026,.628,0x4a2a1a,.35,0,0,.008);B(3.8,.86,.02,0,-.49,.60,teal,.4);
    // hob
    B(.76,.012,.40,0,.002,-.2,0x17181c,.18,.2,0,.005);for(const e of[-1,1]){B(.012,.018,.41,e*.386,.004,-.2,brass,.25,1);B(.784,.018,.012,0,.004,-.2+e*.205,brass,.25,1);}
    for(const x of[-.18,.18]){add(lathe([[.052,.008],[.056,.014,1],[.040,.016],[.036,.012]],24).paint(0x2a2b30,.4,.6).at(x,0,-.2));add(lathe([[0,.018],[.028,.018],[.032,.012]],20).paint(brass,.3,1).at(x,0,-.2));for(let k=0;k<4;k++){const a=k*TAU/4+.785;add(rbox(.11,.012,.011,.003).paint(0x22232a,.45,.5).at(x+Math.cos(a)*.085,.024,-.2+Math.sin(a)*.085,0,-a,0));}add(torus(.128,.0055,36,6).paint(0x22232a,.45,.5).at(x,.022,-.2,Math.PI/2));}
    // marble inset
-   {const g=grid(.37,.35,10,10);tex(g,'marble',0xffffff,.14);add(g.at(.19,.0045,.205));B(.38,.008,.36,.19,-.0006,.205,0xe9e2d6,.2,0,0,.003);}
+   {const g=grid(.37,.35,10,10);tex(g,'marble',0x2f7a70,.12);add(g.at(.19,.0045,.205));B(.38,.008,.36,.19,-.0006,.205,0x1f5a54,.2,0,0,.003);B(.392,.004,.372,.19,-.0004,.205,brass,.2,1,0,.001);}
   }
   // ---------- pass: walnut shelf with a brass lip, little tiled wall under it
-  {const g=grid(3.6,.29,36,4);for(let q=0;q<g.u.length;q+=2){g.u[q]=(g.u[q]*3)%1.0001;}const pl=new Shape();for(let i=0;i<4;i++){const p=grid(.898,.29,10,4);tex(p,'walnut',jit(0xffffff,.12),.24);pl.add(p.at(-1.35+i*.9,.0705,-.575));}add(pl);B(3.62,.034,.30,0,.0525,-.575,0x5a2f1a,.3,0,0,.006);add(tube([[-1.8,.066,-.424],[1.8,.066,-.424]],.007,8).paint(brass,.18,1));add(tube([[-1.8,.066,-.726],[1.8,.066,-.726]],.007,8).paint(brass,.18,1));
+  {const g=grid(3.6,.29,36,4);for(let q=0;q<g.u.length;q+=2){g.u[q]=(g.u[q]*3)%1.0001;}const pl=new Shape();for(let i=0;i<4;i++){const p=grid(.898,.29,10,4);tex(p,'walnut',jit(0x9c877a,.12),.24);pl.add(p.at(-1.35+i*.9,.0705,-.575));}add(pl);B(3.62,.034,.30,0,.0525,-.575,0x5a2f1a,.3,0,0,.006);add(tube([[-1.8,.066,-.424],[1.8,.066,-.424]],.007,8).paint(brass,.18,1));add(tube([[-1.8,.066,-.726],[1.8,.066,-.726]],.007,8).paint(brass,.18,1));
    for(let i=0;i<27;i++){const x=-1.75+i*.135;tile(x,.014,-.426,.128,.042,0,i%4===1?0xb5452f:i%4===3?0xc9963e:0x1d6f6c);}
    for(let i=0;i<9;i++)B(.02,1.0,.02,-1.7+i*.425,-.45,-.7,wal,.5);B(3.6,.9,.02,0,-.42,-.715,0x7a2130,.4);for(let i=0;i<10;i++)B(.30,.62,.02,-1.62+i*.36,-.40,-.73,0x96293a,.35,0,0,.012);}
   // ---------- tiled pillars on both sides and the beam above
@@ -58,25 +58,25 @@ export function buildSet(){const S=new Shape(),H=new Shape(),Gl=new Shape();cons
      add(lathe([[.17,0],[.18,.015],[.05,.04],[.03,.10],[.03,.70],[.10,.735]],16).paint(0x2a2420,.4,.5).at(x,FD,z));};
   const T=TABLES;cloth(T.abel.x,T.abel.z,T.abel.r,'check',0xffffff);cloth(T.date.x,T.date.z,T.date.r,'linen',0xfff4e6);cloth(T.kid.x,T.kid.z,T.kid.r,'stripe',0xffffff);cloth(T.crit.x,T.crit.z,T.crit.r,'linen',0xe07a94);
   const chair=(x,z,ry,c=0xc99a4a,seat=red)=>{const T0=M(x,FD,z,0,ry),P=(s,m)=>add(s.tf(T0.clone().multiply(m)));P(lathe([[0,.42],[.19,.42],[.205,.44],[.20,.465],[.15,.478],[0,.48]],18).paint(seat,.5,0,0,.2),M());for(const[a,b]of[[-1,1],[1,1]])P(tube([[a*.15,0,b*.15],[a*.14,.43,b*.13]],.014,6).paint(c,.35),M());for(const a of[-1,1])P(tube(curve([[a*.16,0,-.18],[a*.15,.44,-.15],[a*.17,.72,-.19],[a*.12,.93,-.23],[0,.97,-.24]],14),.014,6).paint(c,.35),M());P(tube(curve([[-.10,.46,-.16],[-.11,.70,-.20],[0,.84,-.225],[.11,.70,-.20],[.10,.46,-.16]],14),.009,6).paint(c,.35),M());};
-  chair(-1.17,-2.20,.20);chair(-.50,-1.56,.98);chair(.50,-1.56,-.98);chair(.86,-2.20,0);chair(1.44,-2.08,-.62);
+  chair(-1.17,-2.20,.20);chair(-.50,-1.56,.98);chair(.50,-1.56,-.98);chair(1.06,-2.22,-.04);chair(1.56,-2.04,-.66);
   // the empty chair at the left table, with a magenta shawl over its back
   chair(-1.60,-1.86,1.25);{const g=grid(.36,.42,10,12,false).map((x,y,z)=>[x*(1+.1*Math.sin(y*20)),y*.9,.03*Math.cos(x*9)+.012*Math.sin(x*60+y*9)]).normals();add(g.paint((x,y)=>Math.abs(((y*14)%1+1)%1-.5)<.12?lin(0xf2c24b):lin(mag),.8,0,0,.3).tf(M(-1.60,FD,-1.86,0,1.25).multiply(M(0,.80,-.255,.1))));const b=grid(.36,.40,10,12,false).map((x,y,z)=>[x*(1+.1*Math.sin(y*20)),y*.9,-.03*Math.cos(x*9)-.012*Math.sin(x*60+y*9)]).normals();b.tf(M(0,0,0,0,Math.PI));add(b.paint((x,y)=>Math.abs(((y*14)%1+1)%1-.5)<.12?lin(0xf2c24b):lin(mag),.8,0,0,.3).tf(M(-1.60,FD,-1.86,0,1.25).multiply(M(0,.80,-.21,-.1))));}
   // folded book under the wobbly leg
   B(.12,.03,.08,.12,FD+.016,-1.33,0x1f8f88,.6,0,0,.004,.5);
   const candle=(x,z)=>{add(lathe([[0,0],[.026,0],[.034,.02],[.036,.05],[.031,.056],[.030,.02]],16).paint(0xf0a24a,.12,0,.30).at(x,.02,z));add(cyl(.018,.018,.03,10).paint(0xfff2d8,.5,0,.25).at(x,.03,z));};
   const flower=(x,z,c)=>{add(lathe([[0,0],[.018,0],[.024,.03],[.012,.07],[.016,.085]],14).paint(0x1f7f9a,.08).at(x,.02,z));for(let i=0;i<4;i++){const a=i*1.7+x*9,h=.15+.03*(i%2),px=Math.cos(a)*.03,pz=Math.sin(a)*.03;add(tube([[x,.09,z],[x+px*.5,.02+h*.7,z+pz*.5],[x+px,.02+h,z+pz]],.0022,4).paint(0x3f8f4a,.6));for(let k=0;k<6;k++){const b=k*TAU/6;add(sphere(.011,6,4).map((X,Y,Z)=>[X*1.3,Y*.6,Z*.9]).paint(c,.5,0,0,.4).at(x+px+Math.cos(b)*.013,.02+h,z+pz+Math.sin(b)*.013,0,-b,0));}add(sphere(.007,6,4).paint(0xf2c24b,.5).at(x+px,.028+h,z+pz));}};
-  candle(-.86,-1.70);candle(.03,-1.36);candle(.92,-1.66);candle(-.13,-2.60);flower(-.02,-1.52,0xe0337a);flower(1.16,-1.72,0xf0793a);flower(.17,-2.80,0xf6e3a0);
+  candle(-.86,-1.70);candle(.03,-1.36);candle(1.00,-1.62);candle(-.13,-2.60);flower(-.02,-1.52,0xe0337a);flower(1.30,-1.60,0xf0793a);flower(.17,-2.80,0xf6e3a0);
   const setting=(x,z,ry)=>{const T0=M(x,.022,z,0,ry);for(const[a,k]of[[-.13,0],[.13,1]]){add(rbox(.007,.003,.11,.001).paint(0xe8e4dc,.18,1).tf(T0.clone().multiply(M(a,.002,.02))));add((k?rbox(.013,.003,.07,.001):sphere(.013,8,5).map((X,Y,Z)=>[X,Y*.25,Z*1.4])).paint(0xe8e4dc,.18,1).tf(T0.clone().multiply(M(a,.003,-.05))));}
     const n=slab([[-.03,-.04],[.03,-.04],[.035,.03],[0,.05],[-.035,.03]],.006,.002);add(n.paint(0xfff6e6,.9,0,0,.3).tf(T0.clone().multiply(M(-.175,.004,0,-Math.PI/2))));};
   export_seats.length=0;for(const k in T)for(const s of T[k].seats){const t=T[k],dx=s[1]-t.x,dz=s[2]-t.z,l=Math.hypot(dx,dz),f=(t.r-.155)/l,px=t.x+dx*f,pz=t.z+dz*f,ry=Math.atan2(-dx,-dz)+Math.PI;setting(px,pz,ry+Math.PI);export_seats.push({who:s[0],table:k,x:s[1],z:s[2],turn:s[3],px,py:.024,pz});}
   // small photo of Rosa on the left table
   frame('rosa',0,0,.085,.085,M(-1.19,.086,-1.62,-.18,.35,0,1),brass);
   // glasses of water
-  const glass=(x,z)=>{Gl.add(lathe([[.0,.003],[.020,.003],[.024,.03],[.027,.085]],14).paint(0xcfeaf2,.04).at(x,.022,z));Gl.add(lathe([[0,.052],[.0245,.052]],14).paint(0xe6f8ff,.04).at(x,.022,z));};glass(-1.02,-1.98);glass(-.24,-1.60);glass(.24,-1.62);glass(.80,-1.94);glass(1.24,-1.84);glass(.20,-2.88);glass(-1.27,-1.72);
+  const glass=(x,z)=>{Gl.add(lathe([[.0,.003],[.020,.003],[.024,.03],[.027,.085]],14).paint(0xcfeaf2,.04).at(x,.022,z));Gl.add(lathe([[0,.052],[.0245,.052]],14).paint(0xe6f8ff,.04).at(x,.022,z));};glass(-1.02,-1.98);glass(-.24,-1.60);glass(.24,-1.62);glass(.92,-1.92);glass(1.40,-1.74);glass(.20,-2.88);glass(-1.27,-1.72);
   // bread basket and salt
   {const x=-.98,z=-1.62;add(lathe([[0,.0],[.06,.0],[.078,.035],[.070,.036],[.055,.01]],18).paint((a,b,c)=>mixc(lin(0x8a5426),lin(0xd59a52),noise(Math.atan2(c,a)*9,b*160)),.7).at(x,.022,z));for(let i=0;i<4;i++)add(sphere(1,10,8).map((a,b,c)=>[a*.036,b*.024,c*.022]).paint((a,b)=>mixc(lin(0xe0a45a),lin(0x9a4f1c),ss(-.01,.02,b)),.45,0,0,.2).at(x-.02+.03*(i%2),.048+.012*(i>1),z-.015+.022*(i>>1),0,i*1.1,.15));}
   // ---------- lamps over the tables
-  const LMP=[[-1.02,-1.8,mag,1.02],[0,-1.62,0xf0a93a,1.16],[1.04,-1.8,0x1f8f88,1.02],[.02,-2.75,red,1.10]];for(const[x,z,c,y]of LMP){add(lathe([[.030,.13],[.036,.12],[.07,.085],[.145,.0],[.150,-.004],[.144,-.006],[.066,.076],[.028,.108]],28).paint(c,.22,0,.02,.3).at(x,y,z));add(lathe([[.142,-.004],[.064,.078],[0,.10]],20).tf(M()).paint(0xffd9a0,.5,0,.42).at(x,y,z));add(sphere(.034,12,8).paint(0xffe2b0,.4,0,1).at(x,y+.018,z));add(tube([[x,y+.12,z],[x,CEIL,z]],.004,5).paint(0x2a1a14,.5));add(cyl(.05,.03,.03,12).paint(brass,.3,1).at(x,CEIL-.03,z));}
+  const LMP=[[-1.02,-1.8,mag,1.02],[0,-1.62,0xf0a93a,1.16],[1.14,-1.8,0x1f8f88,1.02],[.02,-2.75,red,1.10]];for(const[x,z,c,y]of LMP){add(lathe([[.030,.13],[.036,.12],[.07,.085],[.145,.0],[.150,-.004],[.144,-.006],[.066,.076],[.028,.108]],28).paint(c,.22,0,.02,.3).at(x,y,z));add(lathe([[.142,-.004],[.064,.078],[0,.10]],20).tf(M()).paint(0xffd9a0,.5,0,.42).at(x,y,z));add(sphere(.034,12,8).paint(0xffe2b0,.4,0,1).at(x,y+.018,z));add(tube([[x,y+.12,z],[x,CEIL,z]],.004,5).paint(0x2a1a14,.5));add(cyl(.05,.03,.03,12).paint(brass,.3,1).at(x,CEIL-.03,z));}
   // ---------- strings of bulbs across the room
   const bulbs=[];for(const[a,b]of[[[-2.6,1.62,-1.0],[2.6,1.70,-2.0]],[[-2.6,1.66,-2.9],[2.6,1.60,-2.6]],[[-1.7,1.30,-.80],[1.7,1.30,-.80]]]){const P=[];for(let i=0;i<=24;i++){const t=i/24;P.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)-.20*4*t*(1-t)*(a[1]>1.5?1.3:.8),lerp(a[2],b[2],t)]);}add(tube(P,.0035,4).paint(0x1a1310,.7));for(let i=1;i<24;i+=2){const p=P[i];add(cyl(.009,.007,.018,6).paint(0x2a1a14,.5).at(p[0],p[1]-.018,p[2]));add(sphere(.017,7,5).map((x,y,z)=>[x,y*1.25,z]).paint([0xffd48a,0xffc06a,0xffe0a8][i%3],.3,0,.8).at(p[0],p[1]-.034,p[2]));bulbs.push([p[0],p[1]-.034,p[2]]);}}
   // ---------- back corner: sideboard with cakes, copper machine, plant, coat stand, umbrella

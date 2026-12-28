@@ -11,7 +11,10 @@ export class Salon{
     this.room=new Room(S.r);this.layout();}
   clipGeo(k){return this.geoClip[k]??=join(clipParts(k));}
   layout(w=innerWidth,h=innerHeight){const S=this.S,p=w<h;this.portrait=p;this.w=w;this.h=h;S.size(w,h,this.pr||1);this.base0=p?clamp(w/h/.462,.80,1.12):clamp(1.0+(520-h)/520*.42,1.0,1.28);S.r.getSize(this._s??=new THREE.Vector2());this.drops.m.uniforms.uH.value=h*S.pr*.5;this.placeCam(true);
-    const zb=this.zb=.52,k=1.15;let W=Math.round(w*k/zb*Math.min(1.25,devicePixelRatio||1)),H=Math.round(h*k/zb*Math.min(1.25,devicePixelRatio||1));const lim=Math.min(1,Math.sqrt(2.3e6/(W*H)),2048/Math.max(W,H));W=Math.round(W*lim);H=Math.round(H*lim);S.zoom=1;S.spot.set(0,0);S.frame();this.room.start(W,H,S.camPos,S.fov,w/h,S.centre(),zb);if(!this.room.backQuad.parent)S.scene.add(this.room.backQuad);S.back=this.room.backQuad;this.roomN=0;for(let i=0;i<4;i++)this.room.step();this.room.finish();this.roomN=4;this.placeCam(true);}
+    this.room.wide=null;this.roomGo(.50,.55e6,1024);this.roomStage=0;for(let i=0;i<4;i++)this.room.step();this.room.finish();this.placeCam(true);}
+  // the salon behind the customer is painted by many lights, once: first a wide view, then a sharp near one
+  roomGo(zb,px,max){const S=this.S,z=S.zoom,x=S.spot.x,y=S.spot.y,{w,h}=this,a=Math.min(Math.sqrt(px/(w*h)),max/Math.max(w,h));S.zoom=1;S.spot.set(0,0);S.frame();this.room.start(Math.round(w*a),Math.round(h*a),S.camPos,S.fov,w/h,S.centre(),zb);S.zoom=z;S.spot.set(x,y);if(!this.room.backQuad.parent)S.scene.add(this.room.backQuad);S.back=this.room.backQuad;}
+  paintRoom(){const R=this.room;if(this.roomStage>1)return;for(let i=0;i<(this.boot||2);i++)R.step();if(R.n>=R.dirs.length){R.finish();if(this.roomStage===0){R.keepWide();this.roomGo(this.base0*.70,3.4e6,2560);this.roomStage=1;}else this.roomStage=2;}else if(this.roomStage===0&&this.f%6===0)R.finish();}
   // where the head sits: the middle of the space the buttons leave free
   placeCam(now){const S=this.S,i=this.inset,{w,h}=this,cx=(i.l+(w-i.r))/2,cy=(i.t+(h-i.b))/2;let x=cx/w*2-1,y=1-cy/h*2;y+=this.portrait?.03:-.02;const wk=ss(0,1,this.wide),behind=ss(1.2,2.4,Math.abs(this.S.yaw));if(this.portrait)x-=.30*behind*(1-wk);const z=lerp(this.base0*this.zoomK,this.base0*.56,wk);x=lerp(x,0,wk);y=lerp(y,this.portrait?.36:.60,wk);const k=now?1:.14;S.spot.x=lerp(S.spot.x,x,k);S.spot.y=lerp(S.spot.y,y,k);S.zoom=now?z:lerp(S.zoom,z,.14);}
   // ---------- customers
@@ -67,7 +70,7 @@ export class Salon{
   regrow(k=1.15){const H=this.H,a=[];for(let i=0;i<H.N;i++)a.push([H.L[i],clamp(Math.max(H.L[i]*1.25,H.L0[i]*k),0,.62)]);let t=0;const f=()=>{if(this.H!==H)return;t+=.05;const e=ss(0,1,t);for(let i=0;i<H.N;i++){H.L[i]=lerp(a[i][0],a[i][1],e);H.wake[i]=1.5;if(e<1)H.blunt[i]*=.9;}H.dirtyCap=true;if(t<1)setTimeout(f,30);};f();}
   // ---------- one picture
   frame(dt,render=true){const S=this.S;this.t+=dt;this.f++;U.uTime.value=this.t%1000;
-    if(this.roomN<this.room.dirs.length){for(let i=0;i<(this.boot||2);i++)this.room.step();this.roomN=this.room.n;if(this.f%6===0||this.roomN>=this.room.dirs.length)this.room.finish();}
+    this.paintRoom();
     const y0=S.yaw,dY=this.yawT-S.yaw;this.yawV=lerp(this.yawV,clamp(dY*7,-16,16),1-Math.exp(-dt*14));if(Math.abs(dY)<.002&&Math.abs(this.yawV)<.02){this.yawV=0;S.yaw=this.yawT;}else S.yaw+=this.yawV*dt;const yv=(S.yaw-y0)/Math.max(dt,.001);
     S.tilt=lerp(S.tilt,this.tiltT,1-Math.exp(-dt*7));this.wide=lerp(this.wide,this.wideT,1-Math.exp(-dt*4.5));if(Math.abs(this.wide-this.wideT)<.002)this.wide=this.wideT;this.zoomK=lerp(this.zoomK,this.zoomT,1-Math.exp(-dt*9));this.placeCam();
     const P=this.P,H=this.H;if(P){S.nod=Math.sin(this.t*1.3)*.006+(this.nodA||0);S.lift=(this.liftK||0)+this.lift0;S.pose();S.frame();

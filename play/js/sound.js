@@ -417,7 +417,7 @@ const ear={x:0,z:0,yaw:0,set:false};const spat=(x,z,near=3,far=40)=>{const dx=x-
 // name in the game -> recording in audio/fx/fx.mp3, loudness, how much the pitch may wander, importance, shortest gap in seconds
 const E=(s,v=1,w=.03,pri=4,gap=.03)=>({s,v,w,pri,gap});
 export const EFFECTS={
- step:E('stStone',.5,.06,2,.1),stepStone:E('stStone',.5,.06,2,.1),stepWood:E('stWood',.6,.06,2,.1),stepAsphalt:E('stAsph',.5,.06,2,.1),stepGrass:E('stGrass',.5,.07,2,.1),stepWater:E('stWater',.55,.08,2,.1),stepIndoors:E('stIn',.5,.06,2,.1),wood:E('stWood',.6,.06,2,.1),
+ step:E('stStone',.38,.06,2,.1),stepStone:E('stStone',.38,.06,2,.1),stepWood:E('stWood',.44,.06,2,.1),stepAsphalt:E('stAsph',.38,.06,2,.1),stepGrass:E('stGrass',.4,.07,2,.1),stepWater:E('stWater',.44,.08,2,.1),stepIndoors:E('stIn',.38,.06,2,.1),wood:E('stWood',.44,.06,2,.1),
  jump:E('jump',.5),land:E('land',.6,.05,4,.15),splash:E('splash',.8,.05),waterPour:E('pour',.6,.04),
  door:E('door',.6,.01),pick:E('pick',.55,.01),good:E('good',.7,0,6),wrong:E('wrong',.7,.01,6),boing:E('boing',.6,.06),
  register:E('register',.7,.01,6),coin:E('coin',.45,.02,5,.02),coins:E('coin',.45,.02,5,.02),tick:E('tick',.35,.01),shutter:E('shutter',.7,.02,6),pigeonPhoto:E('photoWin',.7,0,7),

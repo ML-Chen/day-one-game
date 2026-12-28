@@ -181,7 +181,8 @@ export function createCoop({ net, courses = [], customers = 10, pigeons = 10, fo
     const now = net.now(), slot = slotOf(from);
     if (d.op === 'ready') {
       if (!courses[d.course ?? 0]) return;
-      if (!read('race')) net.setShared('race', { n: newNumber(), course: d.course ?? 0, at: now, go: 0, in: [], fin: [], end: 0 });
+      const old = read('race');
+      if (!old || old.end && now - old.end > 2000) net.setShared('race', { n: newNumber(), course: d.course ?? 0, at: now, go: 0, in: [], fin: [], end: 0 });
       return change('race', s => { if (!s.go && !s.in.some(r => r[0] === from)) s.in.push([from, slot]); });
     }
     if (!read('race')) return;
@@ -216,7 +217,7 @@ export function createCoop({ net, courses = [], customers = 10, pigeons = 10, fo
   // Café events: 'shift' {n, slots} it began (or you came into a city where one is running) ·
   // 'order' {id, seat, who, ks, sitting} a customer comes, or one who sits there already orders · 'given' {id, i, item, slot, mine} ·
   // 'served' {id, tip, slots, team} · 'check' {num, ok: [slot], first} the tablet changed ·
-  // 'flood' {num} the wrong number went out · 'pay' {wage, tips, extra, total, awards: [{id, slot,
+  // 'flood' {num} the wrong number went out · 'pay' {wage, tips, extra, total, num, awards: [{id, slot,
   // award, items}]} once per shift and only for those who worked · 'shiftEnd' {}
   let paid = 0; try { paid = +sessionStorage.getItem('dayone-paid') || 0; } catch { /* fine */ }
   function lookShift() {
@@ -240,7 +241,7 @@ export function createCoop({ net, courses = [], customers = 10, pigeons = 10, fo
     if (s.st === 'pay' && paid !== s.n && s.team.some(t => t[0] === net.selfId)) {
       paid = s.n; try { sessionStorage.setItem('dayone-paid', paid); } catch { /* fine */ }
       const tips = Math.ceil(s.tips / s.team.length), extra = s.num === 40 ? 10 : s.num > 40 ? 5 : 0;
-      emit('pay', { wage: WAGE, tips, extra, total: WAGE + tips + extra, awards: awards(s) });
+      emit('pay', { wage: WAGE, tips, extra, total: WAGE + tips + extra, num: s.num, awards: awards(s) });
     }
   }
   /** What to do now: {order, seat, item, i, fetch}. fetch: get it from the counter first. Null: nothing. */
@@ -357,7 +358,7 @@ export function createCoop({ net, courses = [], customers = 10, pigeons = 10, fo
       get mine() { return !!race?.in.some(r => r[0] === net.selfId); },
       /** Hold the player still while this is true: from the start of the countdown until "go". */
       get locked() { return !!race?.go && net.now() < race.go && this.mine; },
-      ready: (course = 0) => wish('race', 'race', { op: 'ready', course }, () => read('race')?.in.some(r => r[0] === net.selfId) ? true : read('race')?.go ? false : undefined),
+      ready: (course = 0) => wish('race', 'race', { op: 'ready', course }, () => { const r = read('race'); return !r || r.end ? undefined : r.in.some(i => i[0] === net.selfId) ? true : r.go ? false : undefined; }),
       cancel: () => wish('race', 'race', { op: 'cancel' }, () => !read('race')?.in.some(r => r[0] === net.selfId) || undefined),
       /** Where to stand at the start: side by side, facing the finish. */
       spot(slot = net.slot) {

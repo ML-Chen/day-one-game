@@ -64,7 +64,7 @@ if(kk==1.||kk==2.)al=mix(al,uFlush.rgb*dot(al,vec3(.4,.5,.1))*1.7,uFlush.a);diff
 {vec3 wN=normalize(vWN),vV=normalize(cameraPosition-vWP);vec3 lp=mix(lamps(vWP,wN),lamps(vWP,normalize(wN+vV*1.2)),.6);vec3 am=mix(vec3(.30,.27,.30)*uDay,uDay*vec3(.42,.36,.33),wN.y*.5+.5)*uAmbK+lp*1.05;
  float rim=pow(1.-max(dot(wN,vV),0.),3.);am+=uDay*rim*.55*smoothstep(.2,-.8,wN.x);
  if(kk==3.){float hb=dot(wN,normalize(vV+vec3(0.,1.25,0.)));float hs=smoothstep(.80,.90,hb)*(1.-smoothstep(.95,.985,hb))*(1.-smoothstep(.80,.97,wN.y));diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.5+vec3(.05,.045,.04),hs*.7);am*=1.+hs*.4;}
- if(kk==4.)am+=.16;reflectedLight.indirectDiffuse+=am*diffuseColor.rgb;}`);};
+ if(kk==4.)am+=.16;reflectedLight.directDiffuse*=(kk==1.||kk==2.)?.72:.88;reflectedLight.indirectDiffuse+=am*diffuseColor.rgb;}`);};
   m.customProgramCacheKey=()=>'folk';return m;}
 // Little picture of a warm room for reflections
 export function makeEnv(renderer){const s=new THREE.Scene();const box=(x,y,z,w,h,d,c,k=1)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),side:THREE.DoubleSide}));m.position.set(x,y,z);s.add(m);};

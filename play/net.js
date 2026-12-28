@@ -126,8 +126,10 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   function setLocal(s) {
     const now = mono();
     if (!s || !isNum(s.x, -LIMITS.pos, LIMITS.pos) || !isNum(s.y, LIMITS.yMin, LIMITS.yMax) || !isNum(s.z, -LIMITS.pos, LIMITS.pos)) return;
-    const own = cleanLook({ ...look, ...(isInt(s.skin, 0, 99) && { skin: s.skin }), ...(isInt(s.hair, 0, 99) && { hair: s.hair }), ...(isInt(s.hairColor, 0, 99) && { hairColor: s.hairColor }), ...(isInt(s.color, 0, 99) && { color: s.color }), ...(isInt(s.hat, 0, 99) && { hat: s.hat }) });
+    const own = cleanLook({ ...look, ...(isInt(s.skin, 0, 99) && { skin: s.skin }), ...(isInt(s.hair, 0, 99) && { hair: s.hair }), ...(isInt(s.hairColor, 0, 99) && { hairColor: s.hairColor }), ...(isInt(s.color, 0, 99) && { color: s.color }), ...(isInt(s.hat, 0, 99) && { hat: s.hat }), ...(typeof s.wear === 'string' && { wear: s.wear }) });
+    const dressed = own && own.wear !== look.wear;
     if (own) look = own;
+    if (dressed && joined) beat();                      // clothes are not part of the movement packets
     const n = { ...look, x: s.x, y: s.y, z: s.z, ry: isNum(s.ry) ? s.ry : 0, anim: s.anim, carry: s.carry ?? 'none', place: s.place ?? 'city', vx: 0, vy: 0, vz: 0, jump: 0 };
     if (me) {
       const dt = Math.max(0.001, (now - lastFrame) / 1000);
@@ -267,7 +269,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       l.lastAt = now;
       if (!member) return;
       actor(l.id).smooth.add(m, now);
-      if (!l.look || l.look.color !== m.color || l.look.hat !== m.hat) l.look = cleanLook(m);
+      if (!l.look || l.look.color !== m.color || l.look.hat !== m.hat) l.look = { ...cleanLook(m), wear: l.look?.wear ?? '' };
       if (hostId === myId) passOn(l.id, b);
     } else if (kind === KIND.RELAY) {
       // Only the host may speak for someone else, and only for players we cannot hear ourselves.
@@ -620,7 +622,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   }
   async function begin(newSecret, lk, saved) {
     clear();
-    look = cleanLook(lk) ?? look;
+    look = cleanLook({ wear: look.wear, ...lk }) ?? look;
     secret = newSecret; startedAt = mono(); troubles = new Set();
     const gen = run;
     if (!local) {
@@ -669,7 +671,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   /** Join with six pictures (numbers 0 to 15). The host sees jacket and hat and says yes or no. */
   async function joinCode(code, lk) {
     clear();
-    look = cleanLook(lk) ?? look;
+    look = cleanLook({ wear: look.wear, ...lk }) ?? look;
     setStatus('knocking');
     const ctl = abort = new AbortController(), gen = run;
     let r;
@@ -798,7 +800,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     available: () => local ? Promise.resolve(true) : canConnect(),
     link: () => secret && joined ? location.href.split('#')[0] + '#city=' + secret : '',
     on(type, fn) { if (!ears.has(type)) ears.set(type, new Set()); ears.get(type).add(fn); return () => ears.get(type).delete(fn); },
-    setLook(lk) { look = cleanLook(lk) ?? look; },
+    setLook(lk) { look = cleanLook({ wear: look.wear, ...lk }) ?? look; },
     setRelayOnly(v) { relayOnly = !!v; },
     get relayOffered() { return !!SETTINGS.relayUrl; },
     get shared() { return shared; },
