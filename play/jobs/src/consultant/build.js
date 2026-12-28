@@ -5,8 +5,8 @@ const names={ui:'UI',navy:'Navy',arcade:'Arcade',crayon:'Crayon',trailer:'Traile
 const fonts=Object.entries(names).map(([k,n])=>`@font-face{font-family:${n};font-weight:${wt[k]||400};src:url(data:font/woff2;base64,${fs.readFileSync(path.join(d,'fonts',`s_${k}.woff2`)).toString('base64')}) format('woff2')}`).join('\n');
 const vd=process.argv[2]||path.join(d,'voice'),V={};if(fs.existsSync(vd))for(const f of fs.readdirSync(vd).filter(f=>/\.(mp3|m4a|wav)$/.test(f)))V[f.replace(/\.\w+$/,'')]='data:audio;base64,'+fs.readFileSync(path.join(vd,f)).toString('base64');
 for(const k in V)if(!r('sound.js').includes(` ${k}:[`)&&!r('sound.js').includes(`,${k}:[`))console.warn('no such line:',k);
-const js=`'use strict';\nconst VOICE=${JSON.stringify(V)};\n`+['art','icons','shop','decks','sound','meet','main'].map(f=>r(f+'.js')).join('\n');
+const js=`'use strict';\nconst VOICE=${JSON.stringify(V)};\n`+['art','icons','shop','decks','sound','meet','main','kid'].map(f=>r(f+'.js')).join('\n');
 new Function(js.replace("'use strict';",''));// syntax check
-const out=r('page.html').replace('/*FONTS*/',()=>fonts).replace('/*SCRIPT*/',()=>js);fs.writeFileSync(process.argv[3]||path.join(d,'../../consultant.html'),out);console.log('consultant.html',out.length,'bytes, voices:',Object.keys(V).length);
+const out=r('page.html').replace('/*FONTS*/',()=>fonts).replace('</style>',()=>r('kid.css')+'</style>').replace('/*SCRIPT*/',()=>js);fs.writeFileSync(process.argv[3]||path.join(d,'../../consultant.html'),out);console.log('consultant.html',out.length,'bytes, voices:',Object.keys(V).length);
 // the line list for whoever records the voices
 const sd=r('sound.js'),L=new Function(sd.slice(0,sd.indexOf('const PITCH'))+'return LINES')();fs.writeFileSync(path.join(d,'lines.json'),'[\n'+Object.entries(L).map(([id,[who,text]])=>JSON.stringify({id,who,text})).join(',\n')+'\n]\n');

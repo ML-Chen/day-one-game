@@ -1,0 +1,4 @@
+.nudge{animation:nudge .5s ease-in-out 3}@keyframes nudge{30%{transform:rotate(-5deg) scale(1.05)}70%{transform:rotate(5deg) scale(1.05)}}
+.hot.nudge{animation:ring .7s ease-out 3}@keyframes ring{0%{box-shadow:0 0 0 0 #ffb52e}60%{box-shadow:0 0 0 9px #ffb52ecc}100%{box-shadow:0 0 0 16px #ffb52e00}}
+#pause{position:fixed;inset:0;z-index:60;background:#33214fb0;display:grid;place-items:center;padding:16px}#pause>div{background:var(--cream);border-radius:30px;box-shadow:0 7px 0 #33214f66;padding:18px 22px 22px;text-align:center;animation:zoom .25s cubic-bezier(.2,1.4,.5,1)}#pause .pic{width:128px;height:128px;flex:none;padding:24px}
+.ingame.side #dock:not(.pill){right:calc(76px + env(safe-area-inset-right))}.ingame.side #app footer{right:78px}.ingame #app header{padding-right:66px}

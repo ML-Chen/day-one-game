@@ -24,7 +24,7 @@ function bubble(at,...ics){const e=el2(`<div class="bub">${ics.map(i=>`<div>${i}
 function place(b){const[x,y]=toScreen(...b.at()),w=b.e.offsetWidth,h=b.e.offsetHeight,s=safe();b.e.style.transform=`translate(${clamp(x-w/2,s.x+6,s.x+s.w-w-6)}px,${clamp(y-h-18,6,H-h-20)}px)`;}
 // ---------- loop
 let last=0,stage='shop';
-function frame(ms){requestAnimationFrame(frame);const raw=Math.min(.05,(ms-last)/1000||0);last=ms;tickAll(raw*SPEED);}
+function frame(ms){requestAnimationFrame(frame);const raw=Math.min(.05,(ms-last)/1000||0);last=ms;tickAll(paused?0:raw*SPEED);}
 function tickAll(dt){T+=dt;for(const w of waits.slice())if(w.f?w.f():T>=w.at){waits.splice(waits.indexOf(w),1);w.r();}
  data.a=data.a.map((v,i)=>lerp(v,data.v[i],1-Math.exp(-dt*5)));data.max=lerp(data.max,Math.max(...data.v)*1.1,1-Math.exp(-dt*5));
  if(stage==='shop'){updShop(dt);if(!$('#app'))drawShop();}else if(stage==='meet'){meet.at+=dt;if(meet.wob>0)meet.wob=Math.max(0,meet.wob-dt);if(!$('#call'))drawMeet(T);}
@@ -156,8 +156,8 @@ async function later(){const k=log.fixes[log.fixes.length-1];const w=el2('<div i
  if(k!=='tray'){const now=k==='giant'?8:2;const d=dock(`<h2>${k==='giant'?'Still slow':'Fast, but sad'}</h2><div class="mins" style="margin-bottom:14px"><i>${I.watch}</i>${now}<small>min</small></div><button class="big pulse" aria-label="Try another idea">${I.again}</button>`);S.bad();say('n_retry');await click($('button',d));S.tap();run=false;noDock();
   stage='meet';meet.share=true;meet.fr=null;meet.to=2;meet.at=0;data.hit=[];await wait(.4);await advice();return later();}
  S.good();const d=dock(`<h2>Every cone</h2><div class="mins" style="margin-bottom:14px"><i>${I.watch}</i><span class="was">8</span><i style="width:44px">${ARROW}</i><span>2</span><small>min</small></div><button class="big pulse" aria-label="Get paid">${I.check}</button>`);await click($('button',d));await pay();run=false;}
-async function pay(){const usd=HOURS*RATE;S.coin();const d=dock(`<h2>A good day</h2><div class="pay"><div class="did">${['eye','ask','watch','slides','hands'].map(k=>`<i>${I[k]}</i>`).join('')}</div><p><i>${I.watch}</i><span>${HOURS} hours</span></p><p><i>${I.coin}</i><span>$${RATE} an hour</span></p><hr><p class="tot"><span></span><span>$0</span></p><button class="big" aria-label="Done">${I.check}</button></div>`);say('n_pay');const t=$('.tot span:last-child',d);for(let i=1;i<=HOURS;i++){await wait(.2);S.coin();t.textContent='$'+i*RATE;const q=d.querySelectorAll('.did i')[i-1];if(q)q.classList.add('on');}puffs(shop.bo.x,-220,FLAV,26);shop.bo.cheer=1;shop.bo.mood='love';
- const b=$('button',d);b.classList.add('pulse');await click(b);S.good();try{parent.postMessage({type:'done',dollars:usd},'*');}catch(e){}
+async function pay(){hour(HOURS);const usd=HOURS*RATE;S.coin();const d=dock(`<h2>A good day</h2><div class="pay"><div class="did">${['eye','ask','watch','slides','hands'].map(k=>`<i>${I[k]}</i>`).join('')}</div><p><i>${I.watch}</i><span>${HOURS} hours</span></p><p><i>${I.coin}</i><span>$${RATE} an hour</span></p><hr><p class="tot"><span></span><span>$0</span></p><button class="big" aria-label="Done">${I.check}</button></div>`);say('n_pay');const t=$('.tot span:last-child',d);for(let i=1;i<=HOURS;i++){await wait(.2);S.coin();t.textContent='$'+i*RATE;const q=d.querySelectorAll('.did i')[i-1];if(q)q.classList.add('on');}puffs(shop.bo.x,-220,FLAV,26);shop.bo.cheer=1;shop.bo.mood='love';
+ const b=$('button',d);b.classList.add('pulse');await click(b);S.good();leave(usd);
  if(parent===window){b.innerHTML=I.again;b.setAttribute('aria-label','Play again');await click(b);location.reload();}else{b.classList.remove('pulse');b.disabled=true;}}
 // ---------- little pictures used once
 const LINEPIC=svg('<circle cx="11" cy="24" r="6" fill="#ffb52e"/><path d="M3 50c0-22 16-22 16 0Z" fill="#ffb52e"/><circle cx="31" cy="24" r="6" fill="#4fa8e0"/><path d="M23 50c0-22 16-22 16 0Z" fill="#4fa8e0"/><circle cx="52" cy="24" r="6" fill="#ff6b57"/><path d="M44 50c0-22 16-22 16 0Z" fill="#ff6b57"/>');
@@ -170,7 +170,8 @@ I.soup=svg('<path d="M8 32h48c0 30-48 30-48 0Z" fill="#fff"/><ellipse cx="32" cy
 const ARROW=svg('<path d="M10 32h40M34 14l18 18-18 18" stroke-width="8"/>');
 const KEVIN=svg('<path d="M10 8l12 10h20L54 8v28c0 28-44 28-44 0Z" fill="#2f2938"/><path d="M32 20c4 14 16 12 12 24-6 12-18 12-24 0-4-12 8-10 12-24Z" fill="#fff" stroke="none"/><circle cx="21" cy="32" r="5" fill="#ffe08a"/><circle cx="43" cy="32" r="5" fill="#ffe08a"/><path d="M21 30v4M43 30v4" stroke-width="3"/><path d="M29 41h6l-3 3Z" fill="#ff7f86" stroke-width="2"/><path d="M27 48c3 3 5 1 5-2 0 3 2 5 5 2" stroke-width="2.600"/>');
 const WATCH='<svg viewBox="0 0 118 132" fill="none" stroke="#33214f" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M49 6h20M59 6v16M97 32l8-8" stroke-width="8"/><circle cx="59" cy="75" r="52" fill="#fff"/><path d="M59 29v7M59 114v7M13 75h7M98 75h7M27 43l4 4M87 103l4 4M27 107l4-4M87 47l4-4" stroke-width="4"/></svg>';
-async function play(){await arrive();await guess();await ask();await measure();await slowest();await slides();await meeting();await later();}
+// eight paid hours: each finished part of the day adds to them
+async function play(){await arrive();await guess();hour(1);await ask();hour(2);await measure();hour(3);await slowest();hour(4);await slides();hour(5);await meeting();hour(7);await later();}
 size();requestAnimationFrame(frame);
 document.fonts.ready.then(()=>{});Promise.all(Object.values(F).map(f=>document.fonts.load(`40px ${f}`,'A1')));
 for(const k of Object.keys(I))if(I[k])pic(k);
