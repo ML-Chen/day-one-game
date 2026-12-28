@@ -28,7 +28,7 @@ const VERT=`
  vG=aX.x;`;
 
 export function createStreet({scene,nav,mat,glowMat,P,U,on=null}){
-  const S={trees:[],tables:[],plants:[],posts:[],catSpots:[],seats:[],spots:[],lamps:[],update(){},setQuality(l){level=l;},tap(){return null;}};
+  const S={trees:[],tables:[],plants:[],posts:[],catSpots:[],seats:[],spots:[],lamps:[],setQuality(l){level=clamp(Math.round(l),0,5);},tap:(...a)=>go.tap?.(...a)||null,shake:(...a)=>go.shake?.(...a),update(dt,p){go.update?.(dt,p&&p.x!==undefined?p:P);}},go={};   // go: filled when everything is built; callers may keep these functions from the start
   let level=4;const emit=(kind,x,z,note)=>{const d={kind,x,z,note};on&&on(d);window.dispatchEvent(new CustomEvent('street',{detail:d}));};
   S.ready=(async()=>{
   const {addObst,bldDist,walkDist,isRoad}=nav;const D=await(await fetch(new URL('data/street.json',ROOT))).json();await wait();
@@ -173,7 +173,7 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
     for(const o of todo){const g=o.k.L[o.want],R=o.k.R*f;let ok=true;for(const[b,key,gid]of[[B,'o',g.o],[L,'l',g.l]]){if(gid<0){if(o[key]>=0){drop(b,o[key]);o[key]=-1;}continue;}if(o[key]<0){const id=slot(b,gid);if(id<0){ok=false;continue;}o[key]=id;b.setMatrixAt(id,o.m);}else b.setGeometryIdAt(o[key],b.ids[gid]);paint(b,o[key],o.c,R);}
       o.lod=ok?o.want:-1;o.q=f;act.add(o);}
     blob.count=nb;blob.instanceMatrix.needsUpdate=true;[shT,shB,shU].forEach((m,i)=>{m.count=ns[i];m.instanceMatrix.needsUpdate=true;});S.stats.around=act.size;S.stats.trianglesAround=tris;}
-  S.update=(dt,p=P)=>{T+=dt;uEye.value.set(p.x,p.y||0,p.z);const mv=Math.hypot(p.x-lx,p.z-lz);if(mv>2.5||T-lt>1.2||lq!==level){const far=mv>.4||lq!==level;lx=p.x;lz=p.z;lt=T;lq=level;refresh(p.x,p.z);if(far)particles(p.x,p.z,[.3,.45,.6,.8,1,1.15][level]??1);}for(const h of uHit.value)if(h.w>0){h.z+=dt;if(h.z>2.5)h.w=0;}};
-  S.shake=(x,z,k=1)=>{let b=uHit.value[0];for(const h of uHit.value)if(h.w<=0||h.z>b.z)b=h;b.set(x,z,0,k);};
-  S.setQuality=l=>{level=clamp(Math.round(l),0,5);};S.items=items;S.meshes={B,L,lines,fx,blob};S.update(0,P);return S;})().catch(e=>{console.error('street',e.stack||e);});
+  go.update=(dt,p)=>{T+=dt;uEye.value.set(p.x,p.y||0,p.z);const mv=Math.hypot(p.x-lx,p.z-lz);if(mv>2.5||T-lt>1.2||lq!==level){const far=mv>.4||lq!==level;lx=p.x;lz=p.z;lt=T;lq=level;refresh(p.x,p.z);if(far)particles(p.x,p.z,[.3,.45,.6,.8,1,1.15][level]??1);}for(const h of uHit.value)if(h.w>0){h.z+=dt;if(h.z>2.5)h.w=0;}};
+  go.shake=(x,z,k=1)=>{let b=uHit.value[0];for(const h of uHit.value)if(h.w<=0||h.z>b.z)b=h;b.set(x,z,0,k);};
+  S.items=items;S.meshes={B,L,lines,fx,blob};S.update(0,P);return S;})().catch(e=>{console.error('street',e.stack||e);});
   return S;}
