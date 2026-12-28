@@ -5,6 +5,7 @@ export function unlock(){if(!AC)return;if(!C){try{C=new AC({latencyHint:'interac
 for(const e of['pointerdown','pointerup','touchend','keydown'])addEventListener(e,unlock,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(!C)return;document.hidden?C.suspend().catch(()=>{}):C.resume().catch(()=>{});});
 export function setMute(m){S.mute=m;try{localStorage.setItem('dayone.mute',m?'1':'0');}catch{}if(out)out.gain.setTargetAtTime(m?0:.85,C.currentTime,.03);}
+export const debug=()=>C&&{ctx:C,out};
 const on=()=>C&&C.state==='running'&&!S.mute;
 function tone(f,t,d,{type='sine',v=.3,to=null,bus=fx,a=.004,lp=0,pan=0}={}){const o=C.createOscillator(),g=C.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+d);let n=g;if(lp){const l=C.createBiquadFilter();l.type='lowpass';l.frequency.value=lp;g.connect(l);n=l;}n.connect(bus);o.connect(g);o.start(t);o.stop(t+d+.05);}
 function hiss(t,d,{f=1200,q=1,v=.2,type='bandpass',to=null,bus=fx,a=.003}={}){const s=C.createBufferSource(),l=C.createBiquadFilter(),g=C.createGain();s.buffer=nb;l.type=type;l.frequency.setValueAtTime(f,t);if(to)l.frequency.exponentialRampToValueAtTime(to,t+d);l.Q.value=q;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+d);s.connect(l).connect(g).connect(bus);s.start(t,R()*1.4,d+.05);}

@@ -20,7 +20,7 @@ let tray,rail;
 let gh=null;export function ghost(pts,o={}){if(gh){gh.e.remove();gh=null;}if(!pts)return;const e=el('div','ghost',root,SVG.hand);gh={e,pts,t:-.25,d:o.d||1.2,loop:o.loop??2,tap:o.tap,circle:o.circle,hold:o.hold||0,o};}
 export const ghosting=()=>!!gh;
 const P2=p=>{const q=typeof p==='function'?p():p;return Array.isArray(q)?q:W.toScreen(q);};
-function ghostStep(dt){if(!gh)return;const g=gh;g.t+=dt;const T=g.d+g.hold+.35;if(g.t>T){g.t=-.2;if(--g.loop<=0){g.e.remove();gh=null;return;}}const u=clamp(g.t/g.d),e=u*u*(3-2*u);let x,y;if(g.circle){const c=P2(g.pts[0]),a=u*TAU*(g.o.turns||2)-1.5;x=c[0]+Math.cos(a)*g.circle;y=c[1]+Math.sin(a)*g.circle*.62;}else{const n=g.pts.length-1,k=Math.min(n-1e-4,e*n),i=Math.floor(k),a=P2(g.pts[i]),b=P2(g.pts[Math.min(n,i+1)]);x=lerp(a[0],b[0],k-i);y=lerp(a[1],b[1],k-i);}
+function ghostStep(dt){if(!gh)return;const g=gh;g.t+=dt;const T=g.d+g.hold+.35;if(g.t>T){g.t=-.2;if(--g.loop<=0){g.e.remove();gh=null;return;}}const u=clamp(g.t/g.d),e=u*u*(3-2*u);let x,y;if(g.circle){const c=P2(g.pts[0]),a=u*TAU*(g.o.turns||2)-1.5;x=c[0]+Math.cos(a)*g.circle;y=c[1]+Math.sin(a)*g.circle*.62;}else{const n=g.pts.length-1,k=Math.min(n-1e-4,e*n),i=Math.max(0,Math.floor(k)),a=P2(g.pts[i]),b=P2(g.pts[Math.min(n,i+1)]);x=lerp(a[0],b[0],k-i);y=lerp(a[1],b[1],k-i);}
   const press=g.tap?(Math.sin(clamp(g.t/g.d)*Math.PI*2*(g.tap===true?1:g.tap)-1.57)*.5+.5):g.t>0&&g.t<g.d+g.hold?1:0;const a=clamp((g.t+.25)*5)*clamp((T-g.t)*5);g.e.style.opacity=a*.96;g.e.style.transform=`translate(${x-19}px,${y-6}px) scale(${1.12-.16*press})`;}
 // ---- pictures: every food item and every guest is photographed once at start
 export const PIC={};export const img=(k,c='')=>`<img src="${PIC[k]||''}" class="${c}" alt="" draggable="false">`;
@@ -32,10 +32,13 @@ const BB=[];export function bubble(at,html,d=2.4,cls=''){const e=el('div','bubbl
 export const clearBubbles=()=>{for(const b of BB.splice(0))b.e.remove();};
 function bubbleStep(dt){for(let i=BB.length-1;i>=0;i--){const b=BB[i];b.t+=dt;if(b.t>b.d){b.e.remove();BB.splice(i,1);continue;}const s=P2(b.at),w=b.w||(b.w=b.e.offsetWidth),h=b.h||(b.h=b.e.offsetHeight);const [Wd,Hd]=W.size();const k=Math.min(1,b.t*7)*Math.min(1,(b.d-b.t)*6);const x=clamp(s[0],w/2+8,Wd-w/2-8),y=clamp(s[1]-h-10,8,Hd-h-10);b.e.style.transform=`translate(${x-w/2}px,${y}px) scale(${.6+.4*k*(1+.08*Math.sin(Math.min(1,b.t*3)*6))})`;b.e.style.opacity=k;}}
 // ---- one short line at a time
-let ln=null;export function say(text,d=2.6){if(ln){ln.remove();ln=null;}if(!text)return;ln=el('div','line');ln.textContent=text;const q=ln;setTimeout(()=>{q.classList.add('out');setTimeout(()=>{q.remove();if(ln===q)ln=null;},350);},d*1000);}
+let ln=null;export function say(text,d=2.6){if(ln){ln.remove();ln=null;}if(!text)return;ln=el('div','line');ln.textContent=text;lift();const q=ln;setTimeout(()=>{q.classList.add('out');setTimeout(()=>{q.remove();if(ln===q)ln=null;},350);},d*1000);}
 // ---- taste flower: eight petals, one per taste
-export const TP={sweet:['#ff6f9f','honey'],salty:['#5ab4ea','p_salt'],sour:['#ffe03a','lemon'],bitter:['#7a5a3a','chocolate'],savory:['#c9622a','mushroom'],hot:['#ff3a1a','chili'],fat:['#ffc84a','butter'],fresh:['#6fcf4a','basil']};
+export const TP={sweet:['#ff6f9f','p_honey'],salty:['#5ab4ea','p_salt'],sour:['#ffe03a','lemon'],bitter:['#7a5a3a','chocolate'],savory:['#c9622a','mushroom'],hot:['#ff3a1a','chili'],fat:['#ffc84a','butter'],fresh:['#6fcf4a','basil']};
 export function flower(T,o={}){const ks=Object.keys(TP),R=58;let s='<svg viewBox="-80 -80 160 160">';ks.forEach((k,i)=>{const v=clamp((T[k]||0)/1.1,0,1.15),a=i*45,l=16+R*.72*Math.sqrt(v);s+=`<g transform="rotate(${a})"><path d="M0 -8C${-9-8*v} ${-l*.55} ${-7-7*v} ${-l} 0 ${-l-4}C${7+7*v} ${-l} ${9+8*v} ${-l*.55} 0 -8z" fill="${TP[k][0]}" opacity="${v<.06?.16:1}" stroke="#fffaf0" stroke-width="1.500"/></g>`;});s+='<circle r="12" fill="#ffd23a"/></svg>';ks.forEach((k,i)=>{const v=(T[k]||0)/1.1,a=(i*45-90)*Math.PI/180;s+=`<img src="${PIC[TP[k][1]]}" class="${v<.06?'dim':''}" style="left:${50+Math.cos(a)*49}%;top:${50+Math.sin(a)*49}%" alt="">`;});if(o.html)return s;const e=el('div','flower',root,s);setTimeout(()=>e.classList.add('out'),(o.d||2.4)*1000);setTimeout(()=>e.remove(),(o.d||2.4)*1000+400);return e;}
+export const clearFlower=()=>{for(const e of root.querySelectorAll('.flower'))e.remove();};
 export const button=(cls,html,fn,parent)=>{const b=el('button',cls,parent,html);b.onpointerdown=e=>e.stopPropagation();b.onclick=e=>{e.stopPropagation();sfx('tap');fn(e);};return b;};
 export const trayEl=()=>tray;
-export function step(dt){ghostStep(dt);bubbleStep(dt);}
+// the line stays above the shelf
+function lift(){if(!ln)return;const a=!!document.querySelector('.shelf.food.on'),b=!!document.querySelector('.shelf.sauce.on');ln.classList.toggle('up',a&&b);ln.classList.toggle('up1',a!==b);}let lf=0;
+export function step(dt){if(ln&&(lf+=dt)>.15){lf=0;lift();}ghostStep(dt);bubbleStep(dt);}

@@ -138,7 +138,7 @@ def moor(x0,z0,x1,z1,boats):                                # boats lie along th
 EA=(660,405.5,694,453);EB=(659.5,480.5,726.5,560);EC=(694,453.5,660,480);PI_=math.pi
 edge(*EA,[('scope',16,.75,PI_,0),('scope',19,.75,PI_,0),('bench',24,1.0,PI_,0),('scope',38,.75,PI_,0),('bench',43,1.0,PI_,0),('chimes',50,2.0,0,0)])
 edge(*EC,[('piano',14,3.6,0,0),('bench',22,1.0,PI_,0),('bench',7,1.0,PI_,0)])
-edge(*EB,[('swings',t,3.6,0,0) for t in(20,27,34)]+[('scope',44,.75,PI_,0),('bench',48,1.0,PI_,0),('bench',52,1.0,PI_,0),('bed',60,7,0,1),('bed',44,8,0,3),('cart',12,9.5,PI_,2),('scope',74,.75,PI_,0),('bench',78,1.0,PI_,0),('chimes',66,3,0,0),('stall',84,8.5,PI_,2),('bed',76,9,0,4)])
+edge(*EB,[('swings',t,3.6,0,0) for t in(20,27,34)]+[('scope',44,.75,PI_,0),('bench',46.6,1.0,PI_,0),('bench',56,1.0,PI_,0),('bed',60,7,0,1),('bed',44,8,0,3),('cart',12,9.5,PI_,2),('scope',74,.75,PI_,0),('bench',78,1.0,PI_,0),('chimes',66,3,0,0),('stall',84,8.5,PI_,2),('bed',76,9,0,4)])
 dx,dz,L=line_(*EB);pl=[]
 for i in range(8):                                          # a row of lamps with lights between them
     x,z=EB[0]+dx*(5+i*13.4)-dz*1.1,EB[1]+dz*(5+i*13.4)+dx*1.1
@@ -150,7 +150,7 @@ for(x,z),(q,w) in zip(pl,pl[1:]):out['span'].append([0,round(x,2),4.6,round(z,2)
 for i in range(8):fix('cafe',640.5+(i%4)*3.6+(i//4)*1.2,419.5-(i%4)*2.3+(i//4)*4.4,.62,.9,1,[2,1,2,0][(i+i//4)%4])
 for i,(x,z,v) in enumerate([(622,440,0),(628,436.2,1),(634,432.4,2)]):fix('cart',x,z,1.25,math.atan2(CX-x,CZ-z),1,v)
 fix('balloons',645.5,436,.6,1.2);fix('stage',655,462,1.5,2.6);fix('bench',650.6,465.5,.85,2.2);fix('bench',651.2,457.5,.85,1.2)
-moor(*EA,[(14,0,2.3),(26,3,2.3),(41,1,2.3)]);moor(*EB,[(12,4,2.3),(24,2,2.3),(42,9,3.6),(60,0,2.3),(72,5,2.3),(86,1,2.3)]);moor(604,566,654,624.5,[(14,1,2.3),(30,2,2.3),(52,3,2.3)]);moor(551,560,569,582,[(10,2,2.3)])
+moor(*EA,[(14,0,2.3),(26,3,2.3),(41,1,2.3)]);moor(*EB,[(12,4,2.3),(24,2,2.3),(76,5,2.3),(86,1,2.3)]);moor(604,566,654,624.5,[(14,1,2.3),(30,2,2.3),(46,3,2.3),(63,9,3.6)]);moor(551,560,569,582,[(10,2,2.3)])
 # the second pier: a garden under a roof of lights, with the best view of the harbor at its end
 P1=(546.5,600,593.5,654.5);P2=(575,597.5,610,640);P3=(610,640,594,654.5)
 QUIET.append((580,628,34))
@@ -391,6 +391,9 @@ for k,r in SR.items():
         if ok:keep.append(it)
     if k in out:out[k]=keep
 print('doors kept free: moved',moved,'lamps, took away',gone,'other things')
+PG=(690.6,521.1)                                          # nothing scattered near the gate of the pool
+for k in list(out):
+    if k not in('rail','span','sill','escape','ivy','lamp','boat','shop','thrift'):out[k]=[p for p in out[k] if math.hypot(p[0]-PG[0],p[2]-PG[1])>2.9]
 out['lamps']=[]
 json.dump(out,open(D+'street.json','w'),separators=(',',':'))
 print({k:len(v) for k,v in out.items()});print('kB',os.path.getsize(D+'street.json')//1024)

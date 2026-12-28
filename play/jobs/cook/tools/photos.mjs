@@ -1,0 +1,11 @@
+// Takes the small pictures of every food, bottle and guest with the real renderer and saves them in pics/, and the two title pictures.
+// node tools/photos.mjs <play folder>
+import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
+const pw=createRequire('/')('playwright'),HERE=path.dirname(new URL(import.meta.url).pathname),OUT=path.join(HERE,'../pics'),root=process.argv[2]||path.join(HERE,'../../..');fs.mkdirSync(OUT,{recursive:true});
+const mime={js:'text/javascript',html:'text/html',css:'text/css',webp:'image/webp',json:'application/json',jpg:'image/jpeg'};
+const srv=http.createServer((r,s)=>fs.readFile(path.join(root,decodeURIComponent(r.url.split('?')[0])),(e,b)=>{s.writeHead(e?404:200,{'content-type':mime[r.url.split('?')[0].split('.').pop()]||'application/octet-stream'});s.end(b);})).listen(0);
+const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),url=`http://localhost:${srv.address().port}/jobs/cook.html?manual&photos`;
+for(const[w,h,s,file]of[[430,860,1.6,'title.jpg'],[1100,600,1.2,'title_w.jpg']]){const c=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:s}),p=await c.newPage();await p.goto(url);await p.waitForFunction('window.__ready',null,{timeout:120000});
+  if(file==='title.jpg'){const L=await p.evaluate(async()=>{const{PIC}=await import('./cook/ui.js');const o={};for(const k in PIC){const i=new Image();i.src=PIC[k];await i.decode();const c=document.createElement('canvas');c.width=c.height=i.width;c.getContext('2d').drawImage(i,0,0);o[k]=c.toDataURL('image/webp',.9).split(',')[1];}return o;});let n=0;for(const k in L){const q=Buffer.from(L[k],'base64');n+=q.length;fs.writeFileSync(`${OUT}/${k}.webp`,q);}console.log(Object.keys(L).length,'pictures',(n/1024|0)+' kB');}
+  await p.evaluate(async()=>{document.getElementById('pic').style.display=document.getElementById('ui').style.display='none';await window.__c.step(30,1/60,true);});await p.screenshot({path:path.join(HERE,'..',file),type:'jpeg',quality:80});console.log(file,(fs.statSync(path.join(HERE,'..',file)).size/1024|0)+' kB');await c.close();}
+await b.close();srv.close();process.exit(0);

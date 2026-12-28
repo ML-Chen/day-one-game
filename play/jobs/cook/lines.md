@@ -20,3 +20,5 @@ Optional. The game works without them. To add voices, put the sound files in `pl
 | abel_burn | Abel | same | chuckles | She always burned the toast. |
 | abel_exact | Abel | same | very quiet, close to tears, happy | Exactly how she burned it. |
 | crit_surprise | The critic | man, 40s, precise | caught out, hopeful | Surprise me? |
+| june_sweater | June | woman, late 20s | she sees that they wear the same sweater, laughing | Nice sweater! |
+| teo_mine | Teo, the waiter | man, 20s | generous, hungry | Peanuts? I will eat it! |

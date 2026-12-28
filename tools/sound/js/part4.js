@@ -75,7 +75,7 @@ export const EFFECTS={
  countdown:E('count',.65,0,7),go:E('go',.7,0,7),fanfare1:E('fan1',.7,0,7),fanfare2:E('fan2',.75,0,7),fanfare3:E('fan3',.8,0,8),fanfare:E('fan2',.75,0,7),
  coo:E('coo',.5,.05,3,.25),flap:E('flap',.62,.06,5,.35),flutter:E('flutter',.45,.08,3,.2),purr:E('purr',.5,.04,3,2.5),squeak:E('squeak',.4,.08,3,.3),gull:E('gull',.35,.06,3,.4),chirp:E('bird',.3,.1,2,.2),woof:E('woof',.5,.08,3,.3),meow:E('meow',.45,.05,3,.4),
  robot:E('robot',.4,.06,3,.1),robotSad:E('robotSad',.4,.02),roll:E('roll',.4,.06),truck:E('truck',.35,0,3),whoosh:E('whoosh',.45,.06),cheer:E('cheer',.5,.02,5),crowdLaugh:E('laugh',.5,.03,5),bagelBounce:E('bounce',.6,.05),bikeBell:E('bike',.4,.02),
- rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),fwUp:E('fwUp',.4,.08,4,.1),fwBang:E('fwBang',.75,.09,5,.06),wow:E('wow',.65,0,6),siren:E('honk',.2,.08,2,1)};
+ rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),whistle:E('whistle',.45,.03,5,.3),shake:E('shake',.55,.06,4,.5),fwUp:E('fwUp',.4,.08,4,.1),fwBang:E('fwBang',.75,.09,5,.06),wow:E('wow',.65,0,6),siren:E('honk',.2,.08,2,1)};
 export const eventNames=()=>Object.keys(EFFECTS).concat('pianoKey');
 const lastAt={},lastPick={};let surface='';
 const SURF={stone:'stStone',cobble:'stStone',walk:'stStone',pavement:'stStone',wood:'stWood',pier:'stWood',asphalt:'stAsph',road:'stAsph',grass:'stGrass',green:'stGrass',water:'stWater','water edge':'stWater',puddle:'stWater',indoors:'stIn',indoor:'stIn',floor:'stIn'};

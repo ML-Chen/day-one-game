@@ -202,6 +202,21 @@ if __name__=='__main__':
         return verb(at(ev),.55,.9)
     add('fwBang#0',boom(310,92,False),.8,.9);add('fwBang#1',boom(311,78,True),.8,.7)
     add('wow',seq([(i*.075,'harp',n,1.6,.55+.05*i) for i,n in enumerate(('F3','C4','G4','A4','C5','E5','G5','A5'))]+[(.62,'vibes','C6',1.8,.7),(.62,'vibes','E5',1.8,.6),(.62,'strings','A4',1.6,.4),(.62,'strings','E4',1.6,.4),(.62,'pizz','F3',.8,.8),(.80,'glock','G6',1.4,.35),(.95,'glock','C7',1.4,.28)],.34,.9),.6,.9)
+    # calling a dog: two short whistled notes, the second one sliding up
+    def wst(d,pts,seed):
+        t=T(d);u=t/d;f=np.interp(u,[q[0] for q in pts],[q[1] for q in pts]);k=int(.02*SR);f=np.convolve(np.pad(f,k,'edge'),np.ones(2*k+1)/(2*k+1),'valid')[:len(t)];ph=2*np.pi*np.cumsum(f)/SR
+        n=bp(G(seed).standard_normal(len(t)),1500,3600,1)*.10;return (np.sin(ph)+.06*np.sin(2*ph)+n)*np.minimum(1,t/.018)*np.minimum(1,(d-t)/.05)*(.8+.2*np.sin(np.pi*u))
+    add('whistle',verb(at([(0,wst(.17,[(0,1500),(.35,1760),(1,1740)],401)*.85),(.23,wst(.27,[(0,1560),(.3,1850),(.75,2350),(1,2330)],402))]),.10,.18),.55,.08)
+    # a wet dog shakes: ears flap left and right, faster and then slower, drops fly, the tag on the collar jingles
+    r=G(410);ev=[];q=.02;k=0
+    while q<1.02:
+        v=np.sin(np.pi*min(1,(q+.12)/1.2))**.7;d=.055;t=T(d);lo,hi=((420,1900),(620,2700))[k%2]
+        ev.append((q,(bp(r.standard_normal(len(t)),lo,hi,1)*1.5*np.exp(-t*60)+np.sin(2*np.pi*(230 if k%2 else 185)*t)*np.exp(-t*75)*.7)*np.minimum(1,t/.0015)*v))
+        if k%3==1: ev.append((q+.01,bellp(5200+300*(k%4),.02,((1,1,1),(1.52,.5,.7)))*.07*v))
+        q+=.047+.05*abs(q-.45);k+=1
+    for _ in range(20):
+        q=.12+1.02*r.random();d=.035;t=T(d);f=1300+1700*r.random();ev.append((q,np.sin(2*np.pi*np.cumsum(f*(1+.5*t/d))/SR)*np.exp(-t*110)*np.minimum(1,t/.002)*(.10+.14*r.random())))
+    add('shake',at(ev)[:int(1.22*SR)],.7,.06)
     # small speakers play little below 200 Hz: give the deep sounds more of their upper part (same length, same loudest point)
     def lift(y,share):
         from scipy.signal import sosfiltfilt,butter as bw;b=sosfiltfilt(bw(4,230,'hp',fs=SR,output='sos'),y);a=y-b;ea,eb=(a**2).sum(),(b**2).sum();g=min(7,np.sqrt(share/(1-share)*ea/max(eb,1e-9)));z=a+b*max(1,g);z[:26]*=np.linspace(0,1,26);return z*abs(y).max()/abs(z).max()

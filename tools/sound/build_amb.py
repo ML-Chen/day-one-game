@@ -59,5 +59,5 @@ buf=[np.zeros((HEAD,2))];buf[0][MARK:MARK+30]=.8*np.hanning(30)[:,None];pos=HEAD
 for k,y in loops.items():
     l=np.sqrt(np.mean([kw(y[:,c])**2 for c in(0,1)]));y=y*(.1/l);pk=abs(y).max();print(k,'peak at -20:',round(pk,2));y=y if pk<.95 else y*.95/pk
     z=np.concatenate([y[-P:],y,y[:P]]);fade=np.ones(len(z));fade[:200]=np.linspace(0,1,200);fade[-200:]=np.linspace(1,0,200);buf+=[z*fade[:,None],np.zeros((GAP,2))];m.append([k,round(pos/SR,5),round(len(z)/SR,5)]);pos+=len(z)+GAP
-x=np.concatenate(buf);W.write('spr/amb.wav',SR,(x*32767).astype('i2'));subprocess.run(['ffmpeg','-v','error','-y','-i','spr/amb.wav','-c:a','libmp3lame','-ar','32000','-b:a','64k','-map_metadata','-1',OUT+'/amb.mp3'],check=True)
+x=np.concatenate(buf);W.write('spr/amb.wav',SR,(x*32767).astype('i2'));subprocess.run(['ffmpeg','-v','error','-y','-i','spr/amb.wav','-c:a','libmp3lame','-ar','32000','-abr','1','-b:a','60k','-map_metadata','-1',OUT+'/amb.mp3'],check=True)
 json.dump({'amb':m},open('man_amb.json','w'));print(os.path.getsize(OUT+'/amb.mp3')//1024,'KB',m)
