@@ -79,3 +79,4 @@ body dialog.lo-root{zoom:var(--z,1);max-height:calc((100dvh - 14px)/var(--z,1))}
 /* short screens: the counter sits at the left, so it never covers the thing the child just found; menu words stay inside their tiles */
 @media (max-height:430px){#toasts{justify-items:start;left:calc(14px + var(--sal,0px));top:calc(66px + var(--sat))}.toast{font-size:19px;padding:5px 14px 5px 8px;gap:8px}.toast img{width:38px;height:38px}}
 @media (max-height:430px) and (min-width:561px) and (max-width:780px){.many{grid-template-columns:repeat(6,minmax(0,1fr))}.many .pic{font-size:13.5px}}
+@media (max-height:430px) and (max-width:600px) and (min-width:561px){.many .pic{font-size:12px;padding:6px 2px 7px}.many .pic img{width:38px}.many{gap:6px}.finds figure{padding:3px}.album:not(.finds) figure{font-size:12.5px}.album:not(.finds) img{aspect-ratio:2}}
