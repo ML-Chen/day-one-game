@@ -94,7 +94,7 @@ export class Hair{
   setCol(i,k0,k1,r,g,b,a){for(let k=k0;k<k1;k++){const o=(i*COLS+k)*4,C=this.colr;C[o]=Math.round(lerp(C[o],Math.sqrt(r)*255,a));C[o+1]=Math.round(lerp(C[o+1],Math.sqrt(g)*255,a));C[o+2]=Math.round(lerp(C[o+2],Math.sqrt(b)*255,a));C[o+3]=255;}this.dirtyC=true;}
   curlOf(i){const T=this.g[i]===1?this.tB:this.type,s=this.set[i];if(s>0){return{R:Math.max(T.R,.011*s),p:lerp(T.p,.046,s)};}return{R:T.R*this.curl[i],p:T.p};}
   // how much of the real length you can see: curls use hair up, water and weight pull them straight
-  axis(i,out){const T=this.g[i]===1?this.tB:this.type,s=this.set[i];let R=T.R*this.curl[i],p=T.p;if(s>0){R=Math.max(R,.0115*s);p=lerp(p,.046,s);}const L=this.L[i],q=clamp(this.wet[i]*.82+L*(T.puff?.5:.8)*(1-s*.7),0,.94),f=2*Math.PI*R,sh=p/Math.sqrt(f*f+p*p),den=Math.sqrt(f*f+p*p);if(out){out.R=R*(1-q*.8);out.turns=R>1e-5?L/den:0;}return L*lerp(sh,1,q);}
+  axis(i,out){const T=this.g[i]===1?this.tB:this.type,s=this.set[i];let R=T.R*this.curl[i],p=T.p;if(s>0){R=Math.max(R,.0115*s);p=lerp(p,.046,s);}const L=this.L[i],q=clamp(this.wet[i]*.82+L*(T.puff?.5:.8)*(1-s*.7),0,.94),f=2*Math.PI*R,sh=p/Math.sqrt(f*f+p*p),den=Math.sqrt(f*f+p*p);if(out){out.R=R*(1-q*.8);out.turns=R>1e-5?L/den:0;}return L*lerp(sh,1,q)*(1+.11*this.wet[i]);}
   initPose(){const N=this.N,f=V();for(let i=0;i<N;i++){this.ax[i]=this.axis(i);const s=this.ax[i]/(K-1);for(let k=0;k<K;k++){const a=(i*K+k)*3;for(let q=0;q<3;q++)this.pos[a+q]=this.prev[a+q]=k?this.pos[a-3+q]+this.S[(i*(K-1)+k-1)*3+q]*s:this.root[i*3+q];}}this.settle(50);}
   settle(n=40){this.wake.fill(1);for(let i=0;i<n;i++)this.step(1/40,1);}
   wakeAll(t=1){for(let i=0;i<this.N;i++)if(this.wake[i]<t)this.wake[i]=t;}
@@ -102,9 +102,9 @@ export class Hair{
   step(dt,calm=0){const{N,pos,prev,S,L,root,ax,av,wake,layer,hold,wet,tie}=this,M=this.map,c=M.c,rad=M.rad,gx=this.gv.x,gy=this.gv.y,gz=this.gv.z,dt2=dt*dt,damp=calm?.55:Math.pow(.10,dt*3.2),gl=Math.hypot(gx,gy,gz)||1,ux=gx/gl,uy=gy/gl,uz=gz/gl,W=this.wind,cape=this.cape,T0=this.type,TB=this.tB;let moving=0;
     for(let i=0;i<N;i++){if(wake[i]<=0)continue;wake[i]-=dt;moving++;const T=this.g[i]===1?TB:T0;
       const want=this.axis(i);if(calm){ax[i]=want;av[i]=0;}else{av[i]+=(want-ax[i])*260*dt;av[i]*=Math.exp(-dt*9);ax[i]+=av[i]*dt;if(Math.abs(want-ax[i])>.0006||Math.abs(av[i])>.004)wake[i]=Math.max(wake[i],.25);}
-      const seg=Math.max(.0002,ax[i]/(K-1)),i3=i*3,b=i*K*3;pos[b]=root[i3];pos[b+1]=root[i3+1];pos[b+2]=root[i3+2];const w=wet[i],hd=hold[i]*(1-w),sl=T.stiff*(1-w*.55)*(1+this.set[i]*.4),lay=layer[i],lx=1-lay;let far=0;
-      let px=pos[b],py=pos[b+1],pz=pos[b+2],k0=1;const ti=tie[i];if(ti>=0){k0=this.tieStep(i,ti,dt);px=pos[b+(k0-1)*3];py=pos[b+(k0-1)*3+1];pz=pos[b+(k0-1)*3+2];if(k0>=K)continue;}
-      for(let k=k0;k<K;k++){const a=b+k*3,s=(i*(K-1)+k-1)*3;let x=pos[a],y=pos[a+1],z=pos[a+2];const d=(k-.5)*seg;let st=Math.exp(-d/sl);st=st+(1-st)*hd*.96;
+      let seg=Math.max(.0002,ax[i]/(K-1)),i3=i*3,b=i*K*3;pos[b]=root[i3];pos[b+1]=root[i3+1];pos[b+2]=root[i3+2];const w=wet[i],hd=hold[i]*(1-w),sl=T.stiff*(1-w*.55)*(1+this.set[i]*.4),lay=layer[i],lx=1-lay;let far=0;
+      let px=pos[b],py=pos[b+1],pz=pos[b+2],k0=1;const ti=tie[i];if(ti>=0){k0=this.tieStep(i,ti,dt);px=pos[b+(k0-1)*3];py=pos[b+(k0-1)*3+1];pz=pos[b+(k0-1)*3+2];if(k0>=K)continue;if(k0>1)seg=Math.max(.001,(ax[i]-this.tieD[i])/(K-k0));}
+      for(let k=k0;k<K;k++){const a=b+k*3,s=(i*(K-1)+k-1)*3;let x=pos[a],y=pos[a+1],z=pos[a+2];const d=(k-k0+.5)*seg;let st=Math.exp(-d/sl);st=st+(1-st)*hd*.96;
         let vx=(x-prev[a])*damp,vy=(y-prev[a+1])*damp,vz=(z-prev[a+2])*damp;prev[a]=x;prev[a+1]=y;prev[a+2]=z;x+=vx+gx*dt2;y+=vy+gy*dt2;z+=vz+gz*dt2;
         if(W){const wx=x-W.x,wy=y-W.y,wz=z-W.z,al=wx*W.dx+wy*W.dy+wz*W.dz;if(al>0){const r2=wx*wx+wy*wy+wz*wz-al*al,sp=W.r+al*.32;if(r2<sp*sp){const f=(1-r2/(sp*sp))*W.k*dt2*(1-w*.6),n1=Math.sin(W.t*31+i*1.7+k*.9),n2=Math.cos(W.t*27+i*2.3+k*1.3);x+=(W.dx+n1*.55)*f;y+=(W.dy+n2*.5)*f;z+=(W.dz+n1*n2*.5)*f;wake[i]=.6;}}}
         // direction this piece wants: combed direction near the root, straight down further out
@@ -116,7 +116,6 @@ export class Hair{
         const mx=x-prev[a],my=y-prev[a+1],mz=z-prev[a+2],m2=mx*mx+my*my+mz*mz;if(m2>far)far=m2;pos[a]=x;pos[a+1]=y;pos[a+2]=z;px=x;py=y;pz=z;}
       if(far>1.2e-6&&wake[i]<.35)wake[i]=.35;}
     this.moving=moving;if(moving)this.dirty=true;return moving;}
-  tieStep(){return 1;}
   pack(all){if(!this.dirty&&!all)return;this.dirty=false;const{N,pos,data,ax,thick,seed,blunt,wet,nrm}=this,o={R:0,turns:0};for(let i=0;i<N;i++){if(!all&&this.wake[i]<-.2)continue;const T=this.g[i]===1?this.tB:this.type;let a=i*COLS*4,b=i*K*3;for(let k=0;k<K;k++,a+=4,b+=3){data[a]=pos[b];data[a+1]=pos[b+1];data[a+2]=pos[b+2];}this.axis(i,o);const L=this.L[i];data[a]=o.R;data[a+1]=o.turns;data[a+2]=T.w*thick[i]*(1-.32*wet[i])*Math.min(1,.45+L*9);data[a+3]=0;data[a+4]=blunt[i];data[a+5]=wet[i];data[a+6]=seed[i];data[a+7]=L<.0045?0:ax[i];data[a+8]=nrm[i*3];data[a+9]=nrm[i*3+1];data[a+10]=nrm[i*3+2];}
     this.tP.needsUpdate=true;}
   flush(){if(this.dirty)this.pack(false);if(this.dirtyC){this.tC.needsUpdate=true;this.dirtyC=false;}if(this.dirtyCap)this.paintCap();}

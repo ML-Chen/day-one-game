@@ -3,14 +3,14 @@
 //   h.set({x, y, z, yaw, anim, speed, prop, seat, visible, leashTo});  h.look(worldYaw | null);  h.remove();  crowd.update(dt, camera);
 //   anim: idle walk jog run (any anim with speed > 0 walks) chat chat2 listen laugh clap dance dance2 wave point cheer shrug crossed hipHands think lookUp
 //         read eat guitar photo phone hold carryTray sweep swim jump fall leash sit sitTalk sitEat sitRead sitPhone
-//   prop: cup bag phone book camera bagel icecream balloon umbrella guitar tray leash none (left out = what fits the anim)
+//   prop: cup bag phone book camera bagel icecream balloon umbrella guitar tray broom leash none (left out = what fits the anim)
 import * as THREE from 'three';import {gz,json,image,clamp,ss,angDiff} from './assets.js';import {mat} from './shade.js';import {tex} from './world.js';import * as Gait from './gait.js';
 const MAXP=76,MAXI=MAXP*2+8,TAU=Math.PI*2;
 const DECL=`
 #include <batching_pars_vertex>
-uniform highp sampler2D uBones;attribute vec4 skinIndex,skinWeight;varying float vK,vHue;
+uniform highp sampler2D uBones;attribute vec4 skinIndex,skinWeight;varying float vK,vHue,vHair;
 void crowdPos(out vec4 w,out vec3 n){float id=getIndirectIndex(gl_DrawID);mat4 bm=getBatchingMatrix(id);vec3 cd=getBatchingColor(id);
- vK=floor(skinIndex.x/32.);vHue=cd.y;vec3 p=position,m=normal;
+ vK=floor(skinIndex.x/32.);vHue=cd.y;vHair=cd.z;vec3 p=position,m=normal;
  if(vK<6.5){vec4 a=vec4(0.),b=a,c=a;int row=int(cd.x+.5);vec4 si=skinIndex;si.x-=vK*32.;for(int i=0;i<4;i++){float g=skinWeight[i];if(g>0.){int x=int(si[i]+.5)*3;a+=g*texelFetch(uBones,ivec2(x,row),0);b+=g*texelFetch(uBones,ivec2(x+1,row),0);c+=g*texelFetch(uBones,ivec2(x+2,row),0);}}
   vec4 q=vec4(p,1.);p=vec3(dot(a,q),dot(b,q),dot(c,q));m=vec3(dot(a.xyz,m),dot(b.xyz,m),dot(c.xyz,m));}
  else vK=0.;
@@ -18,7 +18,7 @@ void crowdPos(out vec4 w,out vec3 n){float id=getIndirectIndex(gl_DrawID);mat4 b
 `;
 const PARENT={pelvis:'hips',spine:'pelvis',chest:'spine',neck:'chest',head:'neck'};for(const s of'LR')Object.assign(PARENT,{['clav'+s]:'chest',['shoulder'+s]:'chest',['elbow'+s]:'shoulder'+s,['wrist'+s]:'elbow'+s,['hip'+s]:'hips',['knee'+s]:'hip'+s,['ankle'+s]:'knee'+s,['toe'+s]:'ankle'+s});
 // how each move plays: cycles per second (0 = a still pose that breathes), which arms it needs while walking, and what is in the hand
-const MOVES={idle:{c:'stand',r:.09},stand:{c:'stand',r:.09},chat:{r:.30,arms:3},chat2:{r:.27,arms:3},listen:{r:.22},laugh:{r:.75},clap:{r:1.9,arms:3},dance:{r:.95},dance2:{r:.85},read:{r:.08,arms:3,prop:'book'},eat:{r:.13,arms:1,prop:'bagel'},guitar:{r:.8,arms:3,prop:'guitar'},sweep:{r:.55},swim:{r:.7},jog:{c:'stand',r:.09},run:{c:'stand',r:.09},walk:{c:'stand',r:.09},
+const MOVES={idle:{c:'stand',r:.09},stand:{c:'stand',r:.09},chat:{r:.30,arms:3},chat2:{r:.27,arms:3},listen:{r:.22},laugh:{r:.75},clap:{r:1.9,arms:3},dance:{r:.95},dance2:{r:.85},read:{r:.08,arms:3,prop:'book'},eat:{r:.13,arms:1,prop:'bagel'},guitar:{r:.8,arms:3,prop:'guitar'},sweep:{r:.55,prop:'broom'},swim:{r:.7},jog:{c:'stand',r:.09},run:{c:'stand',r:.09},walk:{c:'stand',r:.09},
  wave:{arms:1},point:{arms:1},cheer:{arms:3},shrug:{arms:3},hold:{arms:3},phone:{arms:1,prop:'phone'},crossed:{arms:3},hipHands:{arms:3},think:{arms:1},photo:{arms:3,prop:'camera'},carryTray:{arms:1,prop:'tray'},lookUp:{},leash:{arms:1,prop:'leash'},fall:{},jump:{},
  sit:{},sitTalk:{r:.28},sitEat:{r:.13,prop:'bagel'},sitRead:{r:.08,prop:'book'},sitPhone:{prop:'phone'},cup:{r:.10,arms:1,prop:'cup'}};
 const ALIAS={carry:'hold',work:'hold',tray:'carryTray',think2:'think',selfie:'photo',talk:'chat',camera:'photo'};
@@ -36,9 +36,10 @@ export async function loadCrowd({scene,base='people/'}={}){
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,4,true));g.setAttribute('uv',new THREE.BufferAttribute(T,2,true));g.setAttribute('skinIndex',new THREE.BufferAttribute(I,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(W,4,true));g.setIndex(new THREE.BufferAttribute(ix,1));if(rigid)g.computeBoundingSphere();else g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.9,.1),1.25);tv+=c;return g;});
  const boneTex=new THREE.DataTexture(new Float32Array(NB*3*MAXP*4),NB*3,MAXP,THREE.RGBAFormat,THREE.FloatType);boneTex.needsUpdate=true;const BD=boneTex.image.data;
  const pic=tex(im,{rep:false});pic.wrapS=pic.wrapT=THREE.ClampToEdgeWrapping;
- const m=mat({map:pic,cut:.65,toon:true,double:true,uniforms:{uBones:{value:boneTex}},vert:'crowdPos(w,vN);',pars:'varying float vK,vHue;',
+ const m=mat({map:pic,cut:.65,toon:true,double:true,uniforms:{uBones:{value:boneTex}},vert:'crowdPos(w,vN);',pars:'varying float vK,vHue,vHair;',
   frag:`{t.a=1.;al=1.;float k=floor(vK+.5);
    if(k==5.&&vHue!=0.){float y=dot(a,vec3(.299,.587,.114)),i=dot(a,vec3(.596,-.274,-.322)),q=dot(a,vec3(.211,-.523,.312)),c=cos(vHue),s=sin(vHue),i2=i*c-q*s,q2=i*s+q*c;a=max(vec3(y+.956*i2+.621*q2,y-.272*i2-.647*q2,y-1.106*i2+1.703*q2),0.);}
+   if(k==3.&&vHair>.5){int j=int(vHair+.5);vec3 t=j==1?vec3(.045,.03,.026):j==2?vec3(.13,.07,.04):j==3?vec3(.30,.16,.07):j==4?vec3(.42,.12,.045):j==5?vec3(.62,.42,.18):vec3(.36,.35,.36);a=t*(.55+.9*smoothstep(0.,.5,sqrt(dot(a,vec3(.34)))));}
    if(k==1.||k==2.)a=mix(a,a*vec3(1.10,1.0,.96),.6);
    if(k==3.){float hb=dot(N,normalize(V+vec3(0.,1.25,0.)));float hs=smoothstep(.80,.90,hb)*(1.-smoothstep(.95,.985,hb))*(1.-smoothstep(.80,.97,N.y));a=mix(a,a*1.5+vec3(.05,.045,.04),hs*.7);}
    if(k==4.)em+=a*.10*(uAmbS+.2);sp=0.;}`});m.vertexShader=DECL+m.vertexShader;
@@ -57,8 +58,8 @@ export async function loadCrowd({scene,base='people/'}={}){
  crowd.add=(o={})=>{const who=H.who[o.who]?o.who:crowd.list[(Math.random()*crowd.list.length)|0].who,w=H.who[who];if(!rows.length){console.warn('crowd is full');}const row=rows.length?rows.pop():0,copies=used[who]=(used[who]||0)+1;
   const id=batch.addInstance(gid[who][2]),CL=H.sets[w.set],rest=[],inv=[];for(let i=0;i<NB;i++){const a=(w.i*NB+i)*3;rest.push(new THREE.Vector3(REST[a],REST[a+1],REST[a+2]));inv.push(new THREE.Matrix4().fromArray(INV,(w.i*NB+i)*16));}
   const h={who,w,id,row,sole:0,x:0,y:0,z:0,yaw:0,anim:'idle',speed:0,prop:undefined,seat:.46,visible:true,distance:99,height:w.h,phase:Math.random(),t:Math.random()*50,hue:o.hue??(copies>1?((copies*2.399)%TAU)-Math.PI:0),lod:2,leashTo:null,cur:BN.map(Q),tgt:BN.map(Q),from:BN.map(Q),hip:new THREE.Vector3(0,.88,0),hipT:new THREE.Vector3(0,.88,0),hipF:new THREE.Vector3(0,.88,0),W:BN.map(()=>new THREE.Matrix4()),blend:1,key:'',gait:Gait.newPose(),lookT:null,lk:0,world:new THREE.Matrix4(),pid:-1,pname:null,first:true,seed:Math.random()*99,gone:false};
-  batch.setColorAt(id,C4.set(row,h.hue,0,0));
-  h.set=q=>{for(const k in q)if(k==='ry')h.yaw=q.ry;else if(k in h||k==='prop')h[k]=q[k];return h;};h.look=y=>{h.lookT=y??null;return h;};h.color=a=>{h.hue=a;batch.setColorAt(id,C4.set(row,a,0,0));};
+  h.hair=o.hair??(copies>1&&!/hijab|turban|runner/.test(who)?1+(copies*2+who.length)%6:0);batch.setColorAt(id,C4.set(row,h.hue,h.hair,0));
+  h.set=q=>{for(const k in q)if(k==='ry')h.yaw=q.ry;else if(k in h||k==='prop')h[k]=q[k];return h;};h.look=y=>{h.lookT=y??null;return h;};h.color=a=>{h.hue=a;batch.setColorAt(id,C4.set(row,a,h.hair,0));};
   // world matrix of a bone, for things worn or carried that this file does not know about
   h.bone=(n,out=new THREE.Matrix4())=>out.multiplyMatrices(h.world,h.W[bi[n]]);
   h.remove=()=>{if(h.gone)return;h.gone=true;used[who]--;batch.deleteInstance(id);if(h.pid>=0)batch.deleteInstance(h.pid);h.pid=-1;rows.push(row);all.splice(all.indexOf(h),1);};
@@ -96,6 +97,7 @@ export async function loadCrowd({scene,base='people/'}={}){
    else if(at==='chest')M.multiplyMatrices(h.world,W[bi.chest]);
    else{const hand=(s,out)=>out.set(0,-.085,.0).applyMatrix4(W[bi['wrist'+s]]).applyMatrix4(h.world);hand('R',V);
     if(at==='2'){hand('L',V2);V.add(V2).multiplyScalar(.5);V3.set(0,.03,0).applyMatrix4(W[bi.head]).applyMatrix4(h.world).sub(V).normalize();const tilt=p==='book'?Math.atan2(V3.y,Math.hypot(V3.x,V3.z))*.75:0;M.compose(V,Qa.setFromEuler(E.set(tilt,h.yaw,0,'YXZ')),V2.set(1,1,1));}
+    else if(at==='stick'){hand('L',V2);V2.sub(V).normalize();M.compose(V,Qa.setFromUnitVectors(UP,V2),V3.set(1,1,1));}
     else if(at==='line'){const L=h.leashTo;V2.set(L.x,L.y,L.z).sub(V);const len=V2.length()||.01;M.compose(V,Qa.setFromUnitVectors(UP,V2.divideScalar(len)),V3.set(1,len,1));}
     else M.compose(V,Qa.setFromEuler(E.set(Math.sin(h.t*1.3)*.05,h.yaw,Math.sin(h.t*1.1)*.05,'YXZ')),V2.set(1,1,1));}
    batch.setMatrixAt(h.pid,M);};

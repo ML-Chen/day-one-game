@@ -45,6 +45,15 @@ export const ICON={
  usual:w(`<circle cx="32" cy="32" r="27" fill="#fff"/><path d="M23 25c1-13 20-11 18 1-1 8-9 7-9 14M32 49v.5" stroke-width="7" stroke="#ff6b57"/>`),
  x:w(`<path d="M16 16l32 32M48 16L16 48" stroke-width="8"/>`),left:w(`<path d="M40 12L18 32l22 20" stroke-width="8"/>`),sit:w(`<path d="M8 22h48M8 34h48M12 38v18M52 38v18" stroke-width="7" stroke="#8a5a34"/>`),
  bridge:w(`<path d="M14 56V14h8v42M42 56V14h8v42" fill="#c98d62"/><path d="M2 44h60" stroke-width="5"/><path d="M2 34c6-4 12-14 16-18 6 24 22 24 28 0 4 4 10 14 16 18" stroke-width="2.800"/>`),
+ mouse:w(`<circle cx="20" cy="22" r="11" fill="#ffb3c0"/><circle cx="44" cy="22" r="11" fill="#ffb3c0"/><path d="M12 36c0-12 9-18 20-18s20 6 20 18-9 20-20 20-20-8-20-20z" fill="#cfc4d6"/><path d="M25 34v.5M39 34v.5" stroke-width="6"/><path d="M29 44c2 3 4 3 6 0"/>`),
+ work:w(`<path d="M8 22h48v32H8z" fill="#c98d62"/><path d="M23 22v-8h18v8M8 36h48M28 33h8v7h-8z"/>`),
+ spark:w(`<path d="M32 6v14M32 44v14M6 32h14M44 32h14M13 13l10 10M41 41l10 10M51 13L41 23M23 41L13 51" stroke="#ff6b57" stroke-width="6"/><circle cx="32" cy="32" r="6" fill="#ffcf4a"/>`),
+ pan:w(`<ellipse cx="26" cy="36" rx="20" ry="17" fill="#5b6472"/><path d="M45 31l15-9" stroke-width="8"/><circle cx="26" cy="36" r="10" fill="#fff9ec"/><circle cx="26" cy="36" r="4.500" fill="#ffb52e" stroke="none"/>`),
+ slides:w(`<path d="M8 10h48v32H8z" fill="#fff"/><path d="M32 42v14M22 56h20"/><path d="M18 34V26M28 34V18M38 34v-6M46 34V22" stroke="#3f6fd1" stroke-width="6"/>`),
+ scissors:w(`<circle cx="16" cy="46" r="9" fill="#ff6b57"/><circle cx="46" cy="46" r="9" fill="#ff6b57"/><path d="M22 39L44 8M40 39L18 8" stroke-width="6"/>`),
+ laptop:w(`<path d="M14 14h36v28H14z" fill="#9adfe0"/><path d="M6 48h52l-4 6H10z" fill="#cfd3d8"/><path d="M26 22l-6 6 6 6M38 22l6 6-6 6"/>`),
+ paw:w(`<g fill="#ff8a5c"><ellipse cx="32" cy="42" rx="13" ry="11"/><ellipse cx="13" cy="29" rx="5.5" ry="7.5" transform="rotate(-24 13 29)"/><ellipse cx="25" cy="17" rx="5.5" ry="8"/><ellipse cx="39" cy="17" rx="5.5" ry="8"/><ellipse cx="51" cy="29" rx="5.5" ry="7.5" transform="rotate(24 51 29)"/></g>`),
+ roof:w(`<path d="M10 56V26h20v30M30 56V14h24v42" fill="#ffb52e"/><path d="M4 56h56M17 34v5M23 34v5M38 24v5M46 24v5M38 38v5M46 38v5"/>`),
  moon:w(`<path d="M44 44A24 24 0 0 1 24 8a25 25 0 1 0 28 32c-3 2-5 3-8 4z" fill="#ffe08a"/>`),sun:w(`<circle cx="32" cy="32" r="13" fill="#ffcf4a"/><path d="M32 4v8M32 52v8M4 32h8M52 32h8M12 12l6 6M46 46l6 6M52 12l-6 6M18 46l-6 6" stroke-width="5" stroke="#ff9d2e"/>`)};
 export const svgURL=n=>'data:image/svg+xml;utf8,'+encodeURIComponent(ICON[n]||ICON.talk);
 export const img=(n,s=40)=>`<img src="${svgURL(n)}" width="${s}" height="${s}" alt="" draggable="false">`;

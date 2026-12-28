@@ -81,9 +81,10 @@ await test('hostile page: bad messages do no harm, nobody is moved, it cannot be
   check(st[0].host && !st[1].host && !st[2].host, 'host changed ' + JSON.stringify(st));
   check(st.every(s => s.n === 2 && s.clock === null && s.imgs === 0 && s.ev === 0), JSON.stringify(st));
   check(st[2].title === 'clean', 'title was changed');
-  const far = await C.evaluate(ids => { const now = performance.timeOrigin + performance.now(); return ids.slice(0, 2).map((id, lane) => { const p = net.peers().find(p => p.id === id), t = truth(now - 130, lane); return Math.hypot(p.x - t.x, p.z - t.z); }); }, ids);
-  check(far.every(d => d < 1.5), 'someone was moved: ' + far);
-  return evil + ' bad messages sent; A and B are where they should be (off by ' + far.map(d => d.toFixed(2) + ' m').join(', ') + ')';
+  // Tabs talking through BroadcastChannel cannot cut a flooder off, so C first has to work through the pile.
+  let far; const t0 = Date.now();
+  await until('A and B are where they should be', async () => { far = await C.evaluate(ids => { const now = performance.timeOrigin + performance.now(); return ids.slice(0, 2).map((id, lane) => { const p = net.peers().find(p => p.id === id), t = truth(now - 130, lane); return Math.hypot(p.x - t.x, p.z - t.z); }); }, ids); return far.every(d => d < 1.5); }, 12000).catch(e => { throw Error(`${e.message}, off by ${far}`); });
+  return evil + ' bad messages sent; A and B are where they should be (off by ' + far.map(d => d.toFixed(2) + ' m').join(', ') + `) after ${Date.now() - t0} ms of catching up`;
 });
 await test('picture code: right code + yes gets in, no is a no, wrong code fails', async () => {
   await ctx?.close(); ctx = await b.newContext();
@@ -111,8 +112,7 @@ await test('picture code: right code + yes gets in, no is a no, wrong code fails
 });
 await test('five wrong codes: the code is replaced', async () => {
   await ctx?.close(); ctx = await b.newContext();
-  const A = await page(); await A.evaluate(() => { net.host({ color: 0, hat: 0 }); });
-  await A.evaluate(() => { window.codes = []; net.on('code', c => codes.push(c && c.code.join())); return net.inviteCode(); }); await sleep(200);
+  const A = await page(); await A.evaluate(() => { window.codes = []; net.on('code', c => codes.push(c && c.code.join())); return net.host({ color: 0, hat: 0 }); }); await until('code', () => A.evaluate(() => codes.length));
   const code = (await A.evaluate(() => codes[0])).split(',').map(Number);
   const B = await page();
   for (let i = 1; i <= 5; i++) { const w = [...code]; w[4] = (w[4] + i) % 16; await B.evaluate(c => void net.joinCode(c, { color: 1, hat: 1 }), w); await until('no', () => B.evaluate(() => net.reason === 'wrong' && net.status === 'alone')); }

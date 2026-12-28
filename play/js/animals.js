@@ -3,7 +3,7 @@
 //   animals.special: ten pigeons to photograph {id,x,y,z,tame,home}. animals.portrait(id). animals.pigeons: every bird. animals.nearestPigeon(camera).
 //   animals.walkDog(person,{breed,color,seed,hand}).remove(). animals.feed(x,z).
 // Every kind is one instanced mesh; wings, legs, head bob and pecking happen in the vertex shader.
-import * as THREE from 'three';
+import * as THREE from 'three';import {snapshot} from './snapshot.js';
 import {Geo,makePet,followPet,clamp,mix,ss,hex,cm,smin,ell,cone} from './pets.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2,{sin,cos,abs,hypot,atan2,min,max,floor,exp,PI}=Math,turn=(a,b)=>atan2(sin(b-a),cos(b-a));
 const rng=(s=1)=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
@@ -49,7 +49,7 @@ vec3 pig(vec3 N,vec3 V){float P=floor(vI.x+.5),sd=vI.y,k=vQ.x;vec3 B=vec3(.27,.3
  else if(k<6.5)c=vQ.z<.22?vec3(.78,.76,.74):P==5.||P==3.||P==4.?vec3(.62,.42,.38):vec3(.07,.065,.07);
  else c=vQ.z<.50?vec3(.012):vQ.z<.80?vec3(.92,.30,.04):vec3(.55,.52,.52);
  bool lg=k>2.5&&k<4.5&&vO.y<.095;if(P==6.&&k<5.6&&!lg){vec2 q=k<2.5&&k>.5?vec2(vQ.z*2.2+k*3.,vQ.w*3.):vO.zy*vec2(18.,16.)+vO.x*9.;c=mix(c,vec3(.86,.85,.83),smoothstep(.50,.56,pn(q+sd*37.)));}
- if(P==8.&&k<5.6&&!lg)c=mix(c,vec3(.84,.84,.83),.75*step(.52,ph(floor(vec2(vO.z*230.+vO.x*90.,vO.y*230.)))));
+ if(P==8.&&k<5.6&&!lg)c=mix(c,vec3(.84,.84,.83),.80*smoothstep(.42,.58,pn(vec2(vO.z*210.+vO.x*90.,vO.y*170.+vO.z*60.))));
  return c*(.80+.14*sd);}
 `;
 const TIP=/vec3 objectNormal\s*=\s*normal;\s*vec3 transformed\s*=\s*position;/;
@@ -82,7 +82,7 @@ const FLY_V=`attribute vec4 aP;attribute vec4 iA,iB;varying vec4 vQ;varying vec4
 const LEVEL=[[8,18,34,4,0,1,4,20],[14,28,45,6,4,2,6,30],[20,40,55,8,8,3,9,40],[26,55,70,10,12,4,12,50],[34,75,85,12,16,4,14,60],[40,110,100,14,20,5,18,80]];
 const FEED=[[.94,.40,.05,1],[.93,.94,.88,.35],[.98,.80,.16,.5],[.24,.46,.96,.8]];
 
-export function createAnimals({scene,nav,mat,P,U,World=null,on=null,spots=null,camera=null}={}){
+export function createAnimals({scene,nav,mat,P,U,World=null,on=null,spots=null,camera=null,renderer=null}={}){
   const R=rng(20320907),sfx={};if(!on)import('./sound.js').then(m=>sfx.f=m.sfx).catch(()=>{});let blob=null;import('./shadow.js').then(m=>blob=m.blobAt).catch(()=>{});
   const me={x:P?.x||0,y:P?.y||0,z:P?.z||0,sp:0,ry:0};let L=LEVEL[4],T=0,far=1e9;
   const emit=(type,x,y,z,n=1)=>{const d=hypot(x-me.x,z-me.z);if(on)on(type,{x,y,z,d,n});else if(sfx.f&&d<26)try{sfx.f(type,clamp(1.15-d/26)*(type==='flap'?min(1.4,.5+n*.07):1));}catch{}};
@@ -191,9 +191,12 @@ export function createAnimals({scene,nav,mat,P,U,World=null,on=null,spots=null,c
     pigeonsStep(dt,mv);drawPigeons();gullsStep(dt);sparrowsStep(dt);squirrelsStep(dt);fliesStep(dt);firefliesStep(dt);catsStep(dt);dogsStep(dt);}
   function setQuality(l){L=LEVEL[clamp(floor(l),0,5)];}
   function portrait(id){const g=new THREE.InstancedBufferGeometry();for(const k in near.attributes)if(k!=='iA'&&k!=='iB')g.setAttribute(k,near.attributes[k]);g.setIndex(near.index);const h=new Herd(null,g,pm,1,'portrait');h.put(M.identity(),0,0,0,0,0,0,PID[id]??0,.5);h.flush();return h.m;}
+  // one picture per pattern for the photo album: transparent, from the side, in fixed warm light. Drawn once, then remembered
+  let gl=renderer;const urls={};if(!gl)for(const h of[pN,gull,spar])h.m.onBeforeRender=q=>{gl=q;};
+  function portraitURL(id){return urls[id]??=(async()=>{for(let i=0;i<200&&!gl;i++)await new Promise(q=>setTimeout(q,50));if(!gl)throw Error('no renderer yet');const b=portrait(id);b.rotation.y=1.12;return snapshot(gl,U,b,{cam:[-.02,.24,1.42],at:[-.018,.143,0]});})().catch(e=>{delete urls[id];throw e;});}
   function nearestPigeon(c=camera,{maxDist=14,cone=.32}={}){c.getWorldDirection(tA);let best=null,s=cone;for(const b of pigeons){tB.set(b.x,b.y+.18,b.z).sub(c.position);const d=tB.length();if(d>maxDist)continue;const a=acos1(tB.dot(tA)/d);if(a<s){s=a;best=b;}}return best;}
   function lure(x,z,r=6){let best=null,s=r;for(const f of flocks){if(hypot(f.x-x,f.z-z)>r+6)continue;for(const b of f.birds){if(b.fly)continue;const d=hypot(b.x-x,b.z-z);if(d<s){s=d;best=b;}}}return best;}
   function feed(x,z,time=14){let n=0;for(const f of flocks){const d=hypot(f.x-x,f.z-z);if(d>32)continue;f.food={x,z,t:time};f.x=x;f.z=z;for(const b of f.birds)if(!b.fly&&hypot(b.x-x,b.z-z)>6)takeoff(b,R()*.8,[x,z]);n+=f.birds.length;}return n;}
   const stats=()=>{const o={};let t=0,c=0;for(const h of[pN,pF,gull,spar,sqM,bf])if(h.m.visible){o[h.m.name]=[h.m.count,h.tris];t+=h.m.count*h.tris;c++;}for(const q of[...cats,...dogs])if(q.o.visible){t+=q.o.userData.tris;c++;}if(leash.visible)c++;if(ff.visible)c++;if(crates)c++;return{tris:t,calls:c,near:Object.fromEntries(Object.entries(loc).map(([k,v])=>[k,v.length])),...o};};
-  return{update,setQuality,setSpots,pigeons,special,portrait,nearestPigeon,walkDog,feed,lure,stats,setFar:d=>{far=d;},cats,flocks,sqs,gulls,groups,flies,scatter:(x,z)=>flocks.filter(f=>hypot(f.x-x,f.z-z)<9).reduce((n,f)=>n+scatter(f,f.x,f.z,x,z,20),0),tour:i=>tour(flocks[i])};}
+  return{update,setQuality,setSpots,pigeons,special,portrait,portraitURL,nearestPigeon,walkDog,feed,lure,stats,setFar:d=>{far=d;},cats,flocks,sqs,gulls,groups,flies,scatter:(x,z)=>flocks.filter(f=>hypot(f.x-x,f.z-z)<9).reduce((n,f)=>n+scatter(f,f.x,f.z,x,z,20),0),tour:i=>tour(flocks[i])};}
 const mul3=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],acos1=x=>Math.acos(clamp(x,-1,1));

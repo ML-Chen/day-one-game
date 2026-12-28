@@ -1,0 +1,9 @@
+// A small transparent picture of one model, drawn with the game's own renderer. Used by the pigeon album and the pet stand.
+//  await snapshot(renderer,U,object,{cam:[x,y,z],at:[x,y,z],fov,w,h}) -> image URL. Light values are put back afterwards.
+import * as THREE from 'three';
+const LIGHT={uSun:[-.42,.60,.68],uSunC:[2.3,1.95,1.6],uAmbT:[.62,.70,.86],uAmbS:[.50,.49,.54],uAmbB:[.34,.29,.26],uFog:[0,.001,0,1],uExp:.72,uSat:1.05,uPost:0,uNight:0,uDynOn:0};
+export async function snapshot(gl,U,obj,{cam=[0,.24,1.42],at=[0,.14,0],fov=16,w=400,h=300}={}){const sc=new THREE.Scene(),c=new THREE.PerspectiveCamera(fov,w/h,.05,20),rt=new THREE.WebGLRenderTarget(w,h,{samples:4}),Y=500;obj.position.y+=Y;sc.add(obj);c.position.set(cam[0],cam[1]+Y,cam[2]);c.lookAt(at[0],at[1]+Y,at[2]);
+  const old={};for(const k in LIGHT){if(!U[k])continue;const v=U[k].value,n=LIGHT[k];old[k]=v?.clone?v.clone():v;if(v?.isColor)v.setRGB(...n);else if(v?.set&&Array.isArray(n)){v.set(...n);if(k==='uSun')v.normalize();}else U[k].value=n;}
+  const cc=new THREE.Color(),ca=gl.getClearAlpha(),was=gl.getRenderTarget(),ac=gl.autoClear,px=new Uint8Array(w*h*4);gl.getClearColor(cc);try{gl.autoClear=true;gl.setClearColor(0,0);gl.setRenderTarget(rt);gl.clear();gl.render(sc,c);gl.readRenderTargetPixels(rt,0,0,w,h,px);}
+  finally{gl.setRenderTarget(was);gl.setClearColor(cc,ca);gl.autoClear=ac;for(const k in old){const v=U[k].value;if(v?.copy&&(old[k]?.isVector3||old[k]?.isVector4||old[k]?.isColor))v.copy(old[k]);else U[k].value=old[k];}rt.dispose();obj.removeFromParent();}
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;const x=cv.getContext('2d'),im=x.createImageData(w,h);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=((h-1-j)*w+i)*4,o=(j*w+i)*4,k=px[a+3];if(!k)continue;for(let q=0;q<3;q++)im.data[o+q]=Math.min(255,px[a+q]*255/k);im.data[o+3]=k;}x.putImageData(im,0,0);const bl=await new Promise(q=>cv.toBlob(q,'image/png'));return URL.createObjectURL(bl);}

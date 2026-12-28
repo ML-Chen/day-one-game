@@ -1,0 +1,2 @@
+// Small helpers for stories: wait for seconds or for something to be true, in game time.
+export function steps(){const w=new Set();let dt0=.016;return{wait:s=>new Promise(r=>w.add({t:s,r})),until:(f,max=1e9)=>new Promise(r=>w.add({f,t:max,r})),get dt(){return dt0;},tick(dt){dt0=dt;for(const q of [...w]){q.t-=dt;let ok=q.t<=0;if(!ok&&q.f)try{ok=q.f();}catch(e){console.warn(e);ok=true;}if(ok){w.delete(q);q.r();}}},clear(){w.clear();}};}

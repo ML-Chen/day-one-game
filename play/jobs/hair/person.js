@@ -31,10 +31,10 @@ function headMap(P,ID,W,I,h){let top=-9,back=9,front=-9,wide=0;const ey=h.eye[1]
   const e=.05,A=V(),B=V(),D=V();const normal=(x,y,z,o=V())=>{const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;const t=Math.abs(y)<.9?[0,1,0]:[1,0,0];let ux=y*t[2]-z*t[1],uy=z*t[0]-x*t[2],uz=x*t[1]-y*t[0];const q=Math.hypot(ux,uy,uz);ux/=q;uy/=q;uz/=q;const vx=y*uz-z*uy,vy=z*ux-x*uz,vz=x*uy-y*ux;at(x+ux*e,y+uy*e,z+uz*e,A);at(x-ux*e,y-uy*e,z-uz*e,B);A.sub(B);at(x+vx*e,y+vy*e,z+vz*e,B);at(x-vx*e,y-vy*e,z-vz*e,D);B.sub(D);o.crossVectors(A,B).normalize();if(o.x*x+o.y*y+o.z*z<0)o.negate();return o;};
   return{c,R,rad,at,normal,top,back,front,wide,ey};}
 // ---------- skin, eyes and clothes
-const VERT=`attribute vec2 aI;attribute vec4 aCap;varying vec3 vP,vN,vL;varying vec2 vU;varying float vI;varying vec4 vCap;uniform mat4 uHead,uBody;uniform vec2 uLook;uniform float uTime;
-void main(){vU=uv;vI=aI.x;vCap=aCap;vec3 p=position;vL=p;if(aI.x>4.5&&aI.x<6.5)p.xy+=uLook*(aI.x>5.5?.55:1.);p+=normal*max(0.,aI.x-4.)*step(aI.x,8.5)*.00012;vec4 a=uHead*vec4(p,1.),b=uBody*vec4(p,1.);float w=aI.y*aI.y*(3.-2.*aI.y);vec4 q=mix(b,a,w);vP=q.xyz;vN=mix(mat3(uBody)*normal,mat3(uHead)*normal,w);gl_Position=projectionMatrix*viewMatrix*q;}`;
-const FRAG=`${GL}varying vec3 vP,vN,vL;varying vec2 vU;varying float vI;varying vec4 vCap;uniform sampler2D uMap;uniform float uBrow,uWet,uBlush,uFlash;uniform vec3 uBrowC,uMouthP;uniform sampler2D uPaint;
-void main(){vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);vec3 a=t.rgb*t.rgb;float al=clamp((t.a-.3)/.7,0.,1.);bool ov=id>4.5&&id<8.5;
+const VERT=`attribute vec2 aI;attribute vec4 aCap;varying vec3 vP,vN,vL;varying vec2 vU;varying float vI;varying vec4 vCap;varying float vHide;uniform float uCape,uHem;uniform mat4 uHead,uBody;uniform vec2 uLook;uniform float uTime;
+void main(){vU=uv;vI=aI.x;vCap=aCap;vec3 p=position;vL=p;if(aI.x>4.5&&aI.x<6.5)p.xy+=uLook*(aI.x>5.5?.55:1.);p+=normal*max(0.,aI.x-4.)*step(aI.x,8.5)*.00012;vec4 a=uHead*vec4(p,1.),b=uBody*vec4(p,1.);float w=aI.y*aI.y*(3.-2.*aI.y);vHide=uCape*step(aI.x,1.5)*step(aI.y,.30)*step(uHem,p.y);vec4 q=mix(b,a,w);vP=q.xyz;vN=mix(mat3(uBody)*normal,mat3(uHead)*normal,w);gl_Position=projectionMatrix*viewMatrix*q;}`;
+const FRAG=`${GL}varying vec3 vP,vN,vL;varying vec2 vU;varying float vI;varying vec4 vCap;varying float vHide;uniform sampler2D uMap;uniform float uBrow,uWet,uBlush,uFlash;uniform vec3 uBrowC,uMouthP;uniform sampler2D uPaint;
+void main(){if(vHide>.5)discard;vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);vec3 a=t.rgb*t.rgb;float al=clamp((t.a-.3)/.7,0.,1.);bool ov=id>4.5&&id<8.5;
  #ifdef OVER
  if(!ov)discard;if(id==8.){if(uBrow<.02)discard;al*=uBrow;a=mix(a,uBrowC,.92);}if(al<.02)discard;
  #else
@@ -51,11 +51,11 @@ void main(){vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);vec3 a=t.rgb*t.rgb;f
  if(id==9.){vec3 R=reflect(-V,N);c+=envr(R)*.12;}
  if(skin&&uWet>.01){vec3 H=normalize(V+uL);c+=uLC*pow(max(dot(N,H),0.),60.)*.35*uWet*sh;}
  c=mix(c,vec3(1.),uFlash);gl_FragColor=vec4(film(c),al);}`;
-const DEPTH=`void main(){gl_FragColor=vec4(1.);}`;
+const DEPTH=`varying float vHide;void main(){if(vHide>.5)discard;gl_FragColor=vec4(1.);}`;
 export class Person{
   constructor(L){this.L=L;this.name=L.name;this.map=L.map;const h=L.h,n=h.n;this.h=h;const g=this.geo=new THREE.BufferGeometry();this.P=Float32Array.from(L.pos);const aI=new Float32Array(n*2);for(let i=0;i<n;i++){aI[i*2]=L.id[i];aI[i*2+1]=L.w[i]/255;}
     g.setAttribute('position',this.pa=new THREE.BufferAttribute(this.P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(L.nor,3));g.setAttribute('uv',new THREE.BufferAttribute(L.uv,2));g.setAttribute('aI',new THREE.BufferAttribute(aI,2));this.cap=new Uint8Array(n*4);g.setAttribute('aCap',this.ca=new THREE.BufferAttribute(this.cap,4,true).setUsage(THREE.DynamicDrawUsage));g.setIndex(new THREE.BufferAttribute(L.I,1));
-    const u=this.u={...U,uMap:{value:L.tex},uLook:{value:new THREE.Vector2()},uBrow:{value:1},uBrowC:{value:lin(0x1a1518)},uWet:{value:0},uBlush:{value:0},uFlash:{value:0},uMouthP:{value:V(h.mouth[0],h.mouth[1],h.h<1.5?1.05:1)}};
+    const u=this.u={...U,uMap:{value:L.tex},uLook:{value:new THREE.Vector2()},uBrow:{value:1},uBrowC:{value:lin(0x1a1518)},uWet:{value:0},uBlush:{value:0},uFlash:{value:0},uCape:{value:1},uHem:{value:h.hip[1]-.04},uMouthP:{value:V(h.mouth[0],h.mouth[1],h.h<1.5?1.05:1)}};
     const mk=(defs,tr)=>new THREE.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:FRAG,defines:defs,transparent:tr,depthWrite:!tr,side:THREE.DoubleSide});
     this.root=new THREE.Group();const add=(a,b,m,o)=>{const gg=new THREE.BufferGeometry();for(const k in g.attributes)gg.setAttribute(k,g.attributes[k]);gg.setIndex(g.index);gg.setDrawRange(a,b);const q=new THREE.Mesh(gg,m);q.frustumCulled=false;q.renderOrder=o;this.root.add(q);return q;};
     this.solid=add(0,h.i0,mk({},false),2);this.over=add(h.i0,h.i1,mk({OVER:1},true),3);this.solid.customDepthMaterial=null;

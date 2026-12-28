@@ -4,7 +4,7 @@ export const P={x:705,y:.15,z:505,ry:0,vy:0,air:false,sp:0,vx:0,vz:0,anim:'idle'
 export const cam={yaw:-.6,pitch:.12,dist:4.2,cur:4.2,ty:1.35};const good=[];let goodT=0,badT=0;const zone={floor:null};export const setZone=z=>{zone.floor=z;}; // z: {x0,z0,x1,z1,y} for rooms and roofs
 export function spawn(x,z,ry,yaw){const s=zone.floor?{x,z}:safe(x,z)||{x,z};P.x=s.x;P.z=s.z;P.y=zone.floor?zone.floor.y:groundY(s.x,s.z);P.vy=0;P.vx=P.vz=0;P.ry=ry??P.ry;if(yaw!==undefined)cam.yaw=yaw;good.length=0;}
 export function movePlayer(dt,blockers){const i=I;cam.yaw-=i.lx;cam.pitch=clamp(cam.pitch+i.ly*.8,-.45,1.15);
-  let mx=i.mx,my=i.my;if(P.lock){mx=my=0;}const m=Math.hypot(mx,my),want=m>.05?(i.run?10:3.4)*(i.run?1:Math.max(.35,m)):0;
+  let mx=i.mx,my=i.my;if(P.lock){mx=my=0;}const m=Math.hypot(mx,my),want=m>.05?(i.run?10*Math.min(1.25,P.wind||1):3.4)*(i.run?1:Math.max(.35,m)):0;
   if(m>.05){const a=Math.atan2(mx,my),dir=cam.yaw-a; /* camera looks along (-sin yaw,-cos yaw) */const h=dir+Math.PI;const d=angDiff(P.ry,h);P.ry+=d*Math.min(1,dt*11);P.emote=null;P.sit=null;
     // the camera swings behind the player by itself when nobody is dragging it, so one hand is enough
     if(performance.now()-I.look>700&&!P.noFollow)cam.yaw+=Math.sin(angDiff(cam.yaw,P.ry+Math.PI))*dt*(.5+Math.min(P.sp,10)*.14);}

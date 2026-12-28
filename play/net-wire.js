@@ -33,9 +33,11 @@ export const LIMITS = {
 export const EVENTS = {
   emote: { kind: EMOTES, rate: 3 },
   cheer: { rate: 3 },
-  pigeon: { id: 'id' },
-  cafe: { op: ['take', 'carry', 'check', 'serve', 'drop'], order: 'id', item: 'id' },
-  race: { op: ['ready', 'start', 'lap', 'finish', 'cancel'], course: 'id', at: [0, 1e13], ms: [0, 36e5], lap: [0, 100] },
+  fireworks: { rate: 1 },
+  // The next three belong to coop.js.
+  pigeon: { id: [0, 99] },
+  cafe: { op: ['join', 'leave', 'hold', 'give', 'num', 'ok'], order: [0, 9999], item: 'id', item2: 'id', n: [0, 9999], rate: 8 },
+  race: { op: ['ready', 'cancel', 'finish'], course: [0, 15], ms: [0, 36e5] },
   homework: { game: 'id', op: ['start', 'progress', 'done'], score: [0, 1e6] },
   visit: { op: ['knock', 'enter', 'leave'], home: 'id' },
   ball: { x: [-1e4, 1e4], y: [-200, 2000], z: [-1e4, 1e4], vx: [-60, 60], vy: [-60, 60], vz: [-60, 60], rate: 15 },

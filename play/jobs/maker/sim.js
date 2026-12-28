@@ -133,8 +133,8 @@ const BASE=[['hero',THINGS],['verb',VERBS],['obj',THINGS],['goal',THINGS],['plac
 function encode(s0){const s={...s0},p=plain({hero:s.hero,verb:s.verb,obj:s.obj,goal:s.goal,place:s.place,style:s.style,sky:s.sky,seed:s.seed});let v=2n;const push=(x,m)=>{v=v*BigInt(m)+BigInt(x)};
   FIELDS.forEach(([k,l],i)=>{if(s[k]===p[k])return;if(l==='num')push(clamp(s[k],0,511),512);else if(l==='bits')push(s[k]&63,64);else push(Math.max(0,l.indexOf(s[k])),l.length);push(i,FIELDS.length);v=v*2n+1n});
   push((s.seed||0)%8,8);for(const[k,l]of BASE)push(Math.max(0,l.indexOf(s[k])),l.length);
-  const out=[];let x=v,c=7;while(x>0n){const d=Number(x%31n);out.push(d+1);c=(c*5+d+1)%31;x/=31n}out.push(c+1);return out}
-function decode(a){try{if(!Array.isArray(a)||a.length<4||a.length>40)return null;let c=7,v=0n;for(let i=0;i<a.length-1;i++){if(!(a[i]>=1&&a[i]<=31))return null;c=(c*5+a[i])%31}if(c+1!==a[a.length-1])return null;for(let i=a.length-2;i>=0;i--)v=v*31n+BigInt(a[i]-1);
+  const out=[];let x=v,c=7;while(x>0n){const d=Number(x%31n);out.push(d+1);c=(c*5+d+1)%961;x/=31n}out.push(c%31+1,(c/31|0)+1);return out}
+function decode(a){try{if(!Array.isArray(a)||a.length<5||a.length>40)return null;let c=7,v=0n;const n=a.length-2;for(let i=0;i<a.length;i++)if(!(a[i]>=1&&a[i]<=31))return null;for(let i=0;i<n;i++)c=(c*5+a[i])%961;if(c%31+1!==a[n]||(c/31|0)+1!==a[n+1])return null;for(let i=n-1;i>=0;i--)v=v*31n+BigInt(a[i]-1);
   const pop=m=>{const r=Number(v%BigInt(m));v/=BigInt(m);return r},b={};for(const[k,l]of BASE.slice().reverse())b[k]=l[pop(l.length)];b.seed=pop(8);const s=plain(b);let guard=0;while(v>1n&&pop(2)===1){if(guard++>30)return null;const f=FIELDS[pop(FIELDS.length)];s[f[0]]=f[1]==='num'?Math.min(400,pop(512)):f[1]==='bits'?pop(64):f[1][pop(f[1].length)]}
   if(v!==1n)return null;return sane(s)}catch(e){return null}}
 // anything read from a saved game or a code is checked before use
@@ -167,7 +167,7 @@ class Sim{
       for(let i=m;i<n;i++)E(8+r()*(this.L-6),r()*this.vh,{m:r.i(3),amp:.4});
       if(s.start==='on'&&this.e[0]){this.e[0].x=this.e[0].x0=.1;this.e[0].y0=h.y;this.e[0].m=0}
       this.goal(this.L,this.vh*.4)}
-    if(V==='dodge'){this.T=s.far===0?10:s.far===12?200:16;this.L=this.T;this.q=[];const f=this.fw=Math.min(this.vw/2-.6,6);for(let i=0;i<n;i++)this.q.push({t:.8+(i+r()*.6)*(this.T-2.2)/Math.max(1,n),x:(r()*2-1)*f,aim:r()<.45,v:.85+r()*.4,side:r()<.18});this.qi=0;this.pt=0}
+    if(V==='dodge'){this.T=s.far===0?10:s.far===12?40:16;this.L=this.T;this.q=[];const f=this.fw=Math.min(this.vw/2-.6,6);for(let i=0;i<n;i++)this.q.push({t:.8+(i+r()*.6)*(this.T-2.2)/Math.max(1,n),x:(r()*2-1)*f,aim:r()<.45,v:.85+r()*.4,side:r()<.18});this.qi=0;this.pt=0}
     if(V==='catch'){this.fw=Math.min(this.vw/2-.6,6);this.need=s.need>0?s.need:s.need<0?1e9:s.far===0?5:8;this.next=.5;this.gap=clamp(13/Math.max(1,n),.03,2.2);this.L=this.need;this.k=0;this.bad=s.obj==='cactus'?'clock':'cactus'}
     if(V==='push'){const land=this.vw>this.vh;this.aw=land?Math.min(12,this.vw-1.6):Math.min(8.2,this.vw-1);this.ah=land?Math.min(6.4,this.vh-1.5):Math.min(10,this.vh-3);h.x=0;h.y=-this.ah*.32;h.gr=1;this.need=n;this.L=Math.max(1,n);this.G={x:land?this.aw*.33:0,y:land?this.ah*.1:this.ah*.3,r:1.25*Math.min(2,Math.max(.6,s.gs))};
       for(let i=0;i<n;i++){let x,y,c=0;do{x=(r()-.5)*(this.aw-2.4);y=(r()-.5)*(this.ah-2.4)}while(c++<60&&(Math.hypot(x-h.x,y-h.y)<1.7||Math.hypot(x-this.G.x,y-this.G.y)<this.G.r+1||n<40&&this.e.some(e=>Math.hypot(e.x-x,e.y-y)<R*2.2)));E(x,y)}
@@ -299,6 +299,10 @@ class Sim{
     this.prog=clamp(h.z/this.L,0,1);const g=this.g;if(g&&h.z>=(s.goalAt==='nose'?14:this.L)&&!g.in){g.in=1;if(s.gh){h.inv=0;this.bonk({s:1});h.z-=30;g.in=0}else if(s.goalAt==='sky'||s.goalAt==='under'||s.need===-1){this.say('nothing',h.x,2);}else if(ahead===0||s.touch!=='ouch'||s.goalAt==='nose'){this.win();return}else{this.lose=1;this.st.bonks++;this.st.at.push(1);this.say('second',h.x,1,ahead);this.again()}}
     if(h.z>this.L+45){this.st.laps++;h.z=0;h.pz=0;if(g)g.in=0;for(const q of this.pads)q.on=1;this.say('lap',h.x,0,this.st.laps)}}
   again(){const h=this.h;h.z=0;h.pz=0;h.vx=0;h.x=0;h.inv=1;h.boost=0;if(this.g)this.g.in=0;this.e.forEach((e,i)=>{e.z=(i<14?9+i*9.5:5+i)+3;e.on=1;e.nr=0});for(const q of this.pads)q.on=1;this.t0=this.t}
+  // the window changed shape while playing: keep going in the new shape
+  refit(vw,vh){const V=this.V,h=this.h;if(V==='fly'){const k=vh/this.vh;h.y*=k;for(const e of this.e){e.y*=k;e.y0*=k}for(const q of this.stars)q.y*=k;if(this.g&&this.g.y<this.vh)this.g.y*=k}
+    this.vw=vw;this.vh=vh;if(V==='dodge'||V==='catch'){this.fw=Math.min(vw/2-.6,6);h.x=clamp(h.x,-this.fw,this.fw);for(const e of this.e)e.y=Math.min(e.y,vh+2)}
+    if(V==='push'){const a=this.aw,b=this.ah,land=vw>vh;this.aw=land?Math.min(12,vw-1.6):Math.min(8.2,vw-1);this.ah=land?Math.min(6.4,vh-1.5):Math.min(10,vh-3);this.G.x=land?this.aw*.33:0;this.G.y=land?this.ah*.1:this.ah*.3;if(this.g){this.g.x=this.G.x;this.g.y=this.G.y}for(const e of[h,...this.e]){e.x*=this.aw/a;e.y*=this.ah/b}}}
   // light copy for looking ahead (used by the players that are not human)
   fork(near=16){const c=Object.create(Sim.prototype);Object.assign(c,this);c.h={...this.h};c.ev=null;c.in={d:0,tap:0,x:null,y:null,ax:0,ay:0};c.st={...this.st,at:[]};c.tail=[];c.stars=[];c.e=[];const h=this.h;for(const e of this.e)if(e.on&&Math.abs(e.x-h.x)<near)c.e.push({...e});c.g=this.g?{...this.g}:null;return c}}
 
@@ -330,4 +334,17 @@ class Bot{
 function playthrough(spec,who='best',o={}){const m=new Sim(spec,o.vw||12,o.vh||8),b=new Bot(m,PLAYERS[who]||PLAYERS.best),tape=[],T=o.T||60,give=o.give||1e9;m.ev=[];let n=0,stuckT=0,lp=0,quit=0;while(n<T*60){b.drive(1/60);const I=m.in;tape.push([I.tap,I.d,I.x,I.y,I.ax,I.ay]);m.step(1/60);if(m.ev.length)m.ev.length=0;n++;if(m.won&&m.wonT>.05)break;if(m.prog>lp+.01){lp=m.prog;stuckT=0}else stuckT+=1/60;if(m.st.bonks>=give||stuckT>(o.bore||1e9)){quit=1;break}}
   return{won:!!m.won,t:n/60,quit,tape,st:m.st,prog:lp,pts:m.pts}}
 
-if(typeof module!=='undefined')module.exports={THINGS,VERBS,PLACES,STYLES,SKIES,TWISTS,NAMES,FIELDS,STICK,FAIR,NSTD,makeSpec,plain,problems,ways,clearFix,applyWay,encode,decode,codeText,textCode,sane,Sim,Bot,PLAYERS,playthrough,rng,tw,setTw,jumpHigh};
+// what somebody honestly feels after a play, from what really happened in it
+function judge(who,r,s){const st=r.st,V=s.verb,laugh=st.laugh+(s.n>=100?2:0)+(s.jump===90&&st.top>12?3:0)+(s.os>3||s.hs>3?1.5:0)+(V==='catch'&&r.pts>15?1:0),busy=(s.tw?[0,1,2,3,4,5].filter(i=>s.tw>>i&1).length:0)+(s.sky!=='sun'?1:0)+(s.n>FAIR[V]&&s.n<100?1:0);
+  let worst=null;if(st.at.length){const c={};for(const a of st.at){const k=Math.round(a*12);c[k]=(c[k]||0)+1;if(!worst||c[k]>worst.n)worst={at:a,n:c[k]}}}
+  const o={bonks:st.bonks,t:r.t,worst,won:r.won};
+  if(!r.won){o.m=st.bonks>=3?'hard':'stuck';if(laugh>=3)o.m=who==='brother'?'laugh':o.m;o.again=o.m==='laugh'?2:0}
+  else if(r.t<3.5){o.m='short';o.again=0}
+  else if(laugh>=2.6){o.m='laugh';o.again=3}
+  else if(busy>=4&&who==='friend'){o.m='busy';o.again=0}
+  else if(st.bonks>=1&&st.bonks<=(who==='brother'?4:3)){o.m='again';o.again=st.bonks>2?2:3}
+  else if(st.bonks>4){o.m='hard';o.again=0}
+  else{o.m=who==='brother'?'good':st.near>=4||st.moves>9?'good':'easy';o.again=o.m==='good'?1:0}
+  return o}
+
+if(typeof module!=='undefined')module.exports={judge,THINGS,VERBS,PLACES,STYLES,SKIES,TWISTS,NAMES,FIELDS,STICK,FAIR,NSTD,makeSpec,plain,problems,ways,clearFix,applyWay,encode,decode,codeText,textCode,sane,Sim,Bot,PLAYERS,playthrough,rng,tw,setTw,jumpHigh};

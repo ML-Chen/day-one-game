@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Biscuit's game workshop</title>
+<link rel="stylesheet" href="maker/maker.css">
+</head><body>
+<canvas id="room" aria-hidden="true"></canvas>
+<div id="stage"><canvas id="game" tabindex="0" aria-label="The game. Press space or tap to play."></canvas></div>
+<canvas id="frame" aria-hidden="true"></canvas>
+<div id="shop" hidden>
+  <div id="say1"><button id="bType" aria-label="Write what you want"></button><input id="type" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Write what you want" hidden><p id="words" aria-live="polite"></p><button id="bDice" aria-label="Surprise me"></button></div>
+  <div id="slots" role="group" aria-label="Your request"></div><button id="bGo" aria-label="Make it"></button>
+  <div id="tray"><div id="stick"></div><div id="cards"></div></div>
+</div>
+<div id="play" hidden><div id="prog"><i></i><canvas id="pHero" width="88" height="88"></canvas><canvas id="pGoal" width="88" height="88"></canvas></div><button id="bPause" class="rb" aria-label="Stop and fix"></button></div>
+<div id="fix" hidden><div id="spots"></div><div id="bar1"><button id="bBack" class="rb" aria-label="Before this change"></button><button id="bRun" class="rb big" aria-label="Go on"></button></div>
+  <div id="sheet" hidden><div id="tabs" role="tablist"></div><div id="ways"></div></div></div>
+<div id="won" class="row" hidden></div>
+<div id="test" hidden><canvas id="face1"></canvas><canvas id="face2"></canvas><div id="think1" class="think"></div><div id="think2" class="think"></div></div>
+<div id="page" hidden></div>
+<div id="corner"><button id="bHome" class="rb" aria-label="Back"></button><button id="bShelf" class="rb" aria-label="My games"></button><button id="bMute" class="rb" aria-label="Sound"></button></div>
+<div id="bis"><canvas id="bisC" width="220" height="220"></canvas></div><p id="line" role="status"></p>
+<canvas id="hand" width="150" height="150" aria-hidden="true"></canvas>
+<canvas id="curtain" aria-hidden="true"></canvas>
+<button id="start" aria-label="Start"></button>
+<script src="maker/sim.js"></script><script src="maker/art.js"></script><script src="maker/places.js"></script><script src="maker/view.js"></script><script src="maker/snd.js"></script><script src="maker/icons.js"></script><script src="maker/words.js"></script><script src="maker/ui.js"></script>
+</body></html>

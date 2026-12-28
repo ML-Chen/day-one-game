@@ -2,7 +2,7 @@
 import * as THREE from 'three';import {V,clamp,lerp,ss} from './geo.js';import {G,makeEnv} from './mat.js';
 export const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.05,30);export let ren,key,hemi;
 export const Q={pr:1.5,min:.6,max:2,ms:16,shadow:1024};let W=1,H=1,buf=[],good=0,calm=1.5;
-export function initView(canvas){ren=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});ren.toneMapping=THREE.CustomToneMapping;ren.toneMappingExposure=1.0;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;scene.background=new THREE.Color(0x1c0f16);scene.environment=makeEnv(ren);scene.environmentIntensity=.75;
+export function initView(canvas){ren=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'});ren.toneMapping=THREE.CustomToneMapping;ren.toneMappingExposure=1.0;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;scene.background=new THREE.Color(0x1c0f16);scene.environment=makeEnv(ren);scene.environmentIntensity=.75;
   key=new THREE.DirectionalLight(0xffd2a0,3);key.position.set(-2.6,2.35,1.55);key.target.position.set(.2,-.1,-1.35);key.castShadow=true;key.shadow.mapSize.set(2048,2048);const c=key.shadow.camera;c.left=-3.2;c.right=3.2;c.top=2.3;c.bottom=-2.4;c.near=.1;c.far=9;key.shadow.bias=-.0006;key.shadow.normalBias=.012;key.shadow.radius=3;scene.add(key,key.target);Q.pr=Math.min(1.5,devicePixelRatio||1);resize();}
 export function resize(){W=innerWidth;H=innerHeight;ren.setPixelRatio(Math.min(Q.pr,Q.max));ren.setSize(W,H,false);cam.aspect=W/H;}
 export const size=()=>[W,H];

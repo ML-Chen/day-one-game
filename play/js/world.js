@@ -3,10 +3,11 @@ import * as THREE from 'three';import {gz,json,image,clamp,lerp,ss} from './asse
 export let meta,hmap;const W={};export const world=W;
 const tex=(im,{srgb=false,rep=true,mip=true,flip=false,aniso=4}={})=>{const t=new THREE.Texture(im);t.flipY=flip;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.anisotropy=aniso;t.needsUpdate=true;return t;};export {tex};
 const skyTex=async n=>{const t=tex(await image(`img/cloud_${n}.webp`));t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;return t;};
-export async function loadWorld(scene,renderer,tick){
+const skyAt=h=>{h=(h%24+24)%24;let i=KEYS.length-1;while(i>0&&KEYS[i].h>h)i--;return[KEYS[i].sky,KEYS[(i+1)%KEYS.length].sky];};
+export async function loadWorld(scene,renderer,tick){const first=skyAt(+(new URLSearchParams(globalThis.location?.search||'').get('h')??14.2))[0];
   meta=await json('data/world.json');const maxA=renderer.capabilities.getMaxAnisotropy();
-  const [nb,gb,hb,brick,plaster,g0,g1,g2,g4,wn,ao,mb,sky]=await Promise.all([gz('data/near.bin'),gz('data/ground.bin'),gz('data/height.bin'),image('img/brick.webp'),image('img/plaster.webp'),image('img/g0.webp'),image('img/g1.webp'),image('img/g2.webp'),image('img/g4.webp'),image('img/waternor.webp'),image('img/ao.png'),gz('data/masks.bin'),skyTex('gold')]);
-  U.uSkyA.value=U.uSkyB.value=sky;W.sky={gold:sky};
+  const [nb,gb,hb,brick,plaster,g0,g1,g2,g4,wn,ao,mb,sky]=await Promise.all([gz('data/near.bin'),gz('data/ground.bin'),gz('data/height.bin'),image('img/brick.webp'),image('img/plaster.webp'),image('img/g0.webp'),image('img/g1.webp'),image('img/g2.webp'),image('img/g4.webp'),image('img/waternor.webp'),image('img/ao.png'),gz('data/masks.bin'),skyTex(first)]);
+  U.uSkyA.value=U.uSkyB.value=sky;W.sky={[first]:sky};
   U.uAO.value=tex(ao,{rep:false,mip:false});
   // city height map: 16-bit numbers split into two byte planes, stored as differences
   {const[X0,Z0,S,C]=meta.height,b=new Uint8Array(hb),n=S*S;hmap=new Float32Array(n);const hh=new Uint16Array(n),F=THREE.DataUtils.toHalfFloat;for(let y=0;y<S;y++){let v=0;for(let x=0;x<S;x++){const o=y*S+x;v=(v+b[o]+(b[n+o]<<8))&65535;hh[o]=F(hmap[o]=v/8);}}U.uBldR.value.set(X0,Z0,1/(S*C));
@@ -22,7 +23,8 @@ export async function loadWorld(scene,renderer,tick){
   setTime(19.0);return W;
 }
 export async function loadFar(){const fb=await gz('data/far.bin');let o=0;for(const c of meta.far){const[m,e]=chunkMesh(fb,o,c,W.facade);o=e;m.name='far';W.city.add(m);await 0;}cullFar();}
-export async function loadSkies(){for(const n of['dusk','night','day','dawn'])W.sky[n]=await skyTex(n);}
+// The clouds that are needed next are fetched first. Until a picture is there, that sky is simply clear.
+export async function loadSkies(){for(let k=0;k<10;k++){const n=[...skyAt(W.hour??14.2),'gold','dusk','night','dawn','day'].find(n=>!W.sky[n]);if(!n)return;W.sky[n]=await skyTex(n);}}
 function ground(buf,ims){const L=(k,suf)=>{const[a,n]=meta.ground[k+suf];return a;};const pos=[],lay=[],idx=[];const add=(k,layer,y)=>{for(const f of['','f']){const[va,vn]=meta.ground[k+f+'_v'],[ia,In]=meta.ground[k+f+'_i'];if(!vn)continue;const v=new Int16Array(buf,va,vn),ix=new Uint32Array(buf,ia,In),b=pos.length/3;for(let i=0;i<vn;i+=2){pos.push(v[i]/16,y,v[i+1]/16);lay.push(0,layer);}for(let i=0;i<In;i++)idx.push(ix[i]+b);}};
   add('road',0,0);add('sett',1,.012);add('ped',2,.165);add('walk',3,.15);add('green',4,.17);
   const strip=(k,y0,y1,layer)=>{const[a,n]=meta.ground[k],e=new Int16Array(buf,a,n);for(let i=0;i<n;i+=4){const b=pos.length/3,x0=e[i]/16,z0=e[i+1]/16,x1=e[i+2]/16,z1=e[i+3]/16,g=Math.atan2(z1-z0,x1-x0);pos.push(x0,y0,z0,x1,y0,z1,x1,y1,z1,x0,y1,z0);for(let q=0;q<4;q++)lay.push(g,layer);idx.push(b,b+1,b+2,b,b+2,b+3);}};
@@ -48,7 +50,7 @@ void main(){vec3 T=cameraPosition-vP;float D=length(T);vec3 V=T/D,N=vec3(0,1,0),
   if(pier){vec2 q=vec2(p.x*.603+p.y*.798,p.y*.603-p.x*.798);a=texture(uG,vec3(q/3.,3.)).rgb;a=a*a;float bd=floor(q.x/.145);a=mix(a,vec3(dot(a,vec3(.33))),.85)*mix(vec3(1.22,1.12,1.0),vec3(1.56,1.50,1.32),h1(vec2(bd,floor(q.y/3.+h1(vec2(bd,3.))))));a*=.8+.4*mac;wet=.35;}
   else{bool blue=p.x>430.||(p.y>560.&&p.x>-170.&&p.x<60.);vec2 q=p/1.5,f=fract(q),id=floor(q);vec2 fw=fwidth(p)/1.5;float j=max(max(1.-smoothstep(0.,.010+fw.x,min(f.x,1.-f.x)),1.-smoothstep(0.,.010+fw.y,min(f.y,1.-f.y))),0.)*min(1.,.03/max(fw.x+fw.y,.03));float r=h1(id),r2=h1(id+9.);
    vec3 A=blue?mix(vec3(.24,.27,.31),vec3(.37,.38,.38),r2):mix(vec3(.40,.385,.36),vec3(.50,.475,.435),r2);if(r>.86)A*=1.22;else if(r<.12)A*=.74;a=A*(.80+.36*mac)*(1.-.5*j);
-   if(D<26.){a*=.90+.2*vn(p*38.)*smoothstep(26.,14.,D);vec2 gi=floor(p/.46);vec3 gm=gh(gi);float gd=length(fract(p/.46)-.3-.4*gm.xy);if(gm.z>.86)a*=1.-.42*smoothstep(.075,.05,gd)*smoothstep(22.,9.,D);}
+   if(D<26.){a*=.95+.1*vn(p*38.)*smoothstep(26.,14.,D);vec2 gi=floor(p/.46);vec3 gm=gh(gi);float gd=length(fract(p/.46)-.3-.4*gm.xy);if(gm.z>.86)a*=1.-.42*smoothstep(.075,.05,gd)*smoothstep(22.,9.,D);}
    gl=1.;wet=blue?.45:.22;}}
  else if(k==4){float b=vn(p*9.)*.5+vn(p*31.)*.5;a=mix(vec3(.075,.16,.03),vec3(.23,.34,.07),b*.7+mac*.4);}
  else if(k==5){a=vec3(.40,.385,.37)*(.8+.4*mac);N=normalize(vec3(-sin(vL.x),0.35,cos(vL.x)));if(dot(N,V)<0.)N.xz=-N.xz;}
@@ -56,16 +58,18 @@ void main(){vec3 T=cameraPosition-vP;float D=length(T);vec3 V=T/D,N=vec3(0,1,0),
   if(pier){float i=floor(al/.34),x=fract(al/.34);a=mix(vec3(.15,.105,.075),vec3(.27,.20,.145),h1(vec2(i,3.)))*(.75+.4*vn(vec2(al*16.,vP.y*1.6)))*(1.-.65*smoothstep(.07,.02,min(x,1.-x)));if(vP.y>-.22)a=vec3(.33,.25,.18)*(.8+.3*vn(vec2(al*1.5,vP.y*20.)));a*=1.-.5*smoothstep(-.20,-.30,vP.y)*smoothstep(-.55,-.30,vP.y);}
   else{vec2 q=vec2(al/1.6,vP.y/.6);q.x+=.5*mod(floor(q.y),2.);vec2 f=fract(q);float j=smoothstep(.04,.015,min(min(f.x,1.-f.x)*2.6,min(f.y,1.-f.y)));a=mix(vec3(.27,.25,.23),vec3(.40,.37,.33),h1(floor(q)))*(.75+.4*vn(vec2(al,vP.y)*5.))*(1.-.6*j);}
   a=mix(a,a*vec3(.42,.60,.42),smoothstep(-1.3,-2.3,vP.y+.35*vn(vec2(al*1.3,2.))));}
- else a=vec3(.62,.59,.52)*(.80+.25*smoothstep(.15,.5,vn(p*13.)))*(.9+.2*mac);
- vec2 lt=cityLit(vP+vec3(0,.3,0));float s=lt.x*dynSun(vP),o=skyOpen(vP),nl=max(dot(N,uSun),0.);
+ else a=vec3(.62,.59,.52)*(.92+.10*smoothstep(.15,.5,vn(p*13.)))*(.9+.2*mac);
+ // right beside a wall the coarse shadow map also holds the wall itself: read it a step away from the wall
+ vec3 ls=vP+vec3(0,.3,0);if(wd<1.7){float m1=mapUV(vP+vec3(1.,0.,0.)).x-mu.x;vec2 wg=vec2(texture2D(uWall,mu+vec2(m1,0.)).r-texture2D(uWall,mu-vec2(m1,0.)).r,texture2D(uWall,mu+vec2(0.,m1)).r-texture2D(uWall,mu-vec2(0.,m1)).r);ls.xz+=wg/max(length(wg),.02)*(1.8-wd);}
+ vec2 lt=cityLit(ls);float s=lt.x*dynSun(vP),o=skyOpen(vP),nl=max(dot(N,uSun),0.);
  // walls meet the ground in a soft dark corner; shop windows spill warm light in front of them
  float ao=1.-.52*exp(-wd*1.5)-.16*exp(-wd*.45);vec3 lamp=lampLight(vP);float sp=k!=6?exp(-wd*.36)*(.35+.75*smoothstep(.2,.65,vn(p*.19+vec2(5.,11.)))):0.;vec3 shop=uShop*sp;
  vec3 c=a*(uSunC*nl*s*(1.-.35*exp(-wd*2.))+(amb(N)*o+bounce(N,lt.y))*ao+lamp+shop);
  if(uCarN>0&&D<90.){vec3 cl=vec3(0);for(int i=0;i<6;i++){if(i>=uCarN)break;vec2 q=p-uCar[i].xy,dr=uCar[i].zw;float z=dot(q,dr),x=dot(q,vec2(dr.y,-dr.x));float f=z-2.1;if(f>0.&&f<20.){float w=.75+f*.24,e=exp(-pow(abs(abs(x)-.55)/w,2.)*1.6);cl+=vec3(1.,.84,.58)*e*smoothstep(0.,1.4,f)*exp(-f*.16)*1.5;}float b=-z-2.1;if(b>-.3&&b<7.)cl+=vec3(1.,.07,.03)*exp(-b*.55-x*x*.7)*.8*smoothstep(-.3,.5,b);}c+=cl*(a+.05*wet)*(.12+uNight*1.6);}
  // low sun, sky and lit windows shine on worn stone and asphalt
  if(wet>0.){vec3 r=reflect(-V,N);r.y=max(r.y,.03);r=normalize(r);float F=pow(1.-max(dot(N,V),0.),4.)*smoothstep(.45,.97,N.y);vec3 q=skyT(r,4.);q=mix(q,vec3(dot(q,vec3(.33))),.25);float vis=1.;
-  if(uRefl>7.&&D<80.&&k<3){float t=3.,rem=1.;vec3 sum=vec3(0.),base=amb(vec3(-r.x,0.,-r.z))*.30+bounce(vec3(-r.x,0.,-r.z),.6)*.5;for(int i=0;i<7;i++){float e=(bldTop(vP.xz+r.xz*t)-vP.y)/t-r.y,a1=rem*smoothstep(-.05,.20,e);sum+=a1*(base+uWarm*mix(uLit*uNight*.5,.06+uNight*.85,smoothstep(9.,3.,r.y*t)));rem-=a1;t*=1.6;}q=q*rem+sum;vis=rem;}
-  c+=q*F*wet*mix(1.,.72+.5*vn(p*3.),.6)*mix(1.,o,vis)*.75;float h=max(dot(N,normalize(V+uSun)),0.);c+=uSunC*pow(h,pol)*wet*.55*s;}
+  if(uRefl>7.&&D<80.&&k<3){float t=3.,rem=1.;vec3 sum=vec3(0.),base=amb(vec3(-r.x,0.,-r.z))*.30+bounce(vec3(-r.x,0.,-r.z),.6)*.5;for(int i=0;i<7;i++){vec2 mq=mu+r.xz*t*(mapUV(vP+vec3(1.,0.,0.)).x-mu.x);float wq=offMap(mq)?8.:texture2D(uWall,mq).r*8.,a1=rem*smoothstep(.8+t*.22,0.,wq)*smoothstep(-.05,.25,15./t-r.y);sum+=a1*(base+uWarm*mix(uLit*uNight*.30,.05+uNight*.42,smoothstep(8.,2.5,r.y*t)));rem-=a1;t*=1.6;}q=q*rem+sum;vis=rem;}
+  c+=q*F*wet*mix(1.,.72+.5*vn(p*3.),.6)*mix(1.,o,vis)*.75;float h=max(dot(N,normalize(V+uSun)),0.);c+=uSunC*pow(h,pol)*wet*.30*s;}
  if(gl>0.&&D<60.){vec3 H=normalize(V+uSun);float px=max(D*.0016/max(V.y,.12),.007),l=log2(px/.007),kk=floor(l),w=l-kk,c0=.007*exp2(kk);vec3 g=glint(p,c0*2.,H,V)*(1.-w)+glint(p,c0*4.,H,V)*w;c+=g*gl*(s*1.1*min(1.,uSunC.x*.4)+lamp.r*.7+shop.r*.5+.06)*2.4*smoothstep(60.,8.,D);}
  gl_FragColor=outo(c,vP);}`});
   const M=new THREE.Mesh(g,m);M.frustumCulled=false;M.name='ground';M.renderOrder=1;return M;}
@@ -119,7 +123,7 @@ function sunShadows(h,force){const S=SUN.n;if(!force&&SUN.ready)while(h+12<SUN.h
   if(SUN.next){const n=Math.min(S-SUN.rows,Math.ceil(S/10)),y=SUN.rows;put(SUN.next,1-SUN.ch,y,y+n);sendRows(y,y+n);SUN.rows+=n;if(SUN.rows>=S){SUN.h[SUN.ch]=h;SUN.h[1-SUN.ch]=Math.max(SUN.want,h+.01);SUN.busy=false;SUN.next=null;}}}
 // Detail 0 (least) to 5 (everything); 4 is the normal full picture. Screen resolution is a separate step in main.js.
 const DETAIL=[{refl:0,room:0,sh:0,every:3,far:1100},{refl:6,room:0,sh:512,every:2,far:1e9},{refl:8,room:0,sh:1024,every:2,far:1e9},{refl:11,room:1,sh:1024,every:1,far:1e9},{refl:15,room:1,sh:1024,every:1,far:1e9},{refl:18,room:1,sh:2048,every:1,far:1e9}];
-export function setQuality(d){d=clamp(Math.round(d),0,5);const q=DETAIL[W.detail=d];U.uRefl.value=q.refl;U.uRoom.value=q.room;setShadowSize(q.sh,q.every);W.farMax=q.far;cullFar();return q;}
+export function setQuality(d){d=clamp(Math.round(d),0,5);const q=DETAIL[W.detail=d];U.uRefl.value=q.refl;U.uRoom.value=q.room;setShadowSize(q.sh,q.every);{const t=U.uDyn.value;if(t&&!t.compareFunction){t.compareFunction=THREE.LessEqualCompare;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;}}W.farMax=q.far;cullFar();return q;}
 const cullFar=()=>{for(const m of W.city?.children||[])if(m.name==='far')m.visible=Math.hypot(m.position.x-250,m.position.z-480)<(W.farMax??1e9);};
 // Time of day. Hours 0..24. Where the sun and the moon stand: hour, compass direction, height above the horizon in degrees.
 const SUNPATH=[[4,80,-14],[5.6,92,-1],[6.5,100,6],[8,110,18],[10,128,38],[12.5,176,58],[15,222,46],[16.5,240,32],[18,254,20],[19,266,11],[19.8,280,8.5],[20.5,300,4],[21,306,0],[22,315,-12]],MOONPATH=[[20,118,22],[22,138,32],[25,180,42],[28,224,34],[30.5,250,22]];
@@ -140,9 +144,9 @@ const KEYS=[
  {h:9,sky:'day',zen:hex('1b62d0',.86),mid:hex('57a4ee',.98),hor:hex('bfe2f8',1.05),hot:hex('ffe9cc',1.15),sun:[1,.86,.66],I:3.7,top:[.40,.56,.86],side:[.47,.55,.70],bot:[.33,.30,.27],fog:[.42,.58,.82],fs:[.90,.80,.64],fd:.00042,night:.03,lit:.10,ex:.90,k:1,sat:1.18,sh:[.98,1,1.03],hi:[1.02,1,.97]},
  {h:12.5,sky:'day',zen:hex('1558cc',.86),mid:hex('4a9cf0',1.0),hor:hex('bce4fb',1.08),hot:hex('e2f2fb',1.12),sun:[1,.93,.79],I:3.7,top:[.40,.60,.96],side:[.45,.57,.78],bot:[.36,.33,.29],fog:[.40,.60,.88],fs:[.72,.78,.80],fd:.00036,night:.02,lit:.08,ex:.80,k:1,sat:1.20,sh:[.97,1,1.04],hi:[1.02,1,.97]},
  {h:15.6,sky:'day',zen:hex('1b5fcc',.84),mid:hex('5aa3ea',.98),hor:hex('cfe3ee',1.05),hot:hex('ffe3b4',1.2),sun:[1,.85,.62],I:3.8,top:[.40,.55,.84],side:[.48,.54,.66],bot:[.36,.32,.27],fog:[.44,.57,.78],fs:[.95,.80,.58],fd:.0004,night:.04,lit:.10,ex:.88,k:1,sat:1.18,sh:[.98,1,1.03],hi:[1.02,1,.96]},
- {h:17.8,sky:'gold',zen:hex('2a62c4',.76),mid:hex('8fa6e0',.84),hor:hex('f5bfa0',.92),hot:hex('ffab58',1.45),sun:[1,.73,.42],I:4.1,top:[.37,.43,.62],side:[.46,.42,.44],bot:[.31,.25,.20],fog:[.48,.45,.58],fs:[1.15,.72,.42],fd:0.000306,night:.18,lit:.24,ex:1.0,k:1,sat:1.16,sh:[.98,1,1.03],hi:[1.03,1,.96]},
- {h:19.2,sky:'gold',zen:hex('2a55b8',.68),mid:hex('8a83d6',.72),hor:hex('f29c8c',.86),hot:hex('ff8c3c',1.5),sun:[1,.64,.34],I:4.2,top:[.34,.38,.60],side:[.45,.38,.42],bot:[.30,.23,.18],fog:[.44,.36,.54],fs:[1.2,.62,.34],fd:0.00034,night:.34,lit:.32,ex:1.0,k:1,sat:1.16,sh:[.98,.99,1.04],hi:[1.04,1,.95]},
- {h:20.3,sky:'dusk',zen:hex('2a3f98',.58),mid:hex('7a5cbc',.64),hor:hex('e67a9c',.80),hot:hex('ff7a4c',1.45),sun:[1,.50,.36],I:2.8,top:[.28,.28,.56],side:[.42,.30,.44],bot:[.24,.17,.20],fog:[.36,.24,.46],fs:[1.1,.46,.34],fd:0.000408,night:.66,lit:.40,ex:1.05,k:1,sat:1.15,sh:[.97,.97,1.06],hi:[1.04,.99,.95]},
+ {h:17.8,sky:'gold',zen:hex('2366c8',.78),mid:hex('86ace6',.86),hor:hex('f6cba6',.94),hot:hex('ffab58',1.45),sun:[1,.73,.42],I:3.8,top:[.33,.44,.70],side:[.41,.43,.52],bot:[.31,.26,.21],fog:[.42,.46,.64],fs:[1.15,.72,.42],fd:0.000306,night:.18,lit:.24,ex:1.0,k:1,sat:1.16,sh:[.98,1,1.03],hi:[1.03,1,.96]},
+ {h:19.2,sky:'gold',zen:hex('2358bd',.70),mid:hex('7f92dc',.76),hor:hex('f5ab8c',.88),hot:hex('ff9440',1.5),sun:[1,.66,.33],I:4.2,top:[.30,.40,.68],side:[.38,.39,.52],bot:[.28,.23,.20],fog:[.36,.38,.60],fs:[1.2,.62,.34],fd:0.00034,night:.34,lit:.32,ex:1.0,k:1,sat:1.16,sh:[.98,.99,1.04],hi:[1.04,1,.95]},
+ {h:20.3,sky:'dusk',zen:hex('1f3f9c',.60),mid:hex('5f62c4',.66),hor:hex('f08c88',.80),hot:hex('ff8240',1.45),sun:[1,.55,.30],I:3.2,top:[.22,.30,.66],side:[.27,.29,.52],bot:[.22,.17,.19],fog:[.24,.25,.52],fs:[1.0,.48,.34],fd:.0004,night:.66,lit:.42,ex:1.06,k:1,sat:1.15,sh:[.97,.98,1.05],hi:[1.04,1,.95]},
  {h:20.95,sky:'dusk',zen:hex('1f2f80',.50),mid:hex('5a4aa4',.55),hor:hex('c06a98',.62),hot:hex('f0785a',.95),sun:[1,.40,.36],I:0,top:[.20,.22,.50],side:[.30,.24,.40],bot:[.15,.12,.17],fog:[.20,.16,.36],fs:[.70,.32,.32],fd:.0007,night:.9,lit:.44,ex:1.10,k:1,sat:1.14,sh:[.96,.97,1.07],hi:[1.04,.99,.95]},
  {h:21.9,sky:'night',zen:hex('0b1c54',.44),mid:hex('1a3f88',.48),hor:hex('3a66a4',.52),hot:hex('6f9fd0',.55),sun:[.50,.66,1],I:.62,top:[.095,.155,.38],side:[.10,.15,.32],bot:[.065,.065,.11],fog:[.04,.085,.20],fs:[.08,.15,.30],fd:.0006,night:1,lit:.44,ex:1.12,k:1,sat:1.14,sh:[.94,.98,1.08],hi:[1.04,1,.94]}];
 let room=null;const dir=new THREE.Vector3();
@@ -153,7 +157,7 @@ export function setTime(h,force){h=((h%24)+24)%24;let i=KEYS.length-1;while(i>0&
   const V=(u,k)=>U[u].value.set(...L(k));V('uAmbT','top');V('uAmbS','side');V('uAmbB','bot');V('uFogC','fog');V('uFogS','fs');V('uShT','sh');V('uHiT','hi');U.uFog.value.set(L('fd'),.004,.82,5);U.uNight.value=W.night;U.uLit.value=L('lit');U.uExp.value=L('ex');U.uSkyK.value=L('k');U.uSat.value=L('sat');
   U.uGlowC.value.set(1.9,1.02,.42).multiplyScalar(.10+W.night*.95);U.uShop.value.set(1.9,1.08,.46).multiplyScalar(.10+W.night*.52);
   // The clouds were painted around a gap for the sun. Turn the picture so that the gap follows the sun or moon: they are never covered by a big cloud.
-  const S=W.sky,sa=S[a.sky]?a.sky:'gold',sb=S[b.sky]?b.sky:'gold';U.uSkyA.value=S[sa];U.uSkyB.value=S[sb];U.uSkyMix.value=sa===sb?0:ss(.12,.88,t);for(const n in S)if(n!==sa&&n!==sb&&S[n].userData.up){S[n].dispose();S[n].userData.up=false;}S[sa].userData.up=S[sb].userData.up=true;
+  const S=W.sky;S.none=S.none||blank(0,0,0,255);const sa=S[a.sky]?a.sky:'none',sb=S[b.sky]?b.sky:'none';U.uSkyA.value=S[sa];U.uSkyB.value=S[sb];U.uSkyMix.value=sa===sb?0:ss(.12,.88,t);for(const n in S)if(n!==sa&&n!==sb&&S[n].userData.up){S[n].dispose();S[n].userData.up=false;}S[sa].userData.up=S[sb].userData.up=true;
   const turn=n=>{const z=(n==='night'?along(MOONPATH,h<15?h+24:h):along(SUNPATH,h))[0]*Math.PI/180;return .25-Math.atan2(-Math.cos(z),Math.sin(z))/(2*Math.PI);};U.uSkyRot.value.set(turn(sa),turn(sb));V('uSkyZ','zen');V('uSkyM','mid');V('uSkyH','hor');V('uSkyW','hot');U.uSkyG.value.set(...L('hot')).multiplyScalar(moon?.5:.62);
   const dk=moon?ss(.0,.5,I):ss(0,1.6,L('I'))*ss(-1,2,el);W.disc.value.set(...(moon?[.75,.88,1.1]:[1,lerp(.50,.93,ss(2,40,el)),lerp(.30,.80,ss(2,40,el))]),(moon?2.2:16)*dk);
   sunShadows(h,force);return dir;}

@@ -41,7 +41,7 @@ await test('late joiner has the shared state, and later changes arrive', async (
 });
 await test('events arrive once, from the right player; wrong ones are not sent', async () => {
   const id = await idOf(B);
-  await B.evaluate(() => { net.send('emote', { kind: 'wave' }); net.send('emote', { kind: 'rude' }); net.send('cafe', { op: 'take', order: 'o1' }, { to: 'host' }); });
+  await B.evaluate(() => { net.send('emote', { kind: 'wave' }); net.send('emote', { kind: 'rude' }); net.send('cafe', { op: 'join' }, { to: 'host' }); });
   await sleep(200);
   const [a, c] = await Promise.all([A, C].map(p => p.evaluate(() => events)));
   check(a.length === 2 && c.length === 1 && c[0].from === id && c[0].d.kind === 'wave' && a[1].t === 'cafe', JSON.stringify([a, c]));

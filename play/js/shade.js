@@ -6,7 +6,7 @@ export const blank=(r=255,g=r,b=r,a=255)=>{const t=new THREE.DataTexture(new Uin
 // uSun: direction the light comes from (kept steep enough to reach the street). uSunD: where the sun or moon stands in the sky.
 export const U={uSun:v3(.6,.4,-.7),uSunD:v3(.6,.2,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0004,.004,.8,6),
   uShH:f(blank(0)),uShF:f(0),uShR:v4(-850,-1050,1/2048,1/2048),uBldR:v3(-850,-1050,1/2048),uBldH:f(blank(0)),uAO:f(blank(200)),uGlow:f(blank(0)),uWall:f(blank(255)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),uShop:v3(.5,.3,.12),
-  uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
+  uDyn:f(null),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
   uSkyA:f(blank(0,0,0,255)),uSkyB:f(blank(0,0,0,255)),uSkyMix:f(0),uSkyRot:v2(0,0),uSkyZ:v3(.05,.16,.5),uSkyM:v3(.25,.3,.6),uSkyH:v3(.7,.4,.4),uSkyW:v3(1.4,.6,.2),uSkyG:v3(1,.5,.2),uSkyK:f(1),uWarm:v3(1,.70,.38)};
 // The film curve. glow.js uses the same text, so the picture is the same with and without post-processing.
 export const FILM=`
@@ -21,13 +21,13 @@ vec3 dec(vec3 y){y*=y;return y/max(1.-y,.012);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 `;
 export const HEAD=`
-uniform vec3 uSun,uSunD,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShop,uShT,uHiT,uWarm,uSkyZ,uSkyM,uSkyH,uSkyW,uSkyG,uBldR;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uBldH,uAO,uGlow,uWall,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uShF,uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK,uPost;uniform vec2 uSkyRot;
+uniform vec3 uSun,uSunD,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShop,uShT,uHiT,uWarm,uSkyZ,uSkyM,uSkyH,uSkyW,uSkyG,uBldR;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uBldH,uAO,uGlow,uWall,uSkyA,uSkyB;uniform highp sampler2DShadow uDyn;uniform mat4 uDynM;uniform float uShF,uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK,uPost;uniform vec2 uSkyRot;
 ${FILM}${CODEC}
 // x: is this point in the sun (0..1); y: how much sunny wall and pavement is around it (0..1)
 vec2 cityLit(vec3 p){vec2 u=(p.xz-uShR.xy)*uShR.zw,e=min(u,1.-u);float k=min(e.x,e.y);if(k<=0.)return vec2(1.,.4);vec4 t=texture2D(uShH,u);vec2 h=mix(t.rb,t.ga,uShF);return mix(vec2(1.,.4),vec2(smoothstep(-.45,.55,p.y-h.x),h.y),min(k*30.,1.));}
 float bldTop(vec2 p){return texture2D(uBldH,(p-uBldR.xy)*uBldR.z).r;}
 float citySun(vec3 p){return cityLit(p).x;}
-float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0011,texture2D(uDyn,c.xy+o*uDynPx*1.4).r);}return mix(1.,s*.25,k);}
+float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float z=c.z-.00022-uDynPx*.42,s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=texture(uDyn,vec3(c.xy+o*uDynPx*1.3,z));}return mix(1.,s*.25,k);}
 vec2 mapUV(vec3 p){return (p.xz-uAoR.xy)*uAoR.zw;}
 bool offMap(vec2 u){return u.x<0.||u.y<0.||u.x>1.||u.y>1.;}
 float skyOpen(vec3 p){vec2 u=mapUV(p);float a=offMap(u)?.6:texture2D(uAO,u).r;return mix(.30+.70*a,1.,clamp(p.y*.016,0.,1.));}
@@ -95,6 +95,8 @@ void main(){vec3 a=uCol*vC;float al=1.;
  float sh=lt.x*dynSun(vP+N*.05+uSun*.03);
 #endif
 #ifdef TOON
+ // brown and dark skin gets a little more light, so every face is easy to read next to bright clothes
+ a*=1.+1.15*exp(-dot(a,vec3(.33))*6.)*smoothstep(.03,.085,a.r-a.b);
  float d=smoothstep(-.05,.22,nl)*.80+smoothstep(.2,.9,nl)*.22;
 #elif defined(LEAF)
  float d=max(nl,0.)*.55+.32+pow(max(dot(-V,uSun),0.),3.)*1.1;
@@ -103,7 +105,7 @@ void main(){vec3 a=uCol*vC;float al=1.;
 #endif
  float o=skyOpen(vP);vec3 lamp=lampLight(vP);
 #ifdef TOON
- vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*(1.45+uNight*.5)*max(o,.62)+bounce(N,lt.y)*1.3+uAmbB*.35+vec3(.085,.07,.06)*uNight;
+ vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*(1.45+uNight*.5)*max(o,.62)+bounce(N,lt.y)*1.3+uAmbB*.35+vec3(.15,.118,.095)*uNight;
 #else
  vec3 am=amb(N)*o+bounce(N,lt.y);
  // things standing on the street are darker toward their foot

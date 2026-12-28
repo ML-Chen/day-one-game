@@ -60,7 +60,6 @@ const HAIR_ART = [
 const mix = (c, k) => { const n = parseInt(c.slice(1), 16), f = v => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)); return `rgb(${f(n >> 16)},${f(n >> 8 & 255)},${f(n & 255)})`; };
 const pick = (list, i) => list[i] ?? list[0];
 const COVERS = new Set(['beanie', 'cap', 'bucket', 'beret', 'helmet']);
-let clipNo = 0;
 
 /** Head and shoulders of a player. mood: 'happy' or 'sleep'. */
 export function person(look = {}, mood = 'happy') {
@@ -68,8 +67,9 @@ export function person(look = {}, mood = 'happy') {
   const hat = pick(HATS, look.hat), hairNo = HAIR_ART[look.hair] ? look.hair : 0, dark = parseInt(hc.slice(1, 3), 16) < 0x50;
   let [back, front] = HAIR_ART[hairNo](hc, mix(hc, dark ? 1.22 : 0.78));
   if (COVERS.has(hat)) {              // a hat hides the hair above its brim
-    const id = 'lo-c' + ++clipNo, clip = s => s && `<g clip-path="url(#${id})">${s}</g>`;
-    back = `<clipPath id="${id}"><path d="M-10 27h120v90H-10z"/></clipPath>` + clip(back); front = clip(front);
+    // An inner <svg> cuts off what is outside it. (clip-path="url(#id)" can fail on pages with a <base> tag.)
+    const clip = s => s && `<svg x="0" y="27" width="100" height="73" viewBox="0 27 100 73">${s}</svg>`;
+    back = clip(back); front = clip(front);
   }
   const face = mood === 'sleep'
     ? '<path d="M37 45q4 3 8 0M55 45q4 3 8 0" stroke="#1d1428" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M46 56h8" stroke="#1d1428" stroke-width="2.6" stroke-linecap="round"/>'

@@ -8,3 +8,5 @@ for(const k in V)if(!r('sound.js').includes(` ${k}:[`)&&!r('sound.js').includes(
 const js=`'use strict';\nconst VOICE=${JSON.stringify(V)};\n`+['art','icons','shop','decks','sound','meet','main'].map(f=>r(f+'.js')).join('\n');
 new Function(js.replace("'use strict';",''));// syntax check
 const out=r('page.html').replace('/*FONTS*/',()=>fonts).replace('/*SCRIPT*/',()=>js);fs.writeFileSync(process.argv[3]||path.join(d,'../../consultant.html'),out);console.log('consultant.html',out.length,'bytes, voices:',Object.keys(V).length);
+// the line list for whoever records the voices
+const sd=r('sound.js'),L=new Function(sd.slice(0,sd.indexOf('const PITCH'))+'return LINES')();fs.writeFileSync(path.join(d,'lines.json'),'[\n'+Object.entries(L).map(([id,[who,text]])=>JSON.stringify({id,who,text})).join(',\n')+'\n]\n');
