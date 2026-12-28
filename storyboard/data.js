@@ -45,7 +45,7 @@ const FRAMES = [
   b:[{w:'Ferry captain',s:'The boat drives itself. My job is knowing when to tell it no.',x:5,y:6,a:'captain_1'}],
   p:'In 2036 you start college on Governors Island, where a real climate campus is planned to open in 2029. You ride the ferry to class. If you miss it, you wait with the captain, who has opinions about everything.'},
  {img:'clinic', t:'The day you become the doctor', alt:'A young doctor sits beside an older patient and holds their hand in a hospital room while a colleague watches from the door',
-  b:[{w:'Biscuit',s:'I have five possible illnesses. He has one elbow stuck in a jar.',x:4,y:5}],
+  b:[{w:'Biscuit',s:'My list has five possible illnesses. “Misses her cat” isn’t one of them.',x:4,y:5}],
   p:'The computer lists what might be wrong. You talk to the patient, notice what the computer missed, and decide.'},
  {img:'founder', t:'Or the day you start a company', alt:'Two young founders at a folding table on a Lower Manhattan street at sunset show their bagel app to a family',
   b:[{w:'Your mom',s:'I downloaded it four times. Does that help?',x:4,y:5}],

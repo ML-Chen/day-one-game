@@ -58,3 +58,4 @@ footer{padding:36px max(16px,calc((100% - 1200px)/2)) 60px;border-top:1px solid 
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 
 #tiers{margin:0 0 14px;padding-left:22px}#tiers li{padding:5px 0}
+#look>img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:18px;margin:24px 0 32px}
