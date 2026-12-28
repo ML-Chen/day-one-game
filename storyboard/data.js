@@ -30,7 +30,7 @@ const FRAMES = [
   b:[],
   p:'People you help give you keys. A neighbor whose plants you watered gives you the key to the roof, where you can see your school, the harbor, and three more places to explore.'},
  {img:'home', t:'Taxes at your bedroom desk', alt:'A teenager fills in a tax form at a bedroom desk at night while a small sibling holds up a toy dinosaur and a parent brings fruit',
-  b:[{w:'Tax helper',s:'Box one is what you earned. Box two is what we already took. Please do not cry on the form.',x:3,y:5,a:'tax_1'},{w:'Little sibling',s:'Can Rex be a dependent?',x:66,y:5}],
+  b:[{w:'Tax helper',s:'Box one is what you earned. Box two is what we already took. Please do not cry on the form.',x:3,y:5,mw:47,a:'tax_1'},{w:'Little sibling',s:'Can Rex be a dependent?',x:52,y:5,mw:22}],
   p:'Your first tax form arrives in January. You find two numbers, answer one question, and get a refund. A dependent is a person you support, so Rex the dinosaur doesn’t count. You can try the form below.'},
  {img:'rain', big:1, t:'A storm, and a robot that missed its ride', alt:'A kid holds an umbrella over a small delivery robot on a rainy street at night',
   b:[{w:'Biscuit',s:'It is waterproof. But it says thank you.',x:5,y:7}],
