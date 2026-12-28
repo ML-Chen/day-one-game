@@ -38,7 +38,7 @@ export async function test(name, fn) {
   if (process.argv[2] && !name.includes(process.argv[2])) return;
   const t0 = Date.now();
   try { const note = await fn(); console.log(`ok    ${name} (${((Date.now() - t0) / 1000).toFixed(1)} s)${note ? '\n        ' + note : ''}`); }
-  catch (e) { failed++; console.log(`FAIL  ${name}\n        ${String(e.stack || e).split('\n').slice(0, 4).join('\n        ')}`); }
+  catch (e) { failed++; console.log(`FAIL  ${name}\n        ${String(e.stack || e).split('\n').slice(0, 14).join('\n        ')}`); }
 }
 export const check = (ok, msg) => { if (!ok) throw new Error(msg); };
 export const finish = () => { console.log(failed ? `${failed} failed` : 'all passed'); process.exitCode = failed ? 1 : 0; };
