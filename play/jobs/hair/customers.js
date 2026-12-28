@@ -44,4 +44,4 @@ export const WHO={
 export const DAYS=[['theo','leo','zuri','anatol'],['rosa','amara','kai','priya'],['sam','zuri','rosa','theo'],['kai','anatol','amara','leo']];
 export const ALL=['mina','theo','leo','zuri','anatol','rosa','amara','kai','priya','sam'];
 // small things people say while you work
-export const CHAT={big:['Oh!','Oh no.','Is that all mine?','Eep!'],bald:['It is windy up here.','Smooth!'],water:['Brr!','Warm. Nice.'],dry:['Wheee!'],tickle:['That tickles!'],wetcurl:['Dry it first?'],dye:['Ooh, what colour?','Is it blue?'],ear:['Careful, my ear!'],clip:['Fancy!'],wetshort:['It jumped up!']};
+export const CHAT={big:['Oh!','Oh no.','Is that all mine?','Eep!'],bald:['It is windy up here.','Smooth!'],water:['Brr!','Warm. Nice.'],dry:['Wheee!'],tickle:['That tickles!'],wetcurl:['Dry it first?'],dye:['Ooh, what color?','Is it blue?'],ear:['Careful, my ear!'],clip:['Fancy!'],wetshort:['It jumped up!']};

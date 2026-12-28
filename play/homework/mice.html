@@ -131,4 +131,9 @@ addEventListener('resize',resize);resize();fresh();requestAnimationFrame(frame);
 window.__toy={get mice(){return mice},get mode(){return mode},get gen(){return gen},get hist(){return hist},vis,smack,
  // numeric check: run the inheritance rule with a sharp-eyed cat and with a blindfolded cat
  trial(place2,rounds,see){const z=zone(),b=(()=>{const a=[0,0,0];for(let i=0;i<60;i++)around(lerp(z.x0,z.x1,R()),lerp(z.y0,z.y1,R()),S*.5).forEach((v,k)=>a[k]+=v/60);return a})();const V=g=>{const w=g[6]*.35;return dist(g.slice(0,3),b)*(1-w)+dist(g.slice(3,6),b)*w};let p=Array.from({length:POP},newGenes),o=[];for(let r=0;r<=rounds;r++){o.push(+(p.reduce((s,g)=>s+V(g),0)/POP).toFixed(3));p=p.map(g=>[see?V(g)+gauss()*.03:R(),g]).sort((a,b)=>a[0]-b[0]).slice(0,POP-CATCH).map(q=>q[1]);const k=[];for(let i=0;i<CATCH;i++){k.push(baby(p[R()*p.length|0],p[R()*p.length|0]))}p=p.concat(k)}return o}};
+</script><script>
+// The phone's back button closes this game and goes back to the city. The city's X takes the extra step away again.
+if(parent!==window){let on=false,end=false;addEventListener('pointerup',()=>{if(on||end)return;on=true;try{history.pushState({game:1},'')}catch(e){}},true);
+addEventListener('popstate',()=>{if(end)return;end=true;on=false;parent.postMessage({type:'done',dollars:0},'*')});
+addEventListener('message',e=>{if(e.source!==parent||e.data?.type!=='leave'||end)return;end=true;parent.postMessage({type:'done',dollars:0},'*');if(on)history.back()})}
 </script></body></html>

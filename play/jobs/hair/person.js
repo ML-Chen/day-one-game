@@ -5,9 +5,9 @@ export const MORPHS=['BRW_Angry','BRW_Fun','BRW_Joy','BRW_Sorrow','BRW_Surprised
 const MI=Object.fromEntries(MORPHS.map((m,i)=>[m,i]));
 // Faces are friendly: every mix stays well inside what the face can do.
 export const FACES={
- calm:{MTH_Fun:.45,BRW_Joy:.3},smile:{MTH_Fun:.85,BRW_Joy:.5},happy:{MTH_Joy:.55,BRW_Joy:.7,EYE_Joy:.0,MTH_Fun:.3},joy:{MTH_Joy:.85,EYE_Joy:1,BRW_Joy:.8},laugh:{MTH_Joy:1,EYE_Joy:1,BRW_Surprised:.35},
- wow:{EYE_Surprised:.7,BRW_Surprised:.9,MTH_O:.55,MTH_Joy:.25},shock:{EYE_Surprised:1,BRW_Surprised:1,MTH_O:1},eek:{EYE_Surprised:.8,BRW_Sorrow:.8,MTH_I:.8,MTH_Down:.3},worry:{BRW_Sorrow:.9,MTH_Down:.55,EYE_Sorrow:.2},sad:{BRW_Sorrow:1,EYE_Sorrow:.55,MTH_Sorrow:.7},
- pout:{BRW_Angry:.45,MTH_Down:.8},hm:{BRW_Surprised:.35,BRW_Angry:.2,MTH_Down:.3},smug:{BRW_Fun:.7,MTH_Fun:1,EYE_Close:.25},relax:{EYE_Close:1,MTH_Fun:.7,BRW_Joy:.5},scared:{BRW_Sorrow:1,EYE_Surprised:.45,MTH_Down:.6},squint:{EYE_Joy:.85,BRW_Sorrow:.3,MTH_I:.45},ticklish:{EYE_Joy:1,MTH_Joy:.6,BRW_Sorrow:.5}};
+ calm:{MTH_Fun:.45,BRW_Joy:.3},smile:{MTH_Fun:.85,BRW_Joy:.5},happy:{MTH_Fun:1,BRW_Joy:.7},joy:{MTH_Joy:.85,EYE_Joy:1,BRW_Joy:.8},laugh:{MTH_Joy:1,EYE_Joy:1,BRW_Surprised:.35},
+ wow:{EYE_Surprised:.7,BRW_Surprised:.9,MTH_O:.55,MTH_Joy:.25},shock:{EYE_Surprised:1,BRW_Surprised:1,MTH_O:1},eek:{EYE_Surprised:.8,BRW_Sorrow:.5,BRW_Surprised:.5,MTH_I:.8,MTH_Down:.3},worry:{BRW_Sorrow:.55,BRW_Surprised:.4,MTH_Down:.55,EYE_Sorrow:.2},sad:{BRW_Sorrow:.65,BRW_Surprised:.35,EYE_Sorrow:.55,MTH_Sorrow:.7},
+ pout:{BRW_Angry:.45,MTH_Down:.8},hm:{BRW_Surprised:.35,BRW_Angry:.2,MTH_Down:.3},smug:{BRW_Fun:.7,MTH_Fun:1,EYE_Close:.25},relax:{EYE_Close:1,MTH_Fun:.7,BRW_Joy:.5},scared:{BRW_Sorrow:.6,BRW_Surprised:.5,EYE_Surprised:.45,MTH_Down:.6},squint:{EYE_Joy:.85,BRW_Sorrow:.3,MTH_I:.45},ticklish:{EYE_Joy:1,MTH_Joy:.6,BRW_Sorrow:.5}};
 export async function index(){return IDX??=await(await fetch(new URL('p/people.json',ROOT))).json();}
 const LIB=new Map();
 export function loadPerson(name){if(!LIB.has(name))LIB.set(name,load(name).catch(e=>{LIB.delete(name);throw e;}));return LIB.get(name);}
@@ -43,6 +43,7 @@ void main(){if(vHide>.5)discard;vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);
  vec3 N=normalize(vN),V=normalize(cameraPosition-vP);if(!gl_FrontFacing)N=-N;bool skin=id==1.||id==2.;
  if(skin){float n=vno(vL.xz*900.)*.5+vno(vL.xy*900.+7.)*.5;float k=vCap.a;k=clamp(k*1.35-(1.-k)*n*.9,0.,1.);a=mix(a,vCap.rgb*vCap.rgb*(.75+.5*n),k);
   vec2 q=(vL.xy-uMouthP.xy);q.x=abs(q.x)-.040*uMouthP.z;q.y-=.020;a=mix(a,a*vec3(1.25,.72,.70),uBlush*(1.-smoothstep(.006,.022,length(q*vec2(.8,1.2))))*step(0.,vL.z)*step(1.5,id));}
+ if(id==1.){float lo=1.-smoothstep(-.42,-.14,vL.y);a*=mix(vec3(1.),vec3(.93,.77,.68),lo);a=mix(a,a*vec3(1.08,.76,.68),lo*smoothstep(.45,1.,vno(vL.xz*70.))*.6);}
  float nl=dot(N,uL),sh=shadow(vP+N*.003,id>1.5?.0030:.0016);
  float d=skin||id>1.5&&id<9.?smoothstep(-.12,.38,nl)*mix(.30,1.,sh)*.58:smoothstep(-.04,.30,nl)*.55*sh+smoothstep(.3,1.,nl)*.25*sh;
  vec3 am=amb(N);am=mix(am,vec3(dot(am,vec3(.34))),.25);vec3 c=a*(uLC*d+am*(skin?1.18:.95));if(skin)c+=a*vec3(.30,.07,.03)*(1.-abs(d*2.-.75))*.5;
@@ -52,6 +53,10 @@ void main(){if(vHide>.5)discard;vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);
  if(skin&&uWet>.01){vec3 H=normalize(V+uL);c+=uLC*pow(max(dot(N,H),0.),60.)*.35*uWet*sh;}
  c=mix(c,vec3(1.),uFlash);gl_FragColor=vec4(film(c),al);}`;
 const DEPTH=`varying float vHide;void main(){if(vHide>.5)discard;gl_FragColor=vec4(1.);}`;
+// faces that look sterner than their owners feel
+// on these heads the wide open smile shows only the lower teeth, like a grimace: they smile with a closed mouth
+const CLOSED=new Set(['theo','leo','anatol','kai','sam']);
+const BIAS={theo:{BRW_Sorrow:.28,EYE_Surprised:.08},sam:{BRW_Sorrow:.45,EYE_Surprised:.12},anatol:{BRW_Sorrow:.25,EYE_Surprised:.10},kai:{EYE_Surprised:.10}};
 export class Person{
   constructor(L){this.L=L;this.name=L.name;this.map=L.map;const h=L.h,n=h.n;this.h=h;const g=this.geo=new THREE.BufferGeometry();this.P=Float32Array.from(L.pos);const aI=new Float32Array(n*2);for(let i=0;i<n;i++){aI[i*2]=L.id[i];aI[i*2+1]=L.w[i]/255;}
     g.setAttribute('position',this.pa=new THREE.BufferAttribute(this.P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(L.nor,3));g.setAttribute('uv',new THREE.BufferAttribute(L.uv,2));g.setAttribute('aI',new THREE.BufferAttribute(aI,2));this.cap=new Uint8Array(n*4);g.setAttribute('aCap',this.ca=new THREE.BufferAttribute(this.cap,4,true).setUsage(THREE.DynamicDrawUsage));g.setIndex(new THREE.BufferAttribute(L.I,1));
@@ -61,7 +66,7 @@ export class Person{
     this.solid=add(0,h.i0,mk({},false),2);this.over=add(h.i0,h.i1,mk({OVER:1},true),3);this.solid.customDepthMaterial=null;
     this.depthMat=new THREE.ShaderMaterial({uniforms:u,vertexShader:VERT,fragmentShader:DEPTH,side:THREE.DoubleSide});
     this.w=new Float32Array(MORPHS.length);this.tw=new Float32Array(MORPHS.length);this.arm=0;this.armK=0;this.armT=0;this.blinkT=2;this.blink=0;this.face='calm';this.talkT=0;this.look=new THREE.Vector2();this.lookT=new THREE.Vector2();this.setFace('calm');this.mouthK=0;}
-  setFace(f){this.face=f;const p=FACES[f]||FACES.calm;this.tw.fill(0);for(const k in p)this.tw[MI[k]]=p[k];}
+  setFace(f){this.face=f;const p=FACES[f]||FACES.calm;this.tw.fill(0);for(const k in p)this.tw[MI[k]]=p[k];if(CLOSED.has(this.name)){const t=this.tw;if(t[MI.MTH_Joy]){if(f==='laugh')t[MI.MTH_O]=.75;else if(!t[MI.MTH_O])t[MI.MTH_Fun]=1;t[MI.MTH_Joy]=0;}if(t[MI.MTH_O])t[MI.MTH_Fun]=0;}const b=BIAS[this.name];if(b)for(const k in b)this.tw[MI[k]]=Math.min(1,this.tw[MI[k]]+b[k]);}
   talk(s){this.talkT=s;}
   setArm(k,v){if(k!==undefined)this.armK=k;this.armT=v;}
   update(dt){const L=this.L,w=this.w,t=this.tw,k=1-Math.exp(-dt*11);let ch=false;for(let i=0;i<w.length;i++){const d=t[i]-w[i];if(Math.abs(d)>.002){w[i]+=d*k;ch=true;}}
@@ -69,7 +74,7 @@ export class Person{
     let mo=0;if(this.talkT>0){this.talkT-=dt;const q=performance.now()*.001;mo=(.5+.5*Math.sin(q*17))*(.55+.45*Math.sin(q*6.1+1));ch=true;if(this.talkT<=0)this._last=1;}
     const a0=this.arm;if(this.arm!==this.armT){const d=this.armT-this.arm;this.arm=Math.abs(d)<.01?this.armT:this.arm+d*(1-Math.exp(-dt*9));}
     this.look.lerp(this.lookT,1-Math.exp(-dt*14));this.u.uLook.value.copy(this.look);
-    if(ch||this._last){this._last=0;const nf=this.h.nf*3,P=this.P,B=L.pos;P.set(B.subarray(0,nf));const eyesShut=Math.max(w[MI.EYE_Close],w[MI.EYE_Joy]);for(let m=0;m<w.length;m++){let x=w[m];if(m===MI.EYE_Close)x=Math.max(x,bl*(1-eyesShut));if(m===MI.EYE_Surprised)x*=1-bl;if(m>=9&&mo){x*=1-mo*.6;if(m===MI.MTH_A)x+=mo*.45;if(m===MI.MTH_O)x+=mo*.12;}if(x<.004)continue;const D=L.mor[m];for(let i=0;i<nf;i++)P[i]+=D[i]*x;}this.pa.clearUpdateRanges();this.pa.addUpdateRange(0,nf);this.pa.needsUpdate=true;}
+    if(ch||this._last){this._last=0;const nf=this.h.nf*3,P=this.P,B=L.pos;P.set(B.subarray(0,nf));const eyesShut=Math.max(w[MI.EYE_Close],w[MI.EYE_Joy]);for(let m=0;m<w.length;m++){let x=w[m];if(m===MI.EYE_Close)x=Math.max(x,bl*(1-eyesShut));if(m===MI.EYE_Surprised)x*=1-bl;if(m>=9&&mo){x*=1-mo*.6;if(CLOSED.has(this.name)){if(m===MI.MTH_O)x+=mo*.6;}else{if(m===MI.MTH_A)x+=mo*.45;if(m===MI.MTH_O)x+=mo*.12;}}if(x<.004)continue;const D=L.mor[m];for(let i=0;i<nf;i++)P[i]+=D[i]*x;}this.pa.clearUpdateRanges();this.pa.addUpdateRange(0,nf);this.pa.needsUpdate=true;}
     if(a0!==this.arm){const nf=this.h.nf*3,P=this.P,B=L.pos,D=L.arm[this.armK];for(let i=nf,j=0;i<P.length;i++,j++)P[i]=B[i]+D[j]*this.arm;this.pa.clearUpdateRanges();this.pa.needsUpdate=true;}}
   dispose(){this.root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});this.geo.dispose();}
 }

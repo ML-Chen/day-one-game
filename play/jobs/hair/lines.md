@@ -138,24 +138,29 @@ The game works without them. A recording goes to `voice/<file>.mp3` and into `vo
 | priya | laugh | Oh! We made confetti. | priya_oh_we_made_confetti |
 | priya | hm | A longer piece, please. | priya_a_longer_piece_please |
 
-## Short remarks anyone can say (one recording per customer would be ideal)
+## Short remarks, one voice for each group
 
-- Oh!
-- Oh no.
-- Is that all mine?
-- Eep!
-- It is windy up here.
-- Smooth!
-- Brr!
-- Warm. Nice.
-- Wheee!
-- That tickles!
-- Dry it first?
-- Ooh, what colour?
-- Is it blue?
-- Careful, my ear!
-- Fancy!
-- It jumped up!
-- I meant to do that.
-- It is called fashion.
-- Everyone will want this.
+kid = a child of about 9, man = about 35, woman = about 35. Used when a customer has no recording of their own.
+
+| line | files |
+|---|---|
+| Oh! | kid_oh, man_oh, woman_oh |
+| Oh no. | kid_oh_no, man_oh_no, woman_oh_no |
+| Is that all mine? | kid_is_that_all_mine, man_is_that_all_mine, woman_is_that_all_mine |
+| Eep! | kid_eep, man_eep, woman_eep |
+| It is windy up here. | kid_it_is_windy_up_here, man_it_is_windy_up_here, woman_it_is_windy_up_here |
+| Smooth! | kid_smooth, man_smooth, woman_smooth |
+| Brr! | kid_brr, man_brr, woman_brr |
+| Warm. Nice. | kid_warm_nice, man_warm_nice, woman_warm_nice |
+| Wheee! | kid_wheee, man_wheee, woman_wheee |
+| That tickles! | kid_that_tickles, man_that_tickles, woman_that_tickles |
+| Dry it first? | kid_dry_it_first, man_dry_it_first, woman_dry_it_first |
+| Ooh, what color? | kid_ooh_what_color, man_ooh_what_color, woman_ooh_what_color |
+| Is it blue? | kid_is_it_blue, man_is_it_blue, woman_is_it_blue |
+| Careful, my ear! | kid_careful_my_ear, man_careful_my_ear, woman_careful_my_ear |
+| Fancy! | kid_fancy, man_fancy, woman_fancy |
+| It jumped up! | kid_it_jumped_up, man_it_jumped_up, woman_it_jumped_up |
+| It is happening! | kid_it_is_happening, man_it_is_happening, woman_it_is_happening |
+| I meant to do that. | kid_i_meant_to_do_that, man_i_meant_to_do_that, woman_i_meant_to_do_that |
+| It is called fashion. | kid_it_is_called_fashion, man_it_is_called_fashion, woman_it_is_called_fashion |
+| Everyone will want this. | kid_everyone_will_want_this, man_everyone_will_want_this, woman_everyone_will_want_this |
