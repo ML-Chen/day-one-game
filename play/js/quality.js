@@ -13,13 +13,14 @@ export const START=7,TASTE={smoother:17.8,normal:20.5,prettier:35};
 // Small screens never go below a readable number of pixels. The floor still falls a little with every level, so each step down saves something.
 LEVELS.forEach((L,i)=>{L.floor=(.11+.012*i)*1e6;});
 export const pixelRatio=(L,w,h)=>Math.max(.3,Math.min(1.5,Math.sqrt((L.floor||0)/(w*h))),Math.min(L.res,Math.sqrt(L.cap/(w*h))));
-const median=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];};
+// The usual frame time of one second: the middle one, or the average without the slowest twelfth when many frames miss their turn (uneven pictures feel slow too).
+const usual=a=>{const b=[...a].sort((x,y)=>x-y),n=Math.ceil(b.length*11/12);let s=0;for(let i=0;i<n;i++)s+=b[i];return Math.max(b[b.length>>1],s/n);};
 // Pure logic, so it can be tested with fake frame times: feed(ms, nowMs) returns true when the level changed.
 export class Governor{constructor({level=START,taste='normal',onChange=()=>{}}={}){this.level=Math.max(0,Math.min(LEVELS.length-1,level|0));this.taste=taste;this.onChange=onChange;this.buf=[];this.quiet=3500;this.slow=0;this.good=0;this.wait=Array(LEVELS.length).fill(6000);this.limit=0;this.fall=null;this.log=[];this.lastUp=-1e9;this.calm=0;this.win=0;}
   get want(){return Math.max(TASTE[this.taste]||20.5,this.limit);}
   hold(ms=1500){this.quiet=Math.max(this.quiet,ms);this.buf.length=0;this.win=0;}
   set(l,now,why){l=Math.max(0,Math.min(LEVELS.length-1,l));if(l===this.level)return false;this.log.push([Math.round(now),this.level,l,why]);this.level=l;this.buf.length=0;this.win=0;this.quiet=700;this.slow=0;this.good=0;this.calm=0;this.onChange(l);return true;}
-  feed(ms,now){if(ms>250||ms<=0)return false;if(this.quiet>0){this.quiet-=ms;return false;}this.buf.push(ms);this.win+=ms;if(this.win<1000||this.buf.length<12)return false;const m=median(this.buf);this.buf.length=0;this.win=0;this.med=m;this.calm+=1000;
+  feed(ms,now){if(ms>250||ms<=0)return false;if(this.quiet>0){this.quiet-=ms;return false;}this.buf.push(ms);this.win+=ms;if(this.win<1000||this.buf.length<12)return false;const m=usual(this.buf);this.buf.length=0;this.win=0;this.med=m;this.calm+=1000;
     if(m>this.want){this.good=0;this.slow++;const bad=m>this.want*1.75;if(!bad&&this.slow<2)return false;
       // a step up that did not work: go back and wait longer before the next try
       if(now-this.lastUp<9000)this.wait[this.level]=Math.min(this.wait[this.level]*2.5,600000);

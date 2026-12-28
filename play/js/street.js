@@ -7,6 +7,7 @@ import {ROOT} from './assets.js';
 import {artSheet,leafSheet,SHOPS,LEAF,rng} from './street-art.js';
 import * as K from './street-kit.js';
 import * as F from './street-fun.js';
+import {createFinds} from './street-finds.js';
 const TAU=Math.PI*2,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lerp=(a,b,t)=>a+(b-a)*t,wait=()=>new Promise(r=>setTimeout(r,0));
 const UP=V(0,1,0),H=(x,z)=>{const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);};
 
@@ -99,7 +100,7 @@ export function createStreet({scene,nav,mat,glowMat,P,U,G=null,on=null}){
   for(const p of D.rail||[]){const[x,y,z,ry,s]=p;put('rail',x,y,z,ry,s,1,1);if(H(x,z)<.12)S.posts.push({x,y:1.28,z});}
   for(const p of D.aboard||[]){put('aboard'+p[5]%8,p[0],p[1],p[2],p[3]);solid(p[0],p[2],.3,1);}
   for(const n of['stage','piano','scope','board','fountain'])for(const p of D[n]||[]){const[x,y,z,ry]=p;put(n,x,y,z,ry);if(n==='fountain')solid(x,z,2.3,.6);else if(n==='piano'){for(const u of[-.5,0,.5]){const[a,b]=loc(p,u,0);solid(a,b,.36);}const[a,b]=loc(p,0,.95);S.seats.push({x:a,z:b,ry:ry+Math.PI,y:y+.5,k:'piano'});}else if(n==='board')for(const u of[-.6,-.2,.2,.6]){const[a,b]=loc(p,u,0);solid(a,b,.2);}else if(n==='scope')solid(x,z,.22);
-    const d=n==='fountain'?3:n==='piano'?1.7:n==='stage'?2.6:n==='scope'?.7:1.2,[a,b]=n==='scope'?loc(p,0,-d):loc(p,0,d);S.spots.push({kind:{scope:'view',stage:'musician',board:'notice'}[n]||n,x:a,z:b,ry:n==='scope'?ry:ry+Math.PI,at:{x,z,ry}});}
+    const d=n==='fountain'?3:n==='piano'?1.7:n==='stage'?2.6:n==='scope'?.7:1.2,[a,b]=loc(p,0,d);S.spots.push({kind:{scope:'view',stage:'musician',board:'notice'}[n]||n,x:a,z:b,ry:ry+Math.PI,at:{x,z,ry}});}
   for(const p of D.stack||[]){put('stack',p[0],p[1],p[2],p[3]);solid(p[0],p[2],.42);steams.push([p[0],p[1]+2.35,p[2],.3,1.5]);}
   for(const p of D.chimes||[]){put('chimes',p[0],p[1],p[2],p[3]);for(const u of[-1,-.4,.4,1]){const[a,b]=loc(p,u,0);solid(a,b,.12);}const[a,b]=loc(p,0,1);S.spots.push({kind:'chimes',x:a,z:b,ry:p[3]+Math.PI});}
   for(const p of D.balloons||[]){put('balloons',p[0],p[1],p[2],p[3]);solid(p[0],p[2],.55);const[a,b]=loc(p,0,1.2);S.spots.push({kind:'balloons',x:a,z:b,ry:p[3]+Math.PI});}
@@ -168,7 +169,7 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
   const shMat=new THREE.MeshBasicMaterial(),mkS=(g,n)=>{const m=new THREE.InstancedMesh(g,shMat,n);m.frustumCulled=false;m.layers.set(3);m.count=0;scene.add(m);return m;};
   const shT=mkS(K.treeShade(0).done(),24),shB=mkS(new THREE.BoxGeometry(1,1,1),90),shU=mkS(new THREE.ConeGeometry(1,.34,10),40);
   // ---------- choose what to draw ----------
-  const dist=[.42,.58,.74,.88,1,1.18],act=new Set();let T=0,lx=1e9,lz=1e9,lt=-9,lq=-1;const M=new THREE.Matrix4(),M2=new THREE.Matrix4();
+  const dist=[.42,.58,.74,.88,1,1.18],act=new Set();let FI=null,T=0,lx=1e9,lz=1e9,lt=-9,lq=-1;const M=new THREE.Matrix4(),M2=new THREE.Matrix4();
   function sees(ax,az,bx,bz,L){const dx=(bx-ax)/L,dz=(bz-az)/L;let t=1.5;const e=L-5;while(t<e){const b=bldDist(ax+dx*t,az+dz*t);if(b<-.55)return false;t+=Math.max(1.1,b*.95);}return true;}
   let tris=0;
   function refresh(px,pz){const f=dist[level]??1,maxR=250*f,ci=Math.floor((px-maxR)/CS),cj=Math.floor((px+maxR)/CS),di=Math.floor((pz-maxR)/CS),dj=Math.floor((pz+maxR)/CS);tris=0;let nb=0,ns=[0,0,0];const now=T,todo=[];
@@ -189,6 +190,7 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
     if(todo.length>200)todo.sort((a,b)=>a.d-b.d);
     for(const o of todo){const g=o.k.L[o.want],R=o.k.R*f;let ok=true;for(const[b,key,gid]of[[B,'o',g.o],[L,'l',g.l]]){if(gid<0){if(o[key]>=0){drop(b,o[key]);o[key]=-1;}continue;}if(o[key]<0){const id=slot(b,gid);if(id<0){ok=false;continue;}o[key]=id;b.setMatrixAt(id,o.m);}else b.setGeometryIdAt(o[key],b.ids[gid]);paint(b,o[key],o.c,R);}
       o.lod=ok?o.want:-1;o.q=f;act.add(o);}
+    for(const f of FI?.list||[])if(Math.hypot(f.x-px,f.z-pz)<52){f.K.blob?.forEach(([a,b,r])=>{const[u,v]=f.q.w(a,b);if(nb<NB)blob.setMatrixAt(nb++,M.makeScale(r,1,r).setPosition(u,f.y+.025,v));});f.K.cast?.forEach(([w,h,e,a,b,c])=>{if(ns[1]<90)shB.setMatrixAt(ns[1]++,M2.multiplyMatrices(f.q.base,M.makeScale(w,h,e).setPosition(a,b,c)));});}
     blob.count=nb;blob.instanceMatrix.needsUpdate=true;[shT,shB,shU].forEach((m,i)=>{m.count=ns[i];m.instanceMatrix.needsUpdate=true;});S.stats.around=act.size;S.stats.trianglesAround=tris;}
   // ---------- boats, kites and the plane travel; one more drawing call ----------
   const ms=[],mg=[];const mover=(g,n,fn)=>{const i=mg.push(g.o.done())-1;for(let k=0;k<n;k++)ms.push({g:i,k,fn});};
@@ -219,7 +221,7 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
   const aroundMe=(x,z,R_,f)=>{for(let i=Math.floor((x-R_)/CS);i<=Math.floor((x+R_)/CS);i++)for(let j=Math.floor((z-R_)/CS);j<=Math.floor((z+R_)/CS);j++)for(const o of cells.get(i*4096+j)||[])if(o.t)f(o,Math.hypot(o.x-x,o.z-z));};
   go.touch=o=>{const t=now();if(o.cool>t)return false;o.cool=t+.35;o.t.f(o);return true;};
   // tap: a ray from the finger; the nearest thing it passes closely answers
-  go.tap=(ray,max=16)=>{let b=null,bd=1e9;const v=V();aroundMe(P.x,P.z,max,(o,d)=>{if(d>max)return;const top=/tree|lamp|shop|carousel/.test(o.k.name)?3.4:1.8;for(const y of[.4,1.1,1.8,2.6,3.4]){if(y>top)break;v.set(o.x,o.y+y,o.z);const t=v.clone().sub(ray.origin).dot(ray.direction);if(t<0)continue;const e=ray.distanceToPoint(v),r=o.t.r*(/shop|carousel/.test(o.k.name)?1:.8)+.1;if(e<r&&t+e*3<bd){bd=t+e*3;b=o;}}});if(b)go.touch(b);return b&&b.k.name;};
+  go.tap=(ray,max=16)=>{let b=null,bd=1e9;const v=V();aroundMe(P.x,P.z,max,(o,d)=>{if(d>max)return;const top=/tree|lamp|shop|carousel/.test(o.k.name)?3.4:1.8;for(const y of[.4,1.1,1.8,2.6,3.4]){if(y>top)break;v.set(o.x,o.y+y,o.z);const t=v.clone().sub(ray.origin).dot(ray.direction);if(t<0)continue;const e=ray.distanceToPoint(v),r=o.t.r*(/shop|carousel/.test(o.k.name)?1:.8)+.1;if(e<r&&t+e*3<bd){bd=t+e*3;b=o;}}});let f=null;for(const q of FI?.list||[]){if(Math.hypot(q.x-P.x,q.z-P.z)>max)continue;for(const y of q.type==='mouse'?[.25]:/hop|puddles|puffs/.test(q.type)?[.05]:[.4,1.1,1.8]){v.set(q.x,q.y+y,q.z);const t=v.clone().sub(ray.origin).dot(ray.direction);if(t<0)continue;const e=ray.distanceToPoint(v);if(e<Math.min(1.1,q.r*.6)&&t+e*3-.6<bd){bd=t+e*3-.6;f=q;}}}if(f){FI.touch(f);return 'find '+f.type;}if(b)go.touch(b);return b&&b.k.name;};
   {let dn=null;const C=()=>G?.camera,rc=new THREE.Raycaster(),el=G?.renderer?.domElement;if(el){addEventListener('pointerdown',e=>{dn=e.target===el||el.contains(e.target)?[e.clientX,e.clientY,performance.now()]:null;},{passive:true});addEventListener('pointerup',e=>{if(!dn||performance.now()-dn[2]>320||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>12||P.place&&P.place!=='city')return;const r=el.getBoundingClientRect();rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),C());go.tap(rc.ray);},{passive:true});}}
   // rides: where the seat is at this moment
   let rideT=-9;go.ride=(kind,i=0)=>{rideT=T;if(kind==='carousel'){const c=(D.carousel||[])[0];if(!c)return null;const h=F.HORSES[(i|0)%F.HORSES.length],a0=h[1],a=a0+now()*F.TURNS*6,k=Math.floor((Math.atan2(Math.sin(a0),Math.cos(a0))+3.14159)/.785398),x=Math.cos(a)*h[0],z=Math.sin(a)*h[0],[X,Z]=loc(c,x,z);const[U_,W_]=loc(c,Math.cos(a+.30)*8.5,Math.sin(a+.30)*8.5);return{x:X,z:Z,y:c[1]+1.18+Math.sin(now()*1.9+k*2.4)*.16-K.SEAT,ry:c[3]-a,cam:[U_,c[1]+1.75,W_]};}
@@ -237,6 +239,9 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
   const sg=new Map();for(const q of S.seats)if(q.y-.15<.62&&q.k!=='piano'){const k=Math.floor(q.x/4)*4096+Math.floor(q.z/4);let c=sg.get(k);if(!c)sg.set(k,c=[]);c.push(q);}
   let sit=null,sitT=0;const findSeat=()=>{let b=null,bd=1.7;const i0=Math.floor(P.x/4),j0=Math.floor(P.z/4),who=G?.mods?.life?.people||[];for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of sg.get((i0+i)*4096+j0+j)||[]){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d>=bd)continue;if(who.some(w=>Math.hypot((w.x??w.root?.position.x??1e9)-q.x,(w.z??w.root?.position.z??1e9)-q.z)<.5))continue;bd=d;b=q;}sit=b;};
   if(G?.act)G.act({get x(){return sit?sit.x:1e9;},get z(){return sit?sit.z:1e9;},r:1.7,icon:'sit',label:'Sit',pri:-.8,place:'city',when:()=>!!sit&&!G.busy&&!P.sit&&!P.lock,fn:()=>{const q=sit;if(q)G.ride?.(()=>({x:q.x,y:q.y-K.SEAT,z:q.z,ry:q.ry}));}});
+  // surprises far from Stone Street (street-finds.js): one button that follows the nearest one
+  FI=createFinds({D:D.find||[],G,P,batch,mat:mSolid,paint,solid,say,puff,now});S.finds=FI.list;S.touchFind=FI.touch;let fnd=null;
+  if(G?.act)G.act({get x(){return fnd?fnd.x:1e9;},get z(){return fnd?fnd.z:1e9;},get r(){return fnd?fnd.r:0;},get icon(){return FI.icon(fnd);},get label(){return FI.label(fnd);},pri:-.4,place:'city',when:()=>!!fnd&&!G.busy&&!P.sit&&!P.lock&&!(fnd.q.t>=0),fn:()=>{fnd&&FI.touch(fnd);}});
   let lastX=P.x,lastZ=P.z,chi=-1,wet=0,brush=0;
   const feel=dt=>{const vx=(P.x-lastX)/Math.max(dt,.001),vz=(P.z-lastZ)/Math.max(dt,.001),sp=Math.hypot(vx,vz);lastX=P.x;lastZ=P.z;if(sp>25||P.place&&P.place!=='city')return;if((sitT-=dt)<0){sitT=.25;if(!G?.seat)findSeat();}const t=now();if((wet-=dt)<0)for(const s of sprays){const a=(P.x-s.x)*Math.sin(s.ry)+(P.z-s.z)*Math.cos(s.ry),b=Math.abs((P.x-s.x)*Math.cos(s.ry)-(P.z-s.z)*Math.sin(s.ry));if(a>.3&&a<3.9&&b<.5+a*.25){wet=.45;drops(P.x,.9,P.z,18,1.8);if(sp>.3)say('splash',s);}}
     brush-=dt;aroundMe(P.x,P.z,3,(o,d)=>{const n=o.k.name;if(n==='chimes'){const lx=(P.x-o.x)*Math.cos(o.ry)-(P.z-o.z)*Math.sin(o.ry),lz=(P.x-o.x)*Math.sin(o.ry)+(P.z-o.z)*Math.cos(o.ry);if(Math.abs(lz)<.95&&Math.abs(lx)<1){const k=clamp(Math.round((lx+.77)/.22),0,7);if(k!==chi&&sp>.3){chi=k;go.shake(o.x+Math.cos(o.ry)*lx,o.z-Math.sin(o.ry)*lx,.8);emit('piano',o.x,o.z,SCALE[k]);}}return;}
@@ -246,7 +251,7 @@ void main(){float d=length(vQ);vec3 c;float a;float sh=citySun(vP+vec3(0,.3,0)),
     for(const h of uHit.value)if(h.w>0){h.z+=dt;if(h.z>2.8)h.w=0;}if(T-rideT>.3)uSw.value.z=Math.max(0,uSw.value.z-dt*.12);
     {const t=now();let c=0;for(let i=0;i<NBST;i++)if(ends[i]&&ends[i]<t){ends[i]=0;PA.pT.array[i*4+2]=PA.pT.array[i*4+3]=0;PA.pC.array[i*4+3]=0;c=1;}if(c)PA.pT.needsUpdate=PA.pC.needsUpdate=true;}
     Mv.visible=p.x>330||p.z>880||p.x<-200;if(Mv.visible&&((mvT-=dt)<0||level>2)){mvT=.06;move(now());}
-    if(p===P)feel(dt);};
+    if(p===P)feel(dt);if(FI){fnd=FI.nearest();FI.update(dt);}};
   go.shake=(x,z,k=1)=>{let b=uHit.value[0];for(const h of uHit.value)if(h.w<=0||h.z>b.z)b=h;b.set(x,z,0,k);};
-  S.items=items;S.meshes={B,L,Mv,lines,fx,blob};S.touch=go.touch;S.react=REACT;S.update(0,P);return S;})().catch(e=>{console.error('street',e.stack||e);});
+  S.items=items;S.meshes={B,L,Mv,lines,fx,blob,finds:FI.mesh};S.touch=go.touch;S.react=REACT;S.update(0,P);return S;})().catch(e=>{console.error('street',e.stack||e);});
   return S;}

@@ -13,7 +13,7 @@ export function createOpening(ctx){const {G,P,cam,S,I,UI,Snd,Marks,nav}=ctx,{sfx
   api.update=dt=>{if(t>=0){/* real time, so the film is as long on a slow computer; and no film at all if pictures come too slowly */const n=performance.now(),ms=real?n-real:0;real=n;if(!manual)dt=Math.min(.3,Math.max(dt,ms/1000));if(!manual&&ms>300&&++slow>3)t=D;t+=dt;
       if(step===0&&t>1.45){step=1;const x=P.x-Math.sin(P.ry)*1.9,z=P.z-Math.cos(P.ry)*1.9;G.animals?.scatter?.(x,z);sfx('cheer',.35);P.emote='cheer';P.emoteT=1.1;}
       if(step===1&&t>2.5){step=2;Marks.lightTrail?.();}
-      if(t>=D||t>1.2&&(I.any&&(I.mx||I.my||I.jump||I.act))){if(step<2)Marks.lightTrail?.();t=-1;P.lock=false;G.view=null;{const hud=document.querySelector('#hud');if(hud)hud.hidden=false;}P.emote=null;hT=S.shifts?0:1.6;px=P.x;pz=P.z;}}
+      if(t>=D||t>1.2&&(I.any&&(I.mx||I.my||I.jump||I.act))){if(step<2)Marks.lightTrail?.();t=-1;P.lock=false;G.view=null;{const hud=document.querySelector('#hud');if(hud)hud.hidden=false;}P.emote=null;hT=S.shifts?0:1.6;if(S.shifts&&!G.quest&&!G.busy)G.chooseNext?.(true);px=P.x;pz=P.z;}}
     else if(hT>0){if(Math.hypot(P.x-px,P.z-pz)>1.2){hT=0;dropHint();}else if((hT-=dt)<=0){showHint();hT=0;moved=1;}}
     else if(moved&&(Math.hypot(P.x-px,P.z-pz)>1||G.busy||UI.ui.panelOpen||G.intro)){moved=0;dropHint();}};
   // small portraits of the people who talk, made once from their own models

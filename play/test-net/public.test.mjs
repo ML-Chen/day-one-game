@@ -26,7 +26,14 @@ await test('invite link: a second browser program gets in', async () => {
   let seen = 'the game does not show friends yet';
   if (await game(A)) { await A.click('[data-act=close]'); await until('friends are drawn', async () => (await Promise.all([A, B].map(game))).every(g => g.friends.length === 1 && g.friends[0].drawn), 30000);
     await B.evaluate(() => { const g = window.__g; g.bot = I => { I.y = 1; I.z = 1; }; g.P.x += 3; }); await sleep(3000); const [a, c] = await Promise.all([A, B].map(game)), d = Math.hypot(a.friends[0].x - c.me[0], a.friends[0].z - c.me[1]); check(d < 3, `B stands ${d.toFixed(1)} m from where A sees it`); check(Math.abs(a.hour - c.hour) < 0.5, 'different time of day');
-    seen = `both see each other in the game, ${d.toFixed(2)} m apart from the true place, clocks ${(Math.abs(a.hour - c.hour) * 60).toFixed(0)} game minutes apart`; await A.evaluate(() => window.__g.UI.ui.onInvite()); }
+    seen = `both see each other in the game, ${d.toFixed(2)} m apart from the true place, clocks ${(Math.abs(a.hour - c.hour) * 60).toFixed(0)} game minutes apart`; 
+    if (await A.evaluate(() => !!window.__g.together)) {      // a shift together, over the real connection
+      const wake = p => p.evaluate(() => { const g = window.__g; g.mods.opening && g.I && (g.I.any = true); }); await wake(A); await wake(B); await sleep(5000); if (await A.evaluate(() => window.__g.UI.ui.panelOpen)) await A.evaluate(() => window.__g.UI.closePanel());
+      await A.evaluate(() => window.__g.together.work()); await B.waitForSelector('.tg-card [data-a=yes]', { timeout: 20000 }); const t1 = Date.now(); await B.click('.tg-card [data-a=yes]');
+      await until('both at work', async () => (await Promise.all([A, B].map(p => p.evaluate(() => { const s = window.__g.together.coop.shift.state; return !!window.__g.together.job?.joined && s?.team.length === 2 && s.orders.length > 1 && window.__g.mods.cafe.orders().length > 0; })))).every(Boolean), 30000);
+      seen += `; at work together ${Date.now() - t1} ms after "yes"`; await B.evaluate(() => window.__g.together.coop.shift.leave()); await A.evaluate(() => window.__g.together.coop.shift.leave());
+    }
+    await A.evaluate(() => window.__g.UI.ui.onInvite()); }
   await B.context().close(); return `in after ${ms} ms; ${w}; ${seen}`; });
 await test('picture code: typed in on the second browser, the first says yes', async () => {
   await until('a free place', async () => (await A.$$eval('.lo-slot.lo-full', l => l.length)) === 6, 20000);

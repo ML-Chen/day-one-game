@@ -137,4 +137,4 @@ const CITIES = [
  ['Hong Kong','Free, official, whole territory','An option. People there mostly speak Cantonese.'],
  ['The Moon','Free, from NASA','A late trip to a base near the south pole.'],
 ];
-const OPEN = ['Is Day One the right name?','Should Shanghai come second, or wait until the first day in New York is proven fun?','Should the first version run only in a web browser? I recommend yes, because kids can open it from a link.'];
+const OPEN = ['Is Day One the right name?','Should Shanghai come second, or wait until the first day in New York is proven fun?'];

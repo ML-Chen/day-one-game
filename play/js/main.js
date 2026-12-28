@@ -51,7 +51,7 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
     if(G.intro){introCam(camera,T);}if(G.camera2)G.camera2(camera,dt);Marks.tickMarks(dt,camera,T);(Snd.mod()?.update?soundTick:oldTick)(dt);endFrame();
     if((posT-=dt)<0){posT=3;if(P.place==='city'&&!P.air&&nav.walkDist(P.x,P.z)>.5){S.pos=[+P.x.toFixed(1),+P.z.toFixed(1)];save();}}
     Shadow.flushBlobs();if(G.norender)return;renderer.info.reset();try{Shadow.renderShadow(renderer,G.room||scene);}catch(e){if(!G.shBad){G.shBad=1;note('shadow',e);}Shadow.setShadowSize(0);}const sc=G.room||scene;if(glow?.render)glow.render(sc,camera);else renderer.render(sc,camera);if(G.afterRender){const f=G.afterRender;G.afterRender=null;try{f(renderer.domElement);}catch(e){note('picture',e);}}if(Marks.over.children.length&&!G.photo){renderer.setRenderTarget(null);renderer.autoClear=false;renderer.render(Marks.over,camera);renderer.autoClear=true;}};G.frame=frame;
-  const oldTick=dt=>Snd.tickSound(dt,{water:clamp((P.x-420)/200),night:World.world.night||0,out:P.place==='city'}),soundTick=dt=>{try{Snd.mod().update(dt,{x:P.x,z:P.z,speed:P.sp,hour,camYaw:cam.yaw,place:P.place,indoors:P.place!=='city'&&P.place!=='roof'&&P.place!=='pool',water:clamp((P.x-420)/200),surface:P.place==='roof'||P.place==='pool'?'wood':nav.isRoad(P.x,P.z)?'asphalt':undefined,street:G.mods.street,activity:G.activity||null});}catch(e){if(!G.sndBad){G.sndBad=1;note('sound',e);}}};
+  const oldTick=dt=>Snd.tickSound(dt,{water:clamp((P.x-420)/200),night:World.world.night||0,out:P.place==='city'}),soundTick=dt=>{try{Snd.mod().update(dt,{x:P.x,z:P.z,speed:P.sp,hour,camYaw:cam.yaw,place:P.place,indoors:P.place!=='city'&&P.place!=='roof'&&P.place!=='pool',water:clamp((P.x-420)/200),surface:P.place==='roof'||P.place==='pool'?'wood':nav.isRoad(P.x,P.z)?'asphalt':undefined,street:G.mods.street,activity:G.activity||null,float:!!G.mods.pool?.floating});}catch(e){if(!G.sndBad){G.sndBad=1;note('sound',e);}}};
   const loop=t=>{const ms=t-last;last=t;if(!document.hidden)gov.feed(ms,t);try{frame(clamp(ms/1000,.001,.05));}catch(e){if((loop.bad=(loop.bad||0)+1)<4)note('frame',e);}if(!G.stop)requestAnimationFrame(loop);};
   G.ready=true;if(!q.has('manual'))requestAnimationFrame(t=>{last=t;loop(t);});else frame(.016);
   // everything below may arrive a little later
@@ -66,7 +66,7 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
   await plug('animals','./animals.js',async m=>{const a=await m.createAnimals({renderer,scene,nav,mat,P,U,World,camera,spots:G.mods.street,on:(t,i)=>{if(i.d<30)Snd.sfx(t,Math.max(.1,1-i.d/30),clamp((i.x-P.x)/20,-1,1));}});const u=a.update.bind(a);a.update=dt=>u(dt,{P,people:people(),cars:traffic?.cars||[],pets:G.pets||[]});G.animals=a;G.PIGEONS=m.PIGEONS;if(G.intro)run(G.mods.opening,'gather');return a;});
   await plug('quests','./quests.js',m=>m.createQuests(ctx));
   await plug('mypet','./mypet.js',m=>m.createMyPet(ctx));
-  if(new URLSearchParams(location.search).has('pool'))await plug('pool','./pool.js',m=>m.createPool(ctx)); // being tested
+  await plug('pool','./pool.js',m=>m.createPool(ctx));
   World.loadFar().then(()=>{G.far=true;}).catch(e=>{G.far=true;note('far',e);});World.loadSkies().catch(e=>note('skies',e));
   G.all=true;}
 boot().catch(e=>{console.error(e.stack||e);window.__fail=String(e.stack||e);const l=$('#load');if(l)l.innerHTML='<div class="card" style="text-align:center"><p>Oops. Let\'s try again.</p><button class="btn" onclick="location.reload()">Again</button></div>';});

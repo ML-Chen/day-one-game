@@ -74,3 +74,10 @@ body.free .mute{right:calc(80px + env(safe-area-inset-right))}body.free .home{ri
 .line.up{bottom:calc(152px + env(safe-area-inset-bottom))}.line.up1{bottom:calc(88px + env(safe-area-inset-bottom))}
 @media (min-aspect-ratio:1/1){body.free .line.up,body.free .line.up1{bottom:18px}}
 @media (max-aspect-ratio:1/1){.rail{flex-direction:column;gap:12px;left:4px}.ticket{width:58px;padding:7px 3px 5px}.ticket .who img{width:28px;height:28px}.ticket .big{width:40px!important;height:40px!important}.ticket .dish span{width:27px;height:27px}}
+/* a phone held sideways: words stand beside the board, never on it */
+@media (min-aspect-ratio:1/1) and (max-height:430px){.line,.line.up,.line.up1{left:calc(16px + env(safe-area-inset-left));bottom:14px!important;transform:none;max-width:25vw;font-size:17px;padding:8px 14px;border-radius:16px}body.free .line{left:calc(124px + env(safe-area-inset-left));max-width:18vw;font-size:15px}}
+/* wide pictures: the small trays stand at the edges, so board and plate stay in sight */
+@media (min-aspect-ratio:1/1){.shelf.few,.shelf.few.alone{left:0;right:auto;top:50%;bottom:auto;padding:10px 7px 10px calc(7px + env(safe-area-inset-left));border-radius:0 18px 18px 0;transform:translate(-130%,-50%)}.shelf.few.on{transform:translate(0,-50%)}.shelf.sauce.few{left:auto;right:0;bottom:auto;padding:10px calc(7px + env(safe-area-inset-right)) 10px 7px;border-radius:18px 0 0 18px;transform:translate(130%,-50%)}.shelf.sauce.few.on{transform:translate(0,-50%)}.shelf.few .row{flex-direction:column}
+body:not(.free) .rail{left:calc(96px + env(safe-area-inset-left))}.line.up1{bottom:18px}}
+@media (min-aspect-ratio:1/1) and (min-height:600px){.shelf.few .it{width:88px;height:84px}.shelf.few .it img{width:78px;height:78px}body:not(.free) .rail{left:calc(118px + env(safe-area-inset-left))}}
+@media (min-aspect-ratio:1/1) and (max-height:430px){body:not(.free) .line{left:calc(88px + env(safe-area-inset-left))!important;max-width:19vw!important}}

@@ -8,6 +8,8 @@ exec 9> .git/release.lock; flock -n 9 || { echo "Another release is running. NOT
 git add -A "${@:-play}" ${1:+} ; [ $# -gt 0 ] || git add -A tools
 # Files listed in .git/hold are not ready: they keep their last pushed version, or stay out if they are new.
 if [ -s .git/hold ]; then while read -r f; do [ -n "$f" ] || continue; git reset -q -- "$f" 2>/dev/null || true; echo "held back: $f"; done < .git/hold; fi
+# A file under .git/overlay goes online in place of the one in the working folder (a small fix while a bigger change is still being tested).
+if [ -d .git/overlay ]; then while read -r f; do git update-index --add --cacheinfo "100644,$(git hash-object -w ".git/overlay/$f"),$f"; echo "from the overlay: $f"; done < <(cd .git/overlay && find . -type f | sed 's#^\./##'); fi
 tree=$(git write-tree); tmp=$(mktemp -d "${TMPDIR:-/tmp}/release.XXXX"); trap 'rm -rf "$tmp"' EXIT
 git archive "$tree" play | tar x -C "$tmp"
 for f in "$tmp"/play/js/*.js; do node --check --input-type=module < "$f" > /dev/null || { echo "syntax problem in $(basename "$f")"; exit 1; }; done

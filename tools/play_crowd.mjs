@@ -1,7 +1,7 @@
 // Bakes all passers-by in tools/play_cast.js into one light crowd: play/people/crowd.bin, crowd.webp, crowd.json (loaded by play/js/crowd.js).
 // node tools/play_crowd.mjs <game folder> <meshoptimizer folder> [only,these,names] [atlas width] [atlas height]
 import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import zlib from 'zlib';
-const require=createRequire('/');const pw=require('playwright');const [,,GAME,MO,only,AW='2048',AH='2048']=process.argv,HERE=path.dirname(new URL(import.meta.url).pathname),OUT=path.join(HERE,'../play/people');
+const require=createRequire('/');const pw=require('playwright');const [,,GAME,MO,only,AW='2048',AH='2048']=process.argv,HERE=path.dirname(new URL(import.meta.url).pathname),OUT=process.env.OUT||path.join(HERE,'../play/people');
 const mime={js:'text/javascript',mjs:'text/javascript',html:'text/html',png:'image/png',json:'application/json'};
 const srv=http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/bake.html'){s.writeHead(200,{'content-type':'text/html'});return s.end('<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>');}
   const f=u.startsWith('/mo/')?path.join(MO,u.slice(4)):u.startsWith('/tools/')?path.join(HERE,u.slice(7)):path.join(GAME,u);fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);s.end();return}s.writeHead(200,{'content-type':mime[f.split('.').pop()]||'application/octet-stream'});s.end(b);});}).listen(0);

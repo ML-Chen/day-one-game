@@ -394,6 +394,57 @@ print('doors kept free: moved',moved,'lamps, took away',gone,'other things')
 PG=(690.6,521.1)                                          # nothing scattered near the gate of the pool
 for k in list(out):
     if k not in('rail','span','sill','escape','ivy','lamp','boat','shop','thrift'):out[k]=[p for p in out[k] if math.hypot(p[0]-PG[0],p[2]-PG[1])>2.9]
+# ---------- 12. surprises: small things to find all over the map (js/street-finds.js) ----------
+# (type, wish x, z, needed radius, where) where: open = on the sidewalk or a square, wall = against a house, rail = at the water
+FINDS=[('scope',245,734,.8,'rail'),('bell',690,597,1.3,'rail'),('flowers',-116,362,1.0,'open'),('puddles',262,404,1.6,'long'),('hop',62,300,2.0,'open'),('phone',452,96,.9,'open'),('choir',-262,214,1.2,'open'),('boats',532,232,1.5,'open'),
+ ('whale',590,330,2.8,'wall'),('mouse',122,472,.5,'wall'),('rocket',-140,548,1.4,'open'),('puffs',228,158,1.0,'open'),('robot',14,92,2.0,'open'),('ducks',-70,868,1.9,'open'),('disco',165,652,2.0,'open'),('cat',-318,600,.8,'wall'),('drums',752,130,1.3,'open'),('gum',-268,96,.8,'open')]
+SOFT=dict(pot=.35,box=.65,bench=.9,cafe=.7,news=.65,trash=.35,rack=.9,aboard=.4,stall=1.2,cart=1.3,bed=1.3,hydrant=.25,mail=.35,stack=.45,chimes=1.1,balloons=.6)
+HARD=dict(tree=.45,lamp=.25,fountain=2.5,swings=2.2,stage=1.7,carousel=5,piano=1.2,board=1.1,spray=2.5,scope=.4,shop=0,thrift=0)
+hard=[(q[0],q[2],r) for k,r in HARD.items() for q in out.get(k,[])];FQ=[]
+def room_for(x,z,r,wall):
+    if at(wd,x,z)<(.05 if wall else r+.15) or at(cars,x,z,1) or at(cd,x,z)<r+.25 or at(xe,x,z,9)<r+2.2 or at(xr,x,z,9)<r+1.5:return False
+    if not wall and (at(bd,x,z,9)<r+.8 or at(pd_,x,z,9)<r+.25):return False
+    if any(math.hypot(x-a,z-b)<c+r for a,b,c in KEEP):return False
+    return not any(math.hypot(x-a,z-b)<c+r+.35 for a,b,c in hard)
+sbox=[(q[0],q[2],q[3],3*q[4]) for q in out['shop']]
+def beside_shop(x,z,r):                                     # does a shop front stand in this piece of wall?
+    for a,b,ry,h in sbox:
+        dx,dz=x-a,z-b;u=dx*math.cos(ry)-dz*math.sin(ry);w=dx*math.sin(ry)+dz*math.cos(ry)
+        if abs(u)<h+r+.15 and -1<w<1.5:return True
+    return False
+railp=[(q[0],q[2],q[3]) for q in out['rail']]
+for kind,wx,wz,r,how in FINDS:
+    best=None
+    if how=='wall':
+        for w in WL:
+            (ax,az),(bx,bz)=w['a'],w['b']
+            if w['L']<2*r+.6 or w['H']<5 or math.hypot((ax+bx)/2-wx,(az+bz)/2-wz)>110:continue
+            for i in range(1,24):
+                t=i/24*w['L']
+                if t<r+.3 or w['L']-t<r+.3:continue
+                x,z=ax+(bx-ax)*i/24,az+(bz-az)*i/24;nx,nz=w['n'];d=math.hypot(x-wx,z-wz)
+                if best and d>=best[0]:continue
+                fx,fz=x+nx*1.3,z+nz*1.3
+                if at(wd,fx,fz)<1.0 or at(cars,fx,fz,1) or at(cd,fx,fz)<.9 or beside_shop(x,z,r) or any(math.hypot(x+nx*.8-a,z+nz*.8-b)<c+r+.5 for a,b,c in hard) or any(math.hypot(x-a,z-b)<c+r for a,b,c in KEEP):continue
+                best=(d,x+nx*.04,z+nz*.04,math.atan2(nx,nz))
+    elif how=='rail':
+        for x0,z0,ry in railp:
+            x,z=x0-math.sin(ry)*1.25,z0-math.cos(ry)*1.25;d=math.hypot(x-wx,z-wz)
+            if (not best or d<best[0]) and not any(math.hypot(x-a,z-b)<c+r+.3 for a,b,c in hard) and math.hypot(x-PG[0],z-PG[1])>8:best=(d,x,z,ry+math.pi)
+    else:
+        for i in range(9000):
+            a_=i*2.39996;q=.5*math.sqrt(i);x,z=wx+math.cos(a_)*q,wz+math.sin(a_)*q
+            ry=off(x,z) if at(bd,x,z,0)<9 else face(x,z)
+            if how=='long':
+                ry=off(x,z);u=(math.cos(ry),-math.sin(ry))
+                if all(room_for(x+u[0]*k,z+u[1]*k,.55,False) for k in(-3,-2,-1,0,1,2,3)):best=(q,x,z,ry);break
+            elif room_for(x,z,r,False):best=(q,x,z,ry);break
+    if not best:print('no place for',kind);continue
+    _,x,z,ry=best;L_=3.4 if how=='long' else r;u=(math.cos(ry),-math.sin(ry))
+    for k,q_ in SOFT.items():                               # small furniture makes room
+        if k in out:out[k]=[p for p in out[k] if not(abs((p[0]-x)*u[0]+(p[2]-z)*u[1])<L_+q_+.3 and abs((p[0]-x)*math.sin(ry)+(p[2]-z)*math.cos(ry))<(1.9 if how=='wall' else r+.6)+q_)]
+    out.setdefault('find',[]).append([round(x,2),round(0 if at(road,x,z,0) else .15,2),round(z,2),round(ry%math.tau,3),kind]);FQ.append((kind,round(x),round(z),'wish %.0f m away'%best[0]))
+print('surprises',FQ)
 out['lamps']=[]
 json.dump(out,open(D+'street.json','w'),separators=(',',':'))
 print({k:len(v) for k,v in out.items()});print('kB',os.path.getsize(D+'street.json')//1024)
