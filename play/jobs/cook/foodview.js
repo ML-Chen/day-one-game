@@ -1,7 +1,9 @@
 // Draws all food with one draw call and keeps colours in step with cooking.
 import * as THREE from 'three';import {uber} from './mat.js';import {V,clamp,lerp,ss,lin,noise} from './geo.js';import {build,slice,KINDS} from './food.js';import {pieces,Piece} from './phys.js';
 export const extra=[];let B,mat;const MV=90000,MI=260000,MM=new THREE.Matrix4(),SC=V(),UP=V();
-export function initFood(scene){mat=uber({key:'food'});B=new THREE.BatchedMesh(110,MV,MI,mat);B.perObjectFrustumCulled=false;B.sortObjects=false;B.frustumCulled=false;B.castShadow=B.receiveShadow=true;scene.add(B);return B;}
+export function initFood(scene){mat=uber({key:'food'});B=new THREE.BatchedMesh(110,MV,MI,mat);B.perObjectFrustumCulled=false;B.sortObjects=false;B.frustumCulled=false;B.castShadow=B.receiveShadow=true;
+  // optimize() forgets to start again from zero when no food is left; this one point never leaves
+  B.addGeometry(toGeo({p:new Float32Array(3),n:new Float32Array(3),c:new Float32Array(3),m:[0,0,0,0],i:new Uint32Array(3)}));scene.add(B);return B;}
 const toGeo=d=>{const g=new THREE.BufferGeometry(),n=d.p.length/3;g.setAttribute('position',new THREE.BufferAttribute(d.p,3));g.setAttribute('normal',new THREE.BufferAttribute(d.n,3));g.setAttribute('color',new THREE.BufferAttribute(d.c,3));const a=new Uint8Array(n*4);for(let i=0;i<n*4;i++)a[i]=clamp(d.m[i])*255;g.setAttribute('aM',new THREE.BufferAttribute(a,4,true));g.setIndex(new THREE.BufferAttribute(d.i,1));return g;};
 function show(P){const g=toGeo(P.D);let id;try{id=B.addGeometry(g);}catch{B.optimize();try{id=B.addGeometry(g);}catch{return false;}}P.gid=id;P.iid=B.addInstance(id);P.c0=P.D.c;P.last=-1;g.dispose();return true;}
 function hide(P){if(P.gid!=null){B.deleteInstance(P.iid);B.deleteGeometry(P.gid);P.gid=null;}}
