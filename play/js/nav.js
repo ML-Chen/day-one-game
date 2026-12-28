@@ -1,7 +1,7 @@
 // Where you can stand. Two half-metre distance maps: distance to the edge of walkable ground, and distance to the nearest building.
 import {gz} from './assets.js';
 let W,H,Q,X0,Z0,X1,Z1,walk,bld,road;const obst=[],cells=new Map(),CS=4;
-export async function loadNav(meta){[W,H,Q]=meta.mask;[X0,Z0,X1,Z1]=meta.rect;const b=new Uint8Array(await gz('data/masks.bin.gz')),n=W*H;
+export async function loadNav(meta){[W,H,Q]=meta.mask;[X0,Z0,X1,Z1]=meta.rect;const b=new Uint8Array(await gz('data/masks.bin')),n=W*H;
   walk=b.subarray(0,n);bld=b.subarray(n,2*n);road=b.subarray(2*n);for(const a of[walk,bld])for(let y=0;y<H;y++){let v=0,o=y*W;for(let x=0;x<W;x++,o++)a[o]=v=(v+a[o])&255;}}
 function samp(a,x,z){const u=(x-X0)*Q-.5,v=(z-Z0)*Q-.5,i=Math.floor(u),j=Math.floor(v);if(i<0||j<0||i>=W-1||j>=H-1)return -1;const f=u-i,g=v-j,o=j*W+i;return((a[o]*(1-f)+a[o+1]*f)*(1-g)+(a[o+W]*(1-f)+a[o+W+1]*f)*g)/28-1;}
 export const walkDist=(x,z)=>samp(walk,x,z),bldDist=(x,z)=>{const d=samp(bld,x,z);return (x<X0+1||z<Z0+1||x>X1-1||z>Z1-1)?8:d;};
