@@ -15,6 +15,12 @@ export const FILM=`
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 filmic(vec3 x,float ex,float sat,vec3 shT,vec3 hiT){x=max(x*ex,0.);float m=max(max(x.r,x.g),max(x.b,1e-4));vec3 h=x/m*aces(vec3(m));x=mix(aces(x),h,.55);
  float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(shT,hiT,smoothstep(.04,.6,l));x=max(mix(vec3(l),x,sat),0.);return pow(min(x,1.),vec3(1./2.2));}
+#define SKIN_G .75
+#define SKIN_P .25
+// The way back: the scene light that the film curve turns into the colour y on the screen. Used for skin, which has to look like the colour the child chose.
+// The brightest channel is solved exactly, the other two with two Newton steps; stable for light skin in full sun too.
+vec3 unfilm(vec3 y,float sat){float l=dot(y,vec3(.2126,.7152,.0722));y=max(l+(y-l)/sat,0.);float Y=clamp(max(y.r,max(y.g,y.b)),1e-4,.965),A=2.43*Y-2.51,B=.59*Y-.03,m=(-B-sqrt(max(B*B-.56*A*Y,0.)))/(2.*A);y=min(y,Y);vec3 r=y/Y;
+ for(int i=0;i<2;i++){vec3 x=r*m,D=x*(2.43*x+.59)+.14,N=x*(2.51*x+.03),d=((5.02*x+.03)*D-N*(4.86*x+.59))/(D*D);r=clamp(r-(.45*N/D+.55*r*Y-y)/(.45*m*d+.55*Y),0.,1.);}return r*m;}
 `;
 // Colours travel from the scene to glow.js in 8 bits: y = sqrt(x/(1+x)). Works on every device, keeps bright lights bright, and edges stay smooth.
 export const CODEC=`
@@ -89,7 +95,7 @@ void main(){vec3 a=uCol*vC;float al=1.;
 #ifndef LEAF
  if(!gl_FrontFacing)N=-N;
 #endif
- vec3 V=normalize(cameraPosition-vP);vec3 em=uEm;float sp=uSpec.x;${o.frag||''}
+ vec3 V=normalize(cameraPosition-vP);vec3 em=uEm;float sp=uSpec.x,skn=0.;${o.frag||''}
  float nl=dot(N,uSun);vec2 lt=cityLit(vP+N*.4+vec3(0,.3,0));
 #ifdef SHV
  float sh=vSh;
@@ -97,8 +103,6 @@ void main(){vec3 a=uCol*vC;float al=1.;
  float sh=lt.x*dynSun(vP+N*.05+uSun*.03);
 #endif
 #ifdef TOON
- // brown and dark skin gets a little more light, so every face is easy to read next to bright clothes
- a*=1.+1.15*exp(-dot(a,vec3(.33))*6.)*smoothstep(.03,.085,a.r-a.b);
  float d=smoothstep(-.05,.22,nl)*.80+smoothstep(.2,.9,nl)*.22;
 #elif defined(LEAF)
  // leaves: calm, natural greens; a warm sun must not turn them neon yellow
@@ -115,9 +119,20 @@ void main(){vec3 a=uCol*vC;float al=1.;
  // things standing on the street are darker toward their foot
  am*=1.-.35*exp(-max(vP.y-.12,0.)*3.5)*step(vP.y,3.)*(1.-.6*max(N.y,0.));
 #endif
- vec3 c=a*(uSunC*d*sh+am+lamp*(.85+.45*max(N.y,0.)));
+ vec3 li=uSunC*d*sh+am+lamp*(.85+.45*max(N.y,0.));
 #ifdef TOON
- {float rim=pow(1.-max(dot(N,V),0.),2.6);c+=(a*.9+.018)*(uSunC*.40*(sh*.75+.12)*smoothstep(-.5,.45,dot(-V,uSun)+.45)+uAmbT*.35+lamp*.5)*rim;}
+ // People and animals keep their own colours: the light on them is limited, so that clothes and fur do not turn pale in the sun.
+ float lm=dot(li,vec3(.3,.5,.2)),ev=max(lm*uExp,1e-3);vec3 ls=mix(li,vec3(lm),.30)*(1.08*(1.-exp(-ev/.70))/ev);if(skn<.5)a=mix(vec3(dot(a,vec3(.2126,.7152,.0722))),a,.93);
+#else
+ vec3 ls=li;
+#endif
+ vec3 c=a*ls;
+#ifdef TOON
+ // Skin shows the colour the child chose, in sun and in shade: the light only makes it a little brighter, darker or warmer.
+ if(skn>.5){float E=max(dot(li,vec3(.3,.55,.15)),1e-4);vec3 y=a*clamp(SKIN_G*pow(E*uExp,SKIN_P),.10,1.08)*mix(vec3(1.),li/E,.16);c=unfilm(y,uSat)/max(uExp,.05);}
+ // dark skin is never made lighter; a soft shine shows the shape of the face
+ {float dk=exp(-dot(a,vec3(.33))*9.)*smoothstep(.012,.04,a.r-a.b);c+=ls*vec3(1.,.86,.74)*dk*.030*pow(max(dot(N,normalize(V+vec3(0.,.55,0.)+uSun*.35)),0.),9.);}
+ {float rim=pow(1.-max(dot(N,V),0.),2.6);c+=(a*.9+.018)*(uSunC*.26*(sh*.75+.12)*smoothstep(-.5,.45,dot(-V,uSun)+.45)+uAmbT*.35+lamp*.5)*rim;}
 #endif
  vec3 h=normalize(V+uSun);c+=uSunC*sp*pow(max(dot(N,h),0.),uSpec.y)*(uSpec.y+2.)*.12*sh*step(0.,nl);
 #ifdef GLOSS

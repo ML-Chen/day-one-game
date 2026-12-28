@@ -40,14 +40,19 @@ export async function loadCrowd({scene,base='people/'}={}){
   frag:`{t.a=1.;al=1.;float k=floor(vK+.5);
    if(k==5.&&vHue!=0.){float y=dot(a,vec3(.299,.587,.114)),i=dot(a,vec3(.596,-.274,-.322)),q=dot(a,vec3(.211,-.523,.312)),c=cos(vHue),s=sin(vHue),i2=i*c-q*s,q2=i*s+q*c;a=max(vec3(y+.956*i2+.621*q2,y-.272*i2-.647*q2,y-1.106*i2+1.703*q2),0.);}
    if(k==3.&&vHair>.5){int j=int(vHair+.5);vec3 t=j==1?vec3(.045,.03,.026):j==2?vec3(.13,.07,.04):j==3?vec3(.30,.16,.07):j==4?vec3(.42,.12,.045):j==5?vec3(.62,.42,.18):vec3(.36,.35,.36);a=t*(.55+.9*smoothstep(0.,.5,sqrt(dot(a,vec3(.34)))));}
-   if(k==1.||k==2.)a=mix(a,a*vec3(1.10,1.0,.96),.6);
+   if(k==1.||k==2.)skn=1.;
    if(k==3.){float hb=dot(N,normalize(V+vec3(0.,1.25,0.)));float hs=smoothstep(.80,.90,hb)*(1.-smoothstep(.95,.985,hb))*(1.-smoothstep(.80,.97,N.y));a=mix(a,a*1.5+vec3(.05,.045,.04),hs*.7);}
    if(k==4.)em+=a*.10*(uAmbS+.2);sp=0.;}`});m.vertexShader=DECL+m.vertexShader;
  const depth=new THREE.ShaderMaterial({side:THREE.DoubleSide,uniforms:{uBones:{value:boneTex}},vertexShader:DECL+'void main(){vec4 w;vec3 n;crowdPos(w,n);gl_Position=projectionMatrix*viewMatrix*w;}',fragmentShader:'void main(){gl_FragColor=vec4(1.);}'});
- const batch=new THREE.BatchedMesh(MAXI,tv,ni,m);batch.name='crowd';batch.frustumCulled=false;batch.sortObjects=true;batch.userData.depth=depth;batch.layers.enable(3);const gid={};pieces.forEach((g,i)=>{const[w,l,n]=cut[i];(gid[n]??=[]).push(batch.addGeometry(g,g.attributes.position.count,g.index.count));g.dispose();});scene?.add(batch);batch.setColorAt(batch.addInstance(0),C4.set(0,0,0,0));batch.setVisibleAt(0,false);
+ const batch=new THREE.BatchedMesh(MAXI,tv,ni,m);batch.name='crowd';batch.frustumCulled=false;batch.sortObjects=true;batch.userData.depth=depth;batch.layers.enable(3);const gid={};pieces.forEach((g,i)=>{const[w,l,n]=cut[i];(gid[n]??=[]).push(batch.addGeometry(g,g.attributes.position.count,g.index.count));g.dispose();});scene?.add(batch);
+ // in the shadow picture (seen without perspective from the sun) everybody is drawn with the simplest body
+ {const draw=batch.onBeforeRender;batch.onBeforeRender=function(r,s,c,...o){const sh=c.isOrthographicCamera;if(sh)for(const h of all){const g=gid[h.who];batch.setGeometryIdAt(h.id,g[3]??g[2]);}draw.call(this,r,s,c,...o);if(sh)for(const h of all)batch.setGeometryIdAt(h.id,gid[h.who][h.lod]);};}
+ batch.setColorAt(batch.addInstance(0),C4.set(0,0,0,0));batch.setVisibleAt(0,false);
  // ---- everybody
  const all=[],rows=Array.from({length:MAXP},(_,i)=>MAXP-1-i),used={};let detail=4,budget=95e3,near=8,far=22,T=0,tick=0;
- const crowd={ready:true,mesh:batch,people:all,list:Object.entries(H.who).map(([who,w])=>({who,tags:w.tags,height:w.h,voice:w.voice||VOICE[w.tags[0]]||'adult',wheel:!!w.wheel})),anims:Object.keys(MOVES),props:Object.keys(H.props),stats:{people:0,tris:0,ms:0}};
+ const every1=Object.entries(H.who).map(([who,w])=>({who,tags:w.tags,height:w.h,voice:w.voice||VOICE[w.tags[0]]||'adult',wheel:!!w.wheel}));
+ // list = people for the street. The swimmers and the lifeguard (tag 'pool') are only in 'everyone', so nobody walks to work in a swim cap.
+ const crowd={ready:true,mesh:batch,people:all,everyone:every1,list:every1.filter(q=>!q.tags.includes('pool')),anims:Object.keys(MOVES),props:Object.keys(H.props),stats:{people:0,tris:0,ms:0}};
  crowd.setQuality=d=>{detail=clamp(d|0,0,5);budget=[34e3,48e3,64e3,82e3,105e3,170e3][detail];near=[3.5,4.5,5.5,7,9,13][detail];far=[12,14,17,20,24,34][detail];};crowd.setQuality(4);
  const rd=(f,i,q)=>{const o=f*FS+i*4;return q.set(FRM[o]/32767,FRM[o+1]/32767,FRM[o+2]/32767,FRM[o+3]/32767);};
  // clip c at phase ph into quaternion array out; arms: 0 whole body, 1 right arm, 2 left arm, 3 both

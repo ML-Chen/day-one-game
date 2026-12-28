@@ -14,13 +14,13 @@ Day One is free and open source (MIT license, see the LICENSE file of the reposi
 
 Music: original, written note by note for Day One. The score is in `js/sound.js`.
 
-The instrument notes in `audio/fx/` (piano, harp, vibraphone, flute, clarinet, bassoon, tenor saxophone, muted trumpet, trombone, double bass, pizzicato and bowed strings, glockenspiel, marimba, kalimba, drums and small percussion) come from two free sample libraries. Both are released under CC0 1.0 (public domain), and no credit is required. Thank you all the same:
+The instrument notes in `audio/fx/` (piano, harp, vibraphone, flute, clarinet, bassoon, tenor saxophone, muted trumpet, trombone, double bass, pizzicato and bowed strings, glockenspiel, marimba, kalimba, drums, small percussion and a ball whistle) come from two free sample libraries. Both are released under CC0 1.0 (public domain), and no credit is required. Thank you all the same:
 
 - VSCO 2 Community Edition by Versilian Studios: https://github.com/sgossner/VSCO-2-CE
 - Versilian Community Sample Library (VCSL): https://github.com/sgossner/VCSL
 
 The notes were shortened, tuned, evened out in loudness and packed together for the web.
 
-The jingles and a few effects also use these notes: right and wrong answers, picking something up, fanfares, race countdown, pigeon photo, shop door, bicycle bell, the street piano, and the small clicks inside the coins, cash register, camera, rubber stamp and café cups.
+The jingles and a few effects also use these notes: right and wrong answers, picking something up, fanfares, race countdown, pigeon photo, shop door, bicycle bell, the street piano, the pool lifeguard's whistle, and the small clicks inside the coins, cash register, camera, rubber stamp and café cups.
 
 All other sounds (footsteps, animals, church bell, ferry horn, water, wind, crowd, laughter, traffic, subway and so on) were computed by our own code. The sound effects contain no recordings of real people.

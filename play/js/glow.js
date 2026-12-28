@@ -50,8 +50,8 @@ const tgt=(w,h,o={})=>new THREE.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{t
 function free(){for(const t of[main,beam,...down,...up])t?.dispose();main=beam=null;down=[];up=[];}
 function make(w,h){free();W=w;H=h;main=tgt(w,h,{type:THREE.UnsignedByteType,depthBuffer:true,samples:q.aa,resolveDepthBuffer:false,resolveStencilBuffer:false});let a=w>>2,b=h>>2;for(let i=0;i<q.n;i++){down.push(tgt(a,b));if(i<q.n-1)up.push(tgt(a,b));a>>=1;b>>=1;}if(q.beam)beam=[0,1].map(()=>tgt(w>>2,h>>2)),beam.dispose=()=>beam.forEach(t=>t.dispose());}
 export function setQuality(d){d=Math.max(0,Math.min(5,Math.round(d)));if(d===Q&&main)return;Q=d;q=STEPS[d];free();}
-// The scene may be drawn smaller than the screen (r < 1) to save time. The last pass always runs at full screen size and sharpens, so the picture stays crisp.
-let scale=1;export function setSize(w,h,r=1){const d=globalThis.devicePixelRatio||1,out=Math.max(r,Math.min(d,1));scale=r/out;if(w&&h&&ok&&!broken&&look.on&&Math.abs(R.getPixelRatio()-out)>1e-3){R.setPixelRatio(out);R.setSize(w,h,false);}free();}
+// The scene may be drawn smaller than the screen (r < 1) to save time. The last pass always runs at screen size, on small phone screens with up to 0.9 million pixels, and sharpens, so the picture stays crisp.
+let scale=1;export function setSize(w,h,r=1){const d=globalThis.devicePixelRatio||1,out=Math.min(Math.max(d,r),Math.max(r,Math.min(d,1),w&&h?Math.sqrt(.9e6/(w*h)):0));scale=r/out;if(w&&h&&ok&&!broken&&look.on&&Math.abs(R.getPixelRatio()-out)>1e-3){R.setPixelRatio(out);R.setSize(w,h,false);}free();}
 function run(m,to,from,extra){const u=m.uniforms;if(from){u.t.value=from.texture;u.px&&u.px.value.set(1/from.width,1/from.height);}if(extra)for(const k in extra)u[k].value=extra[k];tri.material=m;R.setRenderTarget(to);R.render(stage,cam);}
 const S=new THREE.Vector2(),dark=()=>dark.t??=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t;})();
 export function render(scene,camera){if(!ok||broken||!look.on){U.uPost.value=0;R.setRenderTarget(null);R.render(scene,camera);return;}

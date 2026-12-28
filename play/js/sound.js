@@ -203,6 +203,19 @@ export const SCORE={
   parts:[{p:'stride',i:'piano',g:.55,pan:-.25,lo:55,hi:70},{p:'bass2',i:'bass',g:.9,in:'I A V O'},{p:'walk',i:'bass',g:.85,in:'B'},{p:'brushtrain',i:'drums',g:.28,pan:.08},{p:'blocks',i:'drums',g:.13,pan:.35,in:'B V'},
    {p:'offpizz',i:'pizz',g:.42,pan:.34,L:1,lo:62,hi:78},{p:'claps24',i:'drums',g:.2,L:1},{p:'marim',i:'marimba',g:.34,L:1,pan:-.4,lo:65,hi:82},{p:'tamb',i:'drums',g:.14,L:1}]},
 
+ // Floating on your back in the pool: very slow, no drums.
+ drift:{title:'Looking at the Clouds',bpm:66,beats:4,swing:.5,
+  S:{
+   I:{ch:'Dadd9|G69'},
+   A:{ch:'Dmaj9|Gmaj9|Bm9|A9sus|Gmaj9|F#m7|Em9|A9sus',
+    mel:'E5/1 A5/3|F#5/1 D5/3|C#5/1 D5/1 F#5/2|E5/3 -/1|B5/3 A5/1|A5/1 E5/2 -/1|G5/1 F#5/1 D5/1 B4/1|E5/3 -/1'},
+   A2:{ch:'Dmaj9|Gmaj9|Bm9|A9sus|Gmaj9|F#m7|Em9 A13|D69',
+    mel:'E5/1 A5/3|F#5/1 D5/3|C#5/1 D5/1 F#5/2|E5/3 -/1|B5/2 D6/1 B5/1|A5/1 C#6/1 E5/2|G5/1 F#5/1 C#5/1 E5/1|D5/3 -/1'},
+   O:{ch:'Gmaj9|A9sus|D69|.',mel:'D5/1 B4/1 A5/2|G5/2 E5/2|D5/4|-/4',end:1}},
+  forms:['I A A2 O','I A2 A O'],
+  lead:{A:['flute','vibes'],A2:['vibes','clar'],O:['vibes']},
+  parts:[{p:'arpwide',i:'harp',g:.46,pan:-.25},{p:'pad',i:'strings',g:.3,pan:.1,lo:54,hi:74},{p:'basslong',i:'bass',g:.7},{p:'sparkle',i:'vibes',g:.2,pan:.35,in:'I A'},{p:'waltzbell',i:'glock',g:.07,pan:-.4,in:'O'}]},
+
  race:{title:'Catch That Ferry',bpm:164,beats:4,swing:.56,
   S:{
    A:{ch:'Am7|D9|Gmaj9|Em9|Am7|D9|Bm7 E7b9|Am7 D13',
@@ -351,12 +364,12 @@ function mixJob(blk,layer,sr,mono){const ev=blk.ev.filter(e=>e.L===layer);if(!ev
   let i=0,go;const job={done:false,out:new Promise(r=>go=r),step(k){for(;k>0&&i<ev.length;k--)note(ev[i++]);if(i>=ev.length&&!job.done){job.done=true;const p=c.startRendering();if(p&&p.then)p.then(go,()=>go(null));else c.oncomplete=e=>go(e.renderedBuffer);}}};return job;}
 
 /* ------------------------------------------------------------------ the mixer ------------------------------------------------------------------ */
-let C=null,out,duckG,quietG;const bus={};let vol={music:.8,effects:.8,voices:.9};try{const v=JSON.parse(localStorage.getItem('dayone_vol')||'null');if(v)for(const k in vol)if(Number.isFinite(v[k]))vol[k]=clamp(v[k]);}catch{}
+let C=null,out,duckG,quietG,diveM,diveS;const bus={};let vol={music:.8,effects:.8,voices:.9};try{const v=JSON.parse(localStorage.getItem('dayone_vol')||'null');if(v)for(const k in vol)if(Number.isFinite(v[k]))vol[k]=clamp(v[k]);}catch{}
 const MIX={music:1.1,effects:.5,voices:1,amb:.8},on=()=>!!C&&C.state==='running'&&!S.mute;
 const setG=(p,v,s=.05)=>{if(C)p.setTargetAtTime(v,C.currentTime,s);};
 function levels(s=.05){if(!C)return;setG(out.gain,S.mute?0:1,.03);setG(bus.music.gain,S.music===false?0:vol.music/.8*MIX.music,s);setG(bus.fx.gain,vol.effects/.8*MIX.effects,s);setG(bus.amb.gain,vol.effects/.8*MIX.amb,s);setG(bus.voice.gain,vol.voices/.9*MIX.voices,s);}
 function make(){if(C||!AC)return;try{C=new AC({latencyHint:'interactive'});}catch{try{C=new AC();}catch{return;}}const g=v=>{const n=C.createGain();n.gain.value=v;return n;};out=g(S.mute?0:1);const lim=C.createDynamicsCompressor();lim.threshold.value=-4.5;lim.knee.value=3;lim.ratio.value=16;lim.attack.value=.003;lim.release.value=.18;const trim=g(.794);/* the browser's compressor adds 2 dB by itself; take it back */out.connect(lim).connect(trim).connect(C.destination);
-  for(const k of['music','fx','amb','voice'])bus[k]=g(0);duckG=g(1);quietG=g(1);bus.music.connect(quietG).connect(duckG).connect(out);bus.amb.connect(out);bus.fx.connect(out);bus.voice.connect(out);levels(.01);
+  for(const k of['music','fx','amb','voice'])bus[k]=g(0);duckG=g(1);quietG=g(1);const low=()=>{const f=C.createBiquadFilter();f.type='lowpass';f.Q.value=-3;f.frequency.value=C.sampleRate/2;return f;};diveM=low();diveS=low();bus.music.connect(quietG).connect(duckG).connect(diveM).connect(out);diveS.connect(out);bus.amb.connect(diveS);bus.fx.connect(diveS);bus.voice.connect(out);levels(.01);
   loadBank(C,'fx').catch(()=>{});setTimeout(()=>loadBank(C,'amb').catch(()=>{}),400);}
 // iPhone and Chrome only allow sound after a tap or key. Every tap also wakes the sound up again after a phone call or a locked screen.
 export function unlock(){make();if(C&&C.state!=='running'&&!document.hidden)C.resume().catch(()=>{});}
@@ -398,7 +411,7 @@ let band=null,busk=null,mood='',forced=null,restT=2.5;
 const SHORT={cafe:[5,9],race:[1,2]};
 // Two tunes for each mood take turns.
 const turn={},tune=m=>{const two=SCORE[m+'2'];if(!two)return m;turn[m]=turn[m]===undefined?R()<.5:!turn[m];return turn[m]?m+'2':m;},moodOf=n=>n.replace(/2$/,'');
-function wantMusic(st){if(forced)return forced;const pl=String(st.place||'');if(/race/.test(pl)||st.activity==='race')return'race';if(/caf|sal|kitchen|shift/i.test(pl)||st.activity==='shift')return'cafe';if(/pier|ferry|boat/i.test(pl)||(!pl||pl==='city')&&ear.set&&onPier(ear.x,ear.z))return'pier';const h=st.hour??15;return h<5||h>=20.5?'night':h<11?'morning':h<16.5?'afternoon':'golden';}
+function wantMusic(st){if(forced)return forced;const pl=String(st.place||'');if(/race/.test(pl)||st.activity==='race')return'race';if(/caf|sal|kitchen|shift/i.test(pl)||st.activity==='shift')return'cafe';if(/pier|ferry|boat|pool/i.test(pl)||(!pl||pl==='city')&&ear.set&&onPier(ear.x,ear.z))return'pier';const h=st.hour??15;return h<5||h>=20.5?'night':h<11?'morning':h<16.5?'afternoon':'golden';}
 const strong=k=>k==='cafe'||k==='race'||k==='pier';
 function music(dt,st){if(!band){band=new Band(()=>bus.music);busk=new Band(()=>buskG);}
   const w=wantMusic(st);if(w!==mood){const jump=strong(w)&&w!=='pier'||strong(mood)&&mood!=='pier';if(band.cur&&moodOf(band.cur.name)!==w&&jump){band.fade(1.8);restT=w==='race'?.2:1.6;}else if(!band.cur&&strong(w))restT=Math.min(restT,2.5);mood=w;}
@@ -406,6 +419,9 @@ function music(dt,st){if(!band){band=new Band(()=>bus.music);busk=new Band(()=>b
   else if(band.cur)band.tick();
   else{if(band.wait===null){const[a,b]=SHORT[mood]||[38,80];restT=a+R()*(b-a);band.wait=0;}else if(band.wait>0){restT=band.wait;band.wait=0;}if((restT-=dt)<=0){band.begin(forced||tune(mood));restT=30;}}
   const fast=clamp(((st.speed||0)-4.4)/3.5),act=st.activity?.9:0;eTarget=Math.max(fast,act);energy+=(eTarget-energy)*(1-Math.exp(-dt/(eTarget>energy?.7:2.6)));band.setEnergy(energy);}
+// Floating on the back (st.float): the world gets muffled at once; after two seconds the slow tune 'drift' begins and is allowed to finish.
+let floatT=0,under=false,driftAt=-999;function floating(dt,st){const f=!!st.float;floatT=f?floatT+dt:0;if(f!==under){under=f;const t=C.currentTime,go=(p,v)=>{p.cancelScheduledValues(t);p.setTargetAtTime(v,t,f?.25:.12);};go(diveM.frequency,f?1700:C.sampleRate/2);go(diveS.frequency,f?620:C.sampleRate/2);}
+  if(floatT>2&&!forced&&band&&S.music!==false&&!S.mute&&mood!=='race'&&band.cur?.name!=='drift'&&C.currentTime-driftAt>140){driftAt=C.currentTime;if(band.cur)band.fade(2.4);band.begin('drift');restT=30;}}
 let energy=0,eTarget=0,buskG=null,buskP=null,buskT=0;
 // For the test page and for scenes that want one piece: playTheme('golden'), playTheme(null) gives it back to the clock.
 export function playTheme(n){forced=n&&SCORE[n]?n:null;if(!C)return;if(band?.cur&&band.cur.name!==forced)band.fade(.8);restT=.3;}
@@ -426,7 +442,7 @@ export const EFFECTS={
  countdown:E('count',.65,0,7),go:E('go',.7,0,7),fanfare1:E('fan1',.7,0,7),fanfare2:E('fan2',.75,0,7),fanfare3:E('fan3',.8,0,8),fanfare:E('fan2',.75,0,7),
  coo:E('coo',.5,.05,3,.25),flap:E('flap',.62,.06,5,.35),flutter:E('flutter',.45,.08,3,.2),purr:E('purr',.5,.04,3,2.5),squeak:E('squeak',.4,.08,3,.3),gull:E('gull',.35,.06,3,.4),chirp:E('bird',.3,.1,2,.2),woof:E('woof',.5,.08,3,.3),meow:E('meow',.45,.05,3,.4),
  robot:E('robot',.4,.06,3,.1),robotSad:E('robotSad',.4,.02),roll:E('roll',.4,.06),truck:E('truck',.35,0,3),whoosh:E('whoosh',.45,.06),cheer:E('cheer',.5,.02,5),crowdLaugh:E('laugh',.5,.03,5),bagelBounce:E('bounce',.6,.05),bikeBell:E('bike',.4,.02),
- rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),whistle:E('whistle',.45,.03,5,.3),shake:E('shake',.55,.06,4,.5),fwUp:E('fwUp',.4,.08,4,.1),fwBang:E('fwBang',.75,.09,5,.06),wow:E('wow',.65,0,6),siren:E('honk',.2,.08,2,1)};
+ rewind:E('rewind',.6,0,6),horn:E('ferry',.6,.01,3,5),bell:E('church',.5,0,4,.5),crosswalk:E('xwalk',.35,0,2,.3),subway:E('subway',.6,.05,3,3),cup:E('cup',.35,.12,2,.05),stroke:E('stroke',.34,.08,3,.15),lap:E('lap',.26,.12,2,.2),guard:E('guard',.4,.03,3,1),whistle:E('whistle',.45,.03,5,.3),shake:E('shake',.55,.06,4,.5),fwUp:E('fwUp',.4,.08,4,.1),fwBang:E('fwBang',.75,.09,5,.06),wow:E('wow',.65,0,6),siren:E('honk',.2,.08,2,1)};
 export const eventNames=()=>Object.keys(EFFECTS).concat('pianoKey');
 const lastAt={},lastPick={};let surface='';
 const SURF={stone:'stStone',cobble:'stStone',walk:'stStone',pavement:'stStone',wood:'stWood',pier:'stWood',asphalt:'stAsph',road:'stAsph',grass:'stGrass',green:'stGrass',water:'stWater','water edge':'stWater',puddle:'stWater',indoors:'stIn',indoor:'stIn',floor:'stIn'};
@@ -445,7 +461,7 @@ export function countMoney(dollars,onEach){const n=Math.max(1,Math.min(40,Math.r
 // Real places, in the game's metres (east = +x, south = +z)
 const CHURCH=[[-236,266,1],[0,-89,1.122]],SUBWAY=[[152,33],[17,410],[-152,455],[-228,333],[-330,560],[196,120]],HORN=[[900,760],[1000,300],[-700,500]];
 const beds={};function bed(name,v,pan=0){let b=beds[name];if(v<.004){if(b&&b.h&&!b.off){b.off=C.currentTime+3;setG(b.h.g.gain,0,.7);}else if(b&&b.h&&C.currentTime>b.off){b.h.stop(.1);b.h=null;b.v=0;}return;}if(!b)b=beds[name]={v:0};b.off=0;if(!b.h||b.h.dead){const bk=ready('amb'),s=bk&&bk.by[name]?.[0];if(!s)return;b.h=start({B:bk.B,o:s.o+.1+R()*(s.dur-.4),loop:[s.o+.1,s.o+s.dur-.1],v:.0001,to:bus.amb,pri:7});b.v=0;if(!b.h)return;}if(Math.abs(b.v-v)>.006){b.v=v;setG(b.h.g.gain,v,.45);}if(b.h.p&&Math.abs((b.pan||0)-pan)>.03){b.pan=pan;setG(b.h.p.pan,pan,.15);}}
-const T={pk:0,gull:5,horn:14,bird:4,honk:9,cup:2,sub:8,walk:0,slow:0,k:0};let hourWas=-1,near=[],buskAt=null;
+const T={pk:0,lap:1,kids:3,splash:5,guard:25,gull:5,horn:14,bird:4,honk:9,cup:2,sub:8,walk:0,slow:0,k:0};let hourWas=-1,near=[],buskAt=null;
 const onPier=(x,z)=>(x-497)*.603+(z-492)*.798>9&&x>430&&x<760;
 function ambience(dt,st){const h=st.hour??15,night=clamp(h>=19.5?(h-19.5)/1.5:h<6.5?(6.5-h)/1.5:0),inn=st.indoors?1:0,out1=1-inn*.82,water=st.water??0;T.slow-=dt;for(const k of['gull','horn','bird','honk','cup','sub','walk'])T[k]-=dt;
   if(T.slow<=0){T.slow=.12;const kinds={};const see=(L,kind)=>{if(L)for(const n of L){const dx=n.x-ear.x,dz=n.z-ear.z;if(dx>70||dx<-70||dz>70||dz<-70)continue;const d=Math.hypot(dx,dz),k=kind||n.kind;if(!kinds[k]||d<kinds[k].d)kinds[k]={d,x:n.x,z:n.z};}};see(near);const w=st.street;if(w){see(w.trees,'tree');see(w.tables,'table');see(w.spots);}T.kinds=kinds;if((kinds.piano||kinds.chimes)&&!ready('piano')&&C.currentTime>T.pk){T.pk=C.currentTime+10;loadBank(C,'piano').catch(()=>{});}if(kinds.spray&&!(kinds.hydrant?.d<kinds.spray.d))kinds.hydrant=kinds.spray;const K=(k,near=3,far=40)=>kinds[k]?spat(kinds[k].x,kinds[k].z,near,far):{g:0,pan:0};
@@ -461,14 +477,20 @@ function ambience(dt,st){const h=st.hour??15,night=clamp(h>=19.5?(h-19.5)/1.5:h<
   if(T.gull<0){T.gull=5+R()*13;if(water>.12&&day>.3)play('gull',{volume:(.35+.65*water)*(.5+R()*.5),pan:R()*1.6-.8});}
   if(T.horn<0){T.horn=75+R()*95;const p=HORN[water>.1?0:R()*3|0],q=spat(p[0],p[1],160,2200);play('horn',{volume:.35+.6*Math.max(q.g,water*.8),pan:q.pan*.7});}
   if(T.bird<0){T.bird=2.5+R()*7;const p=K.tree;if(day>.4&&(p&&p.d<30||R()<.3))play('chirp',p&&p.d<30?{x:p.x+R()*6-3,z:p.z+R()*6-3,volume:1.2}:{volume:.35,pan:R()*1.6-.8});}
+  // the swimming pool: water slapping on the sides, children playing at the far end, now and then a splash and the lifeguard's whistle
+  if(st.place==='pool'){for(const k of['lap','kids','splash','guard'])T[k]-=dt;const a=R()*6.283,at=d=>({x:ear.x+Math.cos(a)*d,z:ear.z+Math.sin(a)*d}),open=day>.3;
+    if(T.lap<0){T.lap=.7+R()*1.7;play('lap',{volume:.45+R()*.55,pan:R()*1.6-.8});}
+    if(T.kids<0){T.kids=6+R()*10;if(open)play('crowdLaugh',{...at(17+R()*8),volume:1.6,pitch:1.28+R()*.24});}
+    if(T.splash<0){T.splash=7+R()*13;if(open)play('splash',{...at(16+R()*9),volume:1.1,pitch:.85+R()*.4});}
+    if(T.guard<0){T.guard=45+R()*60;if(open&&st.activity!=='race')play('guard',{...at(20),volume:1.5});}}
   if(T.honk<0){T.honk=11+R()*26;play('siren',{volume:(.4+R()*.5)*(1-.5*night),pan:R()*1.8-.9});}
   if(T.cup<0){T.cup=.7+R()*2.6;const p=K.table&&(!K.cafe||K.table.d<K.cafe.d)?K.table:K.cafe;if(p&&p.d<14)play('cup',{x:p.x+R()*2-1,z:p.z+R()*2-1});}
   if(T.walk<0){T.walk=1.05;const p=K.crosswalk;if(p&&p.d<16)play('crosswalk',{x:p.x,z:p.z,volume:.8});}
   if(T.sub<0){T.sub=3;let b=null,bd=34;for(const s of SUBWAY){const d=Math.hypot(s[0]-ear.x,s[1]-ear.z);if(d<bd){bd=d;b=s;}}const p=K.subway&&K.subway.d<34?[K.subway.x,K.subway.z]:b;if(p){T.sub=28+R()*45;const q=spat(p[0],p[1],8,42);play('subway',{volume:q.g,pan:q.pan*.5});}}}
 let buskRest=1;
-// Call once per frame. street: the object from street.js (its trees, tables and spots make sound). st: {street,x,z,speed,surface,hour,place,camYaw,near:[{kind,x,z}],water:0..1,indoors,activity}. Everything is optional.
+// Call once per frame. street: the object from street.js (its trees, tables and spots make sound). st: {street,x,z,speed,surface,hour,place,camYaw,near:[{kind,x,z}],water:0..1,indoors,activity,float}. Everything is optional.
 export function update(dt,st={}){if(!C||C.state!=='running')return;if(st.x!==undefined){ear.x=st.x;ear.z=st.z;ear.set=true;}if(st.camYaw!==undefined)ear.yaw=st.camYaw;near=st.near||[];surface=st.surface||(ear.set&&onPier(ear.x,ear.z)?'wood':'stone');
-  due();music(dt,st);if(busk?.cur)busk.tick();if(!S.mute)ambience(dt,st);tickVoice();}
+  due();music(dt,st);floating(dt,st);if(busk?.cur)busk.tick();if(!S.mute)ambience(dt,st);tickVoice();}
 // Older form, still fine: tickSound(dt,{water,night,out})
 export function tickSound(dt,o={}){update(dt,{hour:o.hour??((o.night||0)>.5?22:15),...o,indoors:o.indoors??o.out===false});}
 

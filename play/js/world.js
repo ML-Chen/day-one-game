@@ -51,7 +51,7 @@ void main(){vec3 T=cameraPosition-vP;float D=length(T);vec3 V=T/D,N=vec3(0,1,0),
    vec3 A=blue?mix(vec3(.24,.27,.31),vec3(.37,.38,.38),r2):mix(vec3(.295,.28,.255),vec3(.375,.352,.315),r2);if(r>.86)A*=1.22;else if(r<.12)A*=.74;a=A*(.80+.36*mac)*(1.-.5*j);
    if(D<26.){a*=.95+.1*vn(p*38.)*smoothstep(26.,14.,D);vec2 gi=floor(p/.46);vec3 gm=gh(gi);float gd=length(fract(p/.46)-.3-.4*gm.xy);if(gm.z>.86)a*=1.-.42*smoothstep(.075,.05,gd)*smoothstep(22.,9.,D);}
    gl=1.;wet=blue?.45:.22;}}
- else if(k==4){float b=vn(p*9.)*.5+vn(p*31.)*.5;a=mix(vec3(.075,.16,.03),vec3(.23,.34,.07),b*.7+mac*.4);}
+ else if(k==4){float b=vn(p*9.)*.5+vn(p*31.)*.5;a=mix(vec3(.034,.075,.022),vec3(.080,.140,.036),b*.7+mac*.4);}
  else if(k==5){a=vec3(.31,.295,.275)*(.8+.4*mac);N=normalize(vec3(-sin(vL.x),0.35,cos(vL.x)));if(dot(N,V)<0.)N.xz=-N.xz;}
  else if(k==6){N=normalize(vec3(-sin(vL.x),0.1,cos(vL.x)));if(dot(N,V)<0.)N.xz=-N.xz;float al=dot(p,vec2(cos(vL.x),sin(vL.x)));bool pier=p.x>430.&&p.x<760.&&dot(p-vec2(497.,492.),vec2(.603,.798))>8.;
   if(pier){float i=floor(al/.34),x=fract(al/.34);a=mix(vec3(.15,.105,.075),vec3(.27,.20,.145),h1(vec2(i,3.)))*(.75+.4*vn(vec2(al*16.,vP.y*1.6)))*(1.-.65*smoothstep(.07,.02,min(x,1.-x)));if(vP.y>-.22)a=vec3(.33,.25,.18)*(.8+.3*vn(vec2(al*1.5,vP.y*20.)));a*=1.-.5*smoothstep(-.20,-.30,vP.y)*smoothstep(-.55,-.30,vP.y);}
@@ -68,6 +68,7 @@ void main(){vec3 T=cameraPosition-vP;float D=length(T);vec3 V=T/D,N=vec3(0,1,0),
  // low sun, sky and lit windows shine on worn stone and asphalt
  if(wet>0.){vec3 r=reflect(-V,N);r.y=max(r.y,.03);r=normalize(r);float F=pow(1.-max(dot(N,V),0.),4.)*smoothstep(.45,.97,N.y);vec3 q=skyT(r,4.);q=mix(q,vec3(dot(q,vec3(.33))),.25);float vis=1.;
   if(uRefl>7.&&D<80.&&k<3){float t=3.,rem=1.;vec3 sum=vec3(0.),base=amb(vec3(-r.x,0.,-r.z))*.30+bounce(vec3(-r.x,0.,-r.z),.6)*.5;for(int i=0;i<7;i++){vec2 mq=mu+r.xz*t*(mapUV(vP+vec3(1.,0.,0.)).x-mu.x);float wq=offMap(mq)?8.:texture2D(uWall,mq).r*8.,a1=rem*smoothstep(.8+t*.22,0.,wq)*smoothstep(-.05,.25,15./t-r.y);sum+=a1*(base+uWarm*mix(uLit*uNight*.30,.05+uNight*.42,smoothstep(8.,2.5,r.y*t)));rem-=a1;t*=1.6;}q=q*rem+sum;vis=rem;}
+  else if(k<3){float cl=1.-o;q=q*o+(amb(vec3(-r.x,0.,-r.z))*.30+bounce(vec3(-r.x,0.,-r.z),.6)*.5+uWarm*(.05+uNight*.42)*.6)*cl;vis=0.;} // low steps: an estimate from how closed the street is
   c+=q*F*wet*mix(1.,.72+.5*vn(p*3.),.6)*mix(1.,o,vis)*(.75-.42*smoothstep(.45,.75,uSun.y));float h=max(dot(N,normalize(V+uSun)),0.);c+=uSunC*pow(h,pol)*wet*.30*s;}
  if(gl>0.&&D<60.&&uRefl>5.){vec3 H=normalize(V+uSun);float px=max(D*.0016/max(V.y,.12),.007),l=log2(px/.007),kk=floor(l),w=l-kk,c0=.007*exp2(kk);vec3 g=glint(p,c0*2.,H,V)*(1.-w)+glint(p,c0*4.,H,V)*w;c+=g*gl*(s*1.1*min(1.,uSunC.x*.4)+lamp.r*.7+shop.r*.5+.06)*2.4*smoothstep(60.,8.,D);}
  gl_FragColor=outo(c,vP);}`});
