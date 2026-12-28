@@ -4,18 +4,12 @@ const v3=(...a)=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.
 export const blank=(r=255,g=r,b=r)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return t;};
 export const U={uSun:v3(.6,.3,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0007,.006,.8,6),
   uShH:f(blank(0)),uShR:v4(-850,-1050,1/2048,0),uAO:f(blank(200)),uGlow:f(blank(0)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),
-  uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.16),uShT:v3(.93,.94,1.1),uHiT:v3(1.05,1,.94),uTime:f(0),
+  uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.16),uShT:v3(.93,.94,1.1),uHiT:v3(1.05,1,.94),uTime:f(0),
   uSkyA:f(blank(120,90,140)),uSkyB:f(blank(120,90,140)),uSkyMix:f(0),uSkyRot:new THREE.Uniform(new THREE.Vector2(0,0)),uSkyK:f(1),uWarm:v3(1,.72,.42)};
 export const HEAD=`
-uniform vec3 uSun,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShT,uHiT,uWarm;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uAO,uGlow,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uDynOn,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK;uniform vec2 uSkyRot;
+uniform vec3 uSun,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShT,uHiT,uWarm;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uAO,uGlow,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK;uniform vec2 uSkyRot;
 float citySun(vec3 p){float h=texture2D(uShH,(p.xz-uShR.xy)*uShR.z).r;return smoothstep(-.9,1.1,p.y-h);}
-float dynSun(vec3 p){
-#ifdef DYN
- if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.)return 1.;vec2 px=vec2(1./DYN);float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0016,texture2D(uDyn,c.xy+o*px*1.3).r);}return mix(1.,s*.25,k);
-#else
- return 1.;
-#endif
-}
+float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0011,texture2D(uDyn,c.xy+o*uDynPx*1.4).r);}return mix(1.,s*.25,k);}
 float skyOpen(vec3 p){vec2 u=(p.xz-uAoR.xy)*uAoR.zw;float a=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?.6:texture2D(uAO,u).r;return mix(.22+.78*a,1.,clamp(p.y*.016,0.,1.));}
 vec3 lampLight(vec3 p){vec2 u=(p.xz-uAoR.xy)*uAoR.zw;return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?vec3(0.):uGlowC*texture2D(uGlow,u).r*max(0.,1.-p.y*.16);}
 vec3 amb(vec3 n){return n.y>0.?mix(uAmbS,uAmbT,n.y):mix(uAmbS,uAmbB,-n.y);}
@@ -29,7 +23,7 @@ const kit={};
 // opts: color, map, vertexColors, emissive (colour), glow, spec, leaf, toon, cut, double, extra uniforms
 export function mat(o={}){const m=new THREE.ShaderMaterial({uniforms:{...U,uCol:{value:new THREE.Color(o.color??0xffffff)},uEm:{value:new THREE.Color(o.emissive??0).multiplyScalar(o.glow??1)},uMap:{value:o.map||null},uSpec:{value:new THREE.Vector2(o.spec??.04,o.shine??24)},...(o.uniforms||{})},
   vertexColors:!!o.vertexColors,side:o.double?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.transparent,depthWrite:o.depthWrite??true,
-  defines:{...(o.map?{MAP:1}:{}),...(o.leaf?{LEAF:1}:{}),...(o.toon?{TOON:1}:{}),...(o.cut?{CUT:o.cut.toFixed(2)}:{}),...(o.sway?{SWAY:1}:{}),...(o.dyn!==false&&QUAL.dyn?{DYN:QUAL.dyn.toFixed(1)}:{}),...(o.em2?{EM2:1}:{}),...(o.defines||{})},
+  defines:{...(o.map?{MAP:1}:{}),...(o.leaf?{LEAF:1}:{}),...(o.toon?{TOON:1}:{}),...(o.cut?{CUT:o.cut.toFixed(2)}:{}),...(o.sway?{SWAY:1}:{}),...(o.em2?{EM2:1}:{}),...(o.defines||{})},
   vertexShader:`varying vec3 vP,vN,vC;varying vec2 vU;uniform float uTime;
 #include <skinning_pars_vertex>
 void main(){vU=uv;vC=vec3(1.);
@@ -71,7 +65,7 @@ void main(){vec3 a=uCol*vC;float al=1.;
 #ifdef SHV
  sh=vSh;
 #else
- sh=citySun(vP+N*.4+vec3(0,.3,0))*dynSun(vP+N*.03);
+ sh=citySun(vP+N*.4+vec3(0,.3,0))*dynSun(vP+N*.05+uSun*.03);
 #endif
 #ifdef TOON
  float d=smoothstep(-.05,.22,nl)*.86+smoothstep(.2,.9,nl)*.24;
@@ -80,7 +74,13 @@ void main(){vec3 a=uCol*vC;float al=1.;
 #else
  float d=max(nl,0.);
 #endif
- float o=skyOpen(vP);vec3 c=a*(uSunC*d*sh+amb(N)*o+lampLight(vP)*(.55+.45*max(N.y,0.)+.3));
+ float o=skyOpen(vP);
+#ifdef TOON
+ vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*1.3*max(o,.5);
+#else
+ vec3 am=amb(N)*o;
+#endif
+ vec3 c=a*(uSunC*d*sh+am+lampLight(vP)*(.85+.45*max(N.y,0.)));
 #ifdef TOON
  c+=a*uSunC*.35*pow(1.-max(dot(N,V),0.),3.)*(sh*.7+.1)*smoothstep(-.4,.5,dot(-V,uSun)+.4);
 #endif
@@ -89,7 +89,6 @@ void main(){vec3 a=uCol*vC;float al=1.;
  em+=uWarm*EM2AMT;
 #endif
  c+=em;gl_FragColor=outc(c,vP,al);}`});m.userData.opts=o;return m;}
-export const QUAL={dyn:1024,low:false}; // set by main.js before any material is made
 export const glowMat=(color,k=1)=>new THREE.ShaderMaterial({uniforms:{...U,uCol:{value:new THREE.Color(color).multiplyScalar(k)}},vertexShader:`varying vec3 vP;varying vec3 vC;void main(){vC=vec3(1.);vec4 w=vec4(position,1.);
 #ifdef USE_INSTANCING
  w=instanceMatrix*w;

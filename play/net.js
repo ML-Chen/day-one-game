@@ -1,7 +1,7 @@
 // Day One multiplayer. Up to 4 players share one city, browser to browser, with no game server.
 //
 //   const net = createNet({onState, onEvent, onPeers});
-//   net.setLocal({x,y,z,ry,anim,color,hat,carry,place})   every frame
+//   net.setLocal({x,y,z,ry,anim,carry,place})              every frame (the look comes from the lobby)
 //   net.peers()                                           every frame, already smoothed
 //   net.send(type, data, {to})                            shared events (shapes in net-wire.js)
 //   net.shared, net.setShared(key, value)                 small state owned by the host
@@ -17,12 +17,12 @@
 // guests cannot reach each other directly, the host passes their messages on.
 
 import {
-  PROTOCOL, MAX_PLAYERS, ANIMS, CARRY, HATS, COLORS, EVENTS, LIMITS, KIND, Bucket, Smoother, isId, isInt, isNum,
-  cleanJSON, checkEvent, cleanLook, packMove, unpackMove, packJSON, unpackJSON, packClock, unpackClock,
+  PROTOCOL, MAX_PLAYERS, ANIMS, CARRY, HATS, COLORS, HAIRS, SKINS, HAIR_COLORS, LOOK, EVENTS, LIMITS, KIND, Bucket, Smoother, isId, isInt, isNum,
+  cleanJSON, checkEvent, cleanLook, lookList, packMove, unpackMove, packJSON, unpackJSON, packClock, unpackClock,
 } from './net-wire.js';
-import { openBroadcast, openBroadcastDoor, openNostrDoor, openTrystero, loadLibrary, hostDoor, knock, randomId, STUN } from './net-links.js';
+import { openBroadcast, openBroadcastDoor, openNostrDoor, openTrystero, loadLibrary, canConnect, hostDoor, knock, randomId, STUN } from './net-links.js';
 
-export { ANIMS, CARRY, HATS, COLORS, EVENTS, MAX_PLAYERS };
+export { ANIMS, CARRY, HATS, COLORS, HAIRS, SKINS, HAIR_COLORS, LOOK, EVENTS, MAX_PLAYERS };
 export { EMOTES } from './net-wire.js';
 
 export const SETTINGS = {
@@ -59,7 +59,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const emit = (type, data) => { for (const fn of ears.get(type) ?? []) safely(fn, data); };
 
   let status = 'alone', reason = '', joined = false;
-  let look = { color: 0, hat: 0 };
+  let look = cleanLook({});
   let myId = randomId(16), mySlot = 0, secret = null, ticket = '', identity = null;
   let transports = [], run = 0, startedAt = 0, troubles = new Set(), resuming = false;
   let epoch = 0, hostId = null, nextOrder = 1, locked = false, relayOnly = false;
@@ -69,9 +69,12 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const actors = new Map();          // id -> {smooth, view, buckets}
   const downAt = new Map();          // id -> when we last lost the line to them
   const banned = new Set(), tickets = new Set(), passed = new Set(), dirty = new Set();
+  const known = new Set();           // host: people already let in once; they may come back without a new yes
+  const replaced = new Set();        // hosts whose place I took while they were away
   const knocks = new Map();          // people waiting for yes or no
   let door = null, codeTimer = 0, wantDoor = false, noCount = 0, abort = null;
-  let suspectUntil = 0, waitFor = null, waitUntil = 0, helloAt = 0;
+  let suspectUntil = 0, unsureUntil = 0, goneSince = 0, waitFor = null, waitUntil = 0, helloAt = 0;
+  let aloneSince = 0, reopenAt = 0, reopenWait = 0;
 
   const isHost = () => !joined || hostId === myId;
   const setStatus = (s, why = '') => {
@@ -83,7 +86,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const others = () => [...roster.keys()].filter(id => id !== myId);
   const list = () => others().map(id => {
     const l = lines.get(id), a = actors.get(id);
-    return { id, slot: roster.get(id).slot, color: l?.look?.color ?? a?.view.color ?? 0, hat: l?.look?.hat ?? a?.view.hat ?? 0, away: !!(l?.away ?? a?.view.away), isHost: id === hostId };
+    return { id, slot: roster.get(id).slot, ...(l?.look ?? cleanLook(a?.view) ?? cleanLook({})), away: !!(l?.away ?? a?.view.away), isHost: id === hostId };
   });
   const announce = (change = {}) => { refresh(); safely(onPeers, list(), { joined: [], left: [], hostChanged: false, ...change }); emit('peers', list()); };
 
@@ -93,14 +96,14 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const tell = (id, obj) => { const l = lines.get(id); if (l) pipe(l).send(packJSON(obj)); };
   const tellMembers = obj => { const b = packJSON(obj); for (const id of others()) { const l = lines.get(id); if (l) pipe(l).send(b); } };
   const rosterList = () => [...roster].map(([id, m]) => [id, m.slot, m.order]);
-  const hello = id => tell(id, { k: 'hello', v: PROTOCOL, c: look.color, t: look.hat, tk: ticket });
+  const hello = id => tell(id, { k: 'hello', v: PROTOCOL, o: lookList(look), tk: ticket });
   const beat = () => {
-    const now = mono(), h = lines.get(hostId);
+    const now = mono(), h = lines.get(hostId), unsure = hostId === myId && now < unsureUntil;
     const m = {
-      k: 'beat', e: epoch, h: joined && hostId ? hostId : '', a: hostId === myId ? 0 : Math.round(h ? Math.min(1e6, now - h.lastAt) : 1e6),
-      l: [...lines.keys()].slice(0, 8), c: look.color, t: look.hat, w: hidden() ? 1 : 0,
+      k: 'beat', e: epoch, h: joined && hostId && !unsure ? hostId : '', a: hostId === myId ? 0 : Math.round(h ? Math.min(1e6, now - h.lastAt) : 1e6),
+      l: [...lines.keys()].slice(0, 8), o: lookList(look), w: hidden() ? 1 : 0,
     };
-    if (joined && hostId === myId) { m.r = rev; m.ro = rosterList(); m.lk = locked ? 1 : 0; }
+    if (joined && hostId === myId && !unsure) { m.r = rev; m.ro = rosterList(); m.lk = locked ? 1 : 0; }
     const b = packJSON(m);
     for (const l of lines.values()) pipe(l).send(b);
   };
@@ -121,7 +124,9 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   function setLocal(s) {
     const now = mono();
     if (!s || !isNum(s.x, -LIMITS.pos, LIMITS.pos) || !isNum(s.y, LIMITS.yMin, LIMITS.yMax) || !isNum(s.z, -LIMITS.pos, LIMITS.pos)) return;
-    const n = { x: s.x, y: s.y, z: s.z, ry: isNum(s.ry) ? s.ry : 0, anim: s.anim, color: s.color ?? look.color, hat: s.hat ?? look.hat, carry: s.carry ?? 'none', place: s.place ?? 'city', vx: 0, vy: 0, vz: 0, jump: 0 };
+    const own = cleanLook({ ...look, ...(isInt(s.skin, 0, 99) && { skin: s.skin }), ...(isInt(s.hair, 0, 99) && { hair: s.hair }), ...(isInt(s.hairColor, 0, 99) && { hairColor: s.hairColor }), ...(isInt(s.color, 0, 99) && { color: s.color }), ...(isInt(s.hat, 0, 99) && { hat: s.hat }) });
+    if (own) look = own;
+    const n = { ...look, x: s.x, y: s.y, z: s.z, ry: isNum(s.ry) ? s.ry : 0, anim: s.anim, carry: s.carry ?? 'none', place: s.place ?? 'city', vx: 0, vy: 0, vz: 0, jump: 0 };
     if (me) {
       const dt = Math.max(0.001, (now - lastFrame) / 1000);
       const dx = n.x - me.x, dy = n.y - me.y, dz = n.z - me.z, d = Math.hypot(dx, dy, dz);
@@ -132,10 +137,9 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
         n.vx = me.vx + (dx / dt - me.vx) * k; n.vy = me.vy + (dy / dt - me.vy) * k; n.vz = me.vz + (dz / dt - me.vz) * k;
       }
       if (d > 0.002 || Math.abs(n.ry - me.ry) > 0.01) lastMoved = now;
-      if (n.anim !== me.anim || n.carry !== me.carry || n.place !== me.place || n.color !== me.color || n.hat !== me.hat) { urgent = true; lastMoved = now; }
+      if (n.anim !== me.anim || n.carry !== me.carry || n.place !== me.place || lookList(n).join() !== lookList(me).join()) { urgent = true; lastMoved = now; }
     }
     me = n; lastFrame = now;
-    if (Number.isInteger(n.color) && Number.isInteger(n.hat)) look = cleanLook(n) ?? look;
     sendMove(now);
   }
   function sendMove(now, force) {
@@ -231,7 +235,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     let l = lines.get(link.id);
     if (!l) {
       if (lines.size >= 8 || banned.has(link.id)) return link.close();
-      l = { id: link.id, pipes: [], lastAt: mono(), beatAt: 0, host: '', hostAge: 1e6, links: [], look: null, away: false, since: mono(), strikes: 0,
+      l = { id: link.id, pipes: [], lastAt: mono(), beatAt: 0, claimAt: 0, host: '', hostAge: 1e6, links: [], look: null, away: false, since: mono(), strikes: 0,
         fast: new Bucket(45, 90), safe: new Bucket(30, 90) };
       lines.set(link.id, l);
     }
@@ -261,7 +265,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       l.lastAt = now;
       if (!member) return;
       actor(l.id).smooth.add(m, now);
-      l.look = { color: m.color, hat: m.hat };
+      if (!l.look || l.look.color !== m.color || l.look.hat !== m.hat) l.look = cleanLook(m);
       if (hostId === myId) passOn(l.id, b);
     } else if (kind === KIND.RELAY) {
       // Only the host may speak for someone else, and only for players we cannot hear ourselves.
@@ -310,7 +314,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     const fromHost = joined && l.id === hostId, member = roster.has(l.id);
     switch (m.k) {
       case 'hello': {
-        const lk = cleanLook({ color: m.c, hat: m.t });
+        const lk = cleanLook(m.o);
         if (!lk) return strike(l);
         l.look = lk;
         if (joined && hostId === myId) decide(l, m);
@@ -318,10 +322,14 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       }
       case 'beat': {
         if (!isId(m.h) && m.h !== '' || !isInt(m.e, 0, 1e6) || !isNum(m.a, 0, 1e6) || !Array.isArray(m.l) || m.l.length > 8 || !m.l.every(isId)) return strike(l);
-        l.beatAt = now; l.host = m.h; l.hostAge = m.a; l.epoch = m.e; l.links = m.l; l.look = cleanLook({ color: m.c, hat: m.t }) ?? l.look;
+        l.beatAt = now; l.host = m.h; l.hostAge = m.a; l.epoch = m.e; l.links = m.l; l.look = cleanLook(m.o) ?? l.look;
         const away = m.w === 1;
         if (away !== l.away) { l.away = away; if (member) announce(); }
-        if (m.h === l.id) hostClaim(l, m, now);
+        if (m.h === l.id) { l.claimAt = now; l.claim = m; hostClaim(l, m, now); }
+        else if (fromHost && m.h) {                     // my host now follows someone else: so do I
+          const n = lines.get(m.h);
+          if (n?.claim && n.host === n.id) follow(n, n.claim, now);
+        }
         return;
       }
       case 'in': {
@@ -330,7 +338,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
         if (!ro || !ro.has(myId) || !ro.has(l.id)) return;
         if (!(joined ? fromHost : l.host === l.id && (status === 'connecting' || status === 'asking'))) return;
         const first = !joined, changed = hostId !== l.id;
-        joined = true; epoch = m.e; hostId = l.id; rev = m.r; resuming = false; passed.clear(); waitFor = null;
+        joined = true; l.claimAt = now; goneSince = 0; epoch = m.e; hostId = l.id; rev = m.r; resuming = false; passed.clear(); waitFor = null;
         if (first || changed) { pongs = []; clockSynced = false; pingAt = 0; }
         takeRoster(ro, first || changed);
         takeShared(m.d, true);
@@ -405,7 +413,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       if (!ghost) return no('full');
       removeMembers([ghost]);
     }
-    if (locked && !(isId(m.tk) && tickets.has(m.tk))) {
+    if (locked && !known.has(l.id) && !(isId(m.tk) && tickets.has(m.tk))) {
       tell(l.id, { k: 'wait' });
       if (!pendingLine(l.id)) addKnock('line:' + l.id, l.look, yes => { if (yes) letIn(l.id); else { no('declined'); } });
       return;
@@ -414,6 +422,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   }
   function letIn(id) {
     if (!lines.has(id) || roster.has(id)) return;
+    known.add(id);
     if (roster.size >= MAX_PLAYERS) return tell(id, { k: 'no', r: 'full' });
     const used = new Set([...roster.values()].map(m => m.slot));
     const ro = new Map(roster);
@@ -425,13 +434,15 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   // ---- the host leaves ----------------------------------------------------------------------
 
   let hostLeft = null;
-  const hostGone = now => { const l = lines.get(hostId); return !hostId || hostLeft === hostId || !l || now - l.lastAt > HOST_SILENT_MS; };
+  const hostGone = now => { const l = lines.get(hostId); return !hostId || hostLeft === hostId || !l || now - l.claimAt > HOST_SILENT_MS; };
+  /** Do all the others who can speak for themselves already follow this player? */
+  const backed = (l, now) => [...lines.values()].every(o => o === l || !roster.has(o.id) || now - o.beatAt > 2500 || o.host === l.id || o.host === '');
 
   function hostClaim(l, m, now) {
     if (!joined) { if (now - helloAt > 2500) { helloAt = now; hello(l.id); } return; }
     if (hostId === l.id) {
       if (m.e < epoch) return;
-      epoch = m.e;
+      epoch = m.e; goneSince = 0;
       const ro = readRoster(m.ro);
       if (!ro || !ro.has(l.id)) return;
       if (!ro.has(myId)) { if (now - helloAt > 2500) { helloAt = now; hello(l.id); } return; }
@@ -440,15 +451,17 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       return;
     }
     if (hostId === myId) {
-      // Two hosts, for example after my phone slept. I give way only if I know that I was cut
-      // off, so nobody can take a city over just by saying so.
-      const cutOff = now < suspectUntil || !roster.has(l.id) || now - (downAt.get(l.id) ?? -1e9) < 60000;
-      if (!cutOff || m.e < epoch || m.e === epoch && l.id > myId) return;
-      follow(l, m, now);
-    } else if (roster.has(l.id) && m.e > epoch && hostGone(now)) follow(l, m, now);
+      // Two hosts. Simply saying "I am the host" is never enough to take a city over. I give way
+      // only when I have my own reason to: I took this player's place while they were cut off and
+      // they are back, or I was asleep myself and the others moved on, or we are both stand-ins.
+      const back = replaced.has(l.id);
+      const slept = now < suspectUntil && m.e > epoch && backed(l, now);
+      const standIns = replaced.size > 0 && (roster.size === 1 || backed(l, now) && (m.e > epoch || m.e === epoch && l.id < myId));
+      if (back || slept || standIns) follow(l, m, now);
+    } else if (hostGone(now) && roster.has(l.id) && m.e > epoch && (l.id === waitFor || now - goneSince > 4000)) follow(l, m, now);
   }
   function follow(l, m, now) {
-    hostId = l.id; hostLeft = null; epoch = m.e; rev = -1; waitFor = null; passed.clear(); dirty.clear();
+    hostId = l.id; hostLeft = null; epoch = m.e; rev = -1; waitFor = null; goneSince = 0; passed.clear(); dirty.clear(); replaced.clear();
     pongs = []; clockSynced = false; helloAt = now;
     closeDoor(); dropKnocks();
     const ro = readRoster(m.ro);
@@ -457,7 +470,9 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   }
   function becomeHost() {
     const old = hostId;
-    joined = true; hostId = myId; hostLeft = null; waitFor = null; passed.clear(); resuming = false;
+    if (old && old !== myId) replaced.add(old);
+    joined = true; hostId = myId; hostLeft = null; waitFor = null; goneSince = 0; passed.clear(); resuming = false;
+    for (const id of others()) known.add(id);
     epoch = Math.min(1e6, Math.max(epoch, ...[...lines.values()].map(l => l.epoch ?? 0)) + 1);
     if (!roster.has(myId)) roster.set(myId, { slot: 0, order: 0 });
     nextOrder = Math.max(...[...roster.values()].map(m => m.order)) + 1;
@@ -481,22 +496,31 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       return c.filter(o => o !== id && reach.includes(o)).length * 10 + ((id === myId ? hidden() : l.away) ? 0 : 5);
     };
     const best = c.sort((a, b) => score(b) - score(a) || roster.get(a).order - roster.get(b).order)[0];
+    goneSince ||= now;
     if (!best || best === myId) return becomeHost();
     if (waitFor !== best) { waitFor = best; waitUntil = now + 3500; } else if (now > waitUntil) passed.add(best);
   }
 
   // ---- once every half second -----------------------------------------------------------------
 
-  let lastTick = mono(), lastBeat = 0;
+  let lastTick = mono(), lastBeat = 0, savedAt = 0, wokeAt = 0;
   function tick() {
-    const now = mono();
-    if (now - lastTick > 4000) {                       // we were asleep: do not blame the others for the silence
+    const now = mono(), slept = now - lastTick;
+    if (slept > 4000) {                                // we were asleep: do not blame the others for the silence
       suspectUntil = now + 30000;
-      for (const l of lines.values()) l.lastAt = Math.max(l.lastAt, now - 1000);
+      if (hostId === myId && lines.size) unsureUntil = now + 2500;       // listen first: maybe someone took over
+      for (const l of lines.values()) { l.lastAt = Math.max(l.lastAt, now - 1000); l.claimAt = Math.max(l.claimAt, now - 2000); }
+      if (slept > 8000) wokeAt = now;                  // a phone that was locked: its lines may be dead without knowing it
     }
     lastTick = now;
     if (status === 'alone') return;
+    if (joined && now - savedAt > 60000) { savedAt = now; remember(); }
     if (now - lastBeat >= BEAT_MS - 50) { lastBeat = now; beat(); }
+    if (wokeAt && now - wokeAt > 3000) {
+      for (const l of [...lines.values()]) if (l.lastAt < wokeAt) for (const p of [...l.pipes]) p.close();
+      wokeAt = 0; aloneSince ||= 1;
+    }
+    heal(now);
     if (joined) {
       if (now - lastSend > IDLE_MS) sendMove(now, true);
       if (hostId === myId) {
@@ -520,13 +544,27 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     else if (status === 'connecting' && transports.length) {
       const waited = now - startedAt;
       if (!lines.size) {
-        if (waited > 7000) useNetwork('torrent');
+        if (waited > 3000) useNetwork('torrent');
         if (resuming && waited > 9000) return becomeHost();
-        if (waited > (config.patience ?? 30000)) stop(troubles.has('peer-connect-failed') || troubles.has('relay-failed') ? 'blocked' : 'nobody');
+        if (waited > (config.patience ?? 60000)) stop(troubles.has('peer-connect-failed') || troubles.has('relay-failed') ? 'blocked' : 'nobody');
       } else if ([...lines.values()].every(l => l.beatAt && l.host === '' && now - l.since > 3000) && [...lines.keys()].every(id => myId < id)) {
         becomeHost();                                  // friends came back to a room whose host is gone
-      } else if (waited > (config.patience ?? 30000) + 15000) stop('nobody');
+      } else if (waited > (config.patience ?? 60000) + 15000) stop('nobody');
     }
+  }
+  /** If all lines to the others are gone, knock on the relays again, as if joining anew. That is
+   *  what brings a phone back after its screen was locked or it changed networks. */
+  function heal(now) {
+    if (!joined || local || !transports.length) return;
+    const lost = [...downAt.values()].some(t => t > 0 && now - t < 30 * 60e3);      // someone vanished without a goodbye
+    if (!lost || lines.size) { aloneSince = 0; if (lines.size) reopenWait = 0; return; }
+    aloneSince ||= now;
+    if (now - aloneSince < 3000 || now < reopenAt || hidden()) return;
+    reopenWait = Math.min(120000, reopenWait ? reopenWait * 2 : 12000);
+    reopenAt = now + reopenWait;
+    const old = transports, gen = run, nets = [...using];
+    transports = []; using.clear();
+    Promise.allSettled(old.map(t => t.close())).then(() => { if (gen === run) for (const n of nets) useNetwork(n); });
   }
   const timer = setInterval(tick, 500);
   const flusher = setInterval(() => { if (joined && hostId === myId) flush(); }, 250);
@@ -594,17 +632,20 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     if (!secret || !joined) return;
     let key = myId;
     if (!local) try { key = (await loadLibrary()).exportUserIdentity(identity); } catch { return; }
-    if (joined) store.set({ secret, ticket, key, at: Date.now() });
+    if (!joined) return;
+    store.set({ secret, ticket, key, id: myId, at: Date.now() });
+    holdLock(myId);
   }
 
-  /** Start a city that friends can join. Resolves to true once it is open. */
+  /** Start a city that friends can join, with a picture code. Resolves to true once it is open. */
   async function host(lk) {
     try {
       if (!await begin(randomId(16), lk)) return false;
       roster.set(myId, { slot: 0, order: 0 });
       epoch = 1; hostId = myId; joined = true; nextOrder = 1; rev = 1; mySlot = 0;
+      wantDoor = true;
       setStatus('waiting');
-      remember();
+      remember(); newCode();
       await useNetwork('nostr');
       if (joined) useNetwork('torrent');
       return joined;
@@ -628,23 +669,39 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     const ctl = abort = new AbortController(), gen = run;
     let r;
     try {
-      r = await knock({ openDoor, code: code.map(n => n & 15), details: { c: look.color, t: look.hat }, signal: ctl.signal, patience: config.patience ? Math.min(config.patience, 12000) : 12000,
+      r = await knock({ openDoor, code: code.map(n => n & 15), details: { o: lookList(look) }, signal: ctl.signal, patience: config.patience ? Math.min(config.patience, 12000) : 12000,
         onWaiting: () => { if (gen === run) setStatus('asking'); } });
     } catch (e) { console.warn('Day One: multiplayer is not available', e); r = { fail: 'blocked' }; }
     if (gen !== run) return;
     if (r.secret && SECRET.test(r.secret)) return join(r.secret, lk, { ticket: r.tk });
     stop(r.full ? 'full' : r.no ? 'declined' : r.fail ?? 'declined');
   }
-  /** After a reload: go back to the same city, in the same place in the group. */
-  function resume(lk) {
-    const s = canResume();
-    if (!s) return false;
-    join(s.secret, lk, { ticket: s.ticket, saved: s.key });
+  /** After a reload (phones reload pages they threw out of memory): go back to the same city.
+   *  Resolves to false if there is nothing to go back to. */
+  async function resume(lk) {
+    const saved = store.get();
+    if (!saved || !SECRET.test(saved.secret) || !(Date.now() - saved.at < 30 * 60e3) || !await holdLock(String(saved.id), 6)) return false;
+    join(saved.secret, lk, { ticket: saved.ticket, saved: saved.key });
     return true;
   }
-  function canResume() {
-    const s = store.get(), nav = performance.getEntriesByType?.('navigation')[0]?.type;
-    return s && SECRET.test(s.secret) && Date.now() - s.at < 15 * 60e3 && nav === 'reload' ? s : null;     // a copied tab must not become a twin
+  /** A copied tab also copies the saved session. The lock keeps it from becoming a twin. */
+  let lockName = '', letGo = null;
+  async function holdLock(name, tries = 1) {        // after a reload the old page may need a moment to let go
+    for (; tries > 1; tries--) { if (await tryLock(name)) return true; await new Promise(r => setTimeout(r, 250)); }
+    return tryLock(name);
+  }
+  function tryLock(name) {
+    if (lockName === name) return Promise.resolve(true);
+    letGo?.(); letGo = null; lockName = '';
+    if (!name) return Promise.resolve(true);
+    if (!navigator.locks) return Promise.resolve(performance.getEntriesByType?.('navigation')[0]?.type === 'reload');
+    return new Promise(done => {
+      navigator.locks.request('dayone:' + name, { ifAvailable: true }, lock => {
+        if (!lock) return done(false);
+        lockName = name; done(true);
+        return new Promise(r => { letGo = r; });
+      }).catch(() => done(false));
+    });
   }
 
   function clear() {
@@ -656,13 +713,13 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     abort?.abort(); abort = null;
     closeDoor(true); dropKnocks();
     const left = others();
-    lines.clear(); roster.clear(); actors.clear(); downAt.clear(); banned.clear(); tickets.clear(); passed.clear(); dirty.clear();
-    joined = false; hostId = hostLeft = null; epoch = 0; mySlot = 0; locked = false; ticket = ''; secret = null; noCount = 0; resuming = false; suspectUntil = 0;
+    lines.clear(); roster.clear(); actors.clear(); downAt.clear(); banned.clear(); known.clear(); replaced.clear(); tickets.clear(); passed.clear(); dirty.clear();
+    joined = false; hostId = hostLeft = null; goneSince = unsureUntil = aloneSince = reopenAt = reopenWait = 0; epoch = 0; mySlot = 0; locked = false; ticket = ''; secret = null; noCount = 0; resuming = false; suspectUntil = 0;
     if (left.length) safely(onPeers, [], { joined: [], left, hostChanged: true });
   }
   /** Back to playing alone, with the reason for the lobby to show. The city stays as it is. */
-  function stop(why) { clear(); store.set(null); setStatus('alone', why); emit('end', why); }
-  function leave() { clear(); store.set(null); setStatus('alone'); }
+  function stop(why) { clear(); store.set(null); holdLock(''); setStatus('alone', why); emit('end', why); }
+  function leave() { clear(); store.set(null); holdLock(''); setStatus('alone'); }
 
   // ---- picture code and yes or no -------------------------------------------------------------
 
@@ -687,7 +744,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
         openDoor, code,
         onWorn: () => { if (door === d) newCode(); },
         onKnock: (sid, details) => {
-          const lk = cleanLook({ color: details?.c, hat: details?.t });
+          const lk = cleanLook(details?.o);
           if (gen !== run || !lk || knocks.size >= 3) return h.answer(sid, { no: 1 });
           if (roster.size >= MAX_PLAYERS) return h.answer(sid, { full: 1 });
           addKnock('door:' + sid, lk, yes => {
@@ -698,6 +755,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
         },
       });
       d.closed = now => h.close(now); d.reachable = h.reachable;
+      setTimeout(() => { if (door === d && !h.reachable()) emit('trouble', 'door-blocked'); }, 8000);
       if (door !== d) h.close(gen !== run);
     } catch (e) { console.warn('Day One: picture codes are not available', e); if (door === d) { door = null; emit('code', null); } }
     return code;
@@ -706,7 +764,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   function syncDoor() { if (joined && hostId === myId) { if (roster.size >= MAX_PLAYERS) { const w = wantDoor; closeDoor(); wantDoor = w; for (const id of [...knocks.keys()]) answerKnock(id, true); } else if (wantDoor && !door) newCode(); } }
   function addKnock(id, lk, done) {
     knocks.set(id, { done, timer: setTimeout(() => answerKnock(id, false), 115000) });
-    emit('knock', { id, color: lk.color, hat: lk.hat });
+    emit('knock', { id, ...lk });
   }
   function dropKnock(id) { const k = knocks.get(id); if (!k) return null; clearTimeout(k.timer); knocks.delete(id); emit('knockgone', { id }); return k; }
   function dropKnocks() { for (const id of [...knocks.keys()]) dropKnock(id); }
@@ -715,7 +773,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   function remove(id) {
     if (!joined || hostId !== myId || id === myId || !roster.has(id)) return false;
     tell(id, { k: 'no', r: 'removed' });
-    locked = true; tickets.clear(); banned.add(id);
+    locked = true; tickets.clear(); known.delete(id); banned.add(id);
     removeMembers([id]);
     setTimeout(() => { const l = lines.get(id); if (l) for (const p of [...l.pipes]) p.close(); }, 300);
     return true;
@@ -723,7 +781,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
 
   // ---- the page itself --------------------------------------------------------------------------
 
-  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (joined) { beat(); sendMove(mono(), true); } });
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (!hidden()) { reopenAt = 0; tick(); } if (joined) { beat(); sendMove(mono(), true); } });
   if (typeof addEventListener !== 'undefined') addEventListener('pagehide', () => { if (lines.size) { const b = packJSON({ k: 'bye' }); for (const l of lines.values()) pipe(l)?.send(b); } });
 
   return {
@@ -731,7 +789,8 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     now: netNow,
     /** The door closes by itself; call this when the invite panel closes to stop making new codes. */
     stopInviting() { wantDoor = false; },
-    canResume: () => !!canResume(),
+    mayResume: () => SECRET.test(store.get()?.secret ?? ''),
+    available: () => local ? Promise.resolve(true) : canConnect(),
     link: () => secret && joined ? location.href.split('#')[0] + '#city=' + secret : '',
     on(type, fn) { if (!ears.has(type)) ears.set(type, new Set()); ears.get(type).add(fn); return () => ears.get(type).delete(fn); },
     setLook(lk) { look = cleanLook(lk) ?? look; },

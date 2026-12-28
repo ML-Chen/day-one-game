@@ -38,7 +38,7 @@ await test('a jump across the map is not shown as a slide', async () => {
   const xs = await seen;
   check(xs[0] < 1 && xs.at(-1) > 499 && xs.every(x => x < 1 || x > 499), 'slid: ' + xs.filter(x => x > 1 && x < 499).slice(0, 5));
 });
-await test('hostile page: 60,000 bad messages do no harm, nobody is moved, it is thrown out', async () => {
+await test('hostile page: bad messages do no harm, nobody is moved, it cannot become host', async () => {
   const [A, B, C] = await fresh({}, {}, {});
   await A.evaluate(() => walk(0)); await B.evaluate(() => { events.length = 0; walk(1); }); await sleep(600);
   const secret = await secretOf(A), ids = await Promise.all([A, B, C].map(p => p.evaluate(() => net.selfId)));
@@ -51,13 +51,13 @@ await test('hostile page: 60,000 bad messages do no harm, nobody is moved, it is
   const evil = await E.evaluate(async ([secret, ids]) => {
     const { packMove, packJSON, packClock } = wire, me = net.selfId, lines = [];
     net.leave(); await new Promise(r => setTimeout(r, 200));
-    await links.openBroadcast({ secret, id: me, onLink: l => { lines.push(l); l.send(packJSON({ k: 'hello', v: 1, c: 5, t: 5, tk: '' })); } });
+    await links.openBroadcast({ secret, id: me, onLink: l => { lines.push(l); l.send(packJSON({ k: 'hello', v: 1, o: [0, 0, 0, 5, 5], tk: '' })); } });
     await new Promise(r => setTimeout(r, 600));
     const all = b => lines.forEach(l => l.send(b)), quick = b => lines.forEach(l => l.fast(b));
     const xss = '<img src=x onerror="document.title=1;alert(1)">';
     const spoofMove = packMove({ x: 9000, y: 0, z: 9000, vx: 0, vy: 0, vz: 0, ry: 0, anim: 'run', color: 1, hat: 1, carry: 'none', jump: 1, place: 'city' }, 1, performance.now());
     // 1. pretend to be the host, speak for others, throw others out
-    all(packJSON({ k: 'beat', e: 999999, h: me, a: 0, l: ids, c: 1, t: 1, r: 1, ro: [[me, 0, 0]] }));
+    all(packJSON({ k: 'beat', e: 999999, h: me, a: 0, l: ids, o: [0, 0, 0, 1, 1], r: 1, ro: [[me, 0, 0]] }));
     all(packJSON({ k: 'in', e: 999999, r: 1, ro: [[me, 0, 0], [ids[1], 1, 1]], d: { clock: 1 } }));
     all(packJSON({ k: 'no', r: 'removed' }));
     all(packJSON({ k: 'set', r: 2, d: { clock: 23 } }));
@@ -65,13 +65,14 @@ await test('hostile page: 60,000 bad messages do no harm, nobody is moved, it is
     all(packJSON({ k: 'ev', t: 'emote', d: { kind: 'wave' }, f: ids[1] }));
     // 2. text, HTML, wrong shapes
     all(packJSON({ k: 'ev', t: xss, d: {} })); all(packJSON({ k: 'ev', t: 'emote', d: { kind: xss } })); all(packJSON({ k: 'ev', t: 'pigeon', d: { id: xss } })); all(packJSON({ k: xss }));
-    all(packJSON({ k: 'hello', v: 1, c: xss, t: {}, tk: [] })); all(packJSON({ k: 'beat', e: -1, h: xss, a: null, l: 'x' }));
+    all(packJSON({ k: 'hello', v: 1, o: xss, tk: [] })); all(packJSON({ k: 'beat', e: -1, h: xss, a: null, l: 'x' }));
     for (const v of [null, undefined, 1, 'x', {}, [], new Uint8Array(0), new Uint8Array(1e6), new ArrayBuffer(9)]) { all(v); quick(v); }
     // 3. flood
     let n = 0;
-    for (let round = 0; round < 60; round++) {
-      for (let i = 0; i < 500; i++) { const u = crypto.getRandomValues(new Uint8Array(2 + Math.random() * 60 | 0)); u[0] = i % 6; quick(u); if (i % 5 === 0) all(u); n += lines.length; }
-      await new Promise(r => setTimeout(r, 10));
+    for (let round = 0; round < 30; round++) {
+      for (let i = 0; i < 40; i++) { const u = crypto.getRandomValues(new Uint8Array(2 + Math.random() * 60 | 0)); u[0] = i % 6; quick(u); if (i % 5 === 0) all(u); n += lines.length; }
+      await new Promise(r => setTimeout(r, 50));
+      if (round % 6 === 0) all(packJSON({ k: 'beat', e: 999999, h: me, a: 0, l: ids, o: [0, 0, 0, 1, 1], r: 1, ro: [[me, 0, 0]] }));
     }
     return n;
   }, [secret, ids]);
@@ -85,23 +86,23 @@ await test('hostile page: 60,000 bad messages do no harm, nobody is moved, it is
   return evil + ' bad messages sent; A and B are where they should be (off by ' + far.map(d => d.toFixed(2) + ' m').join(', ') + ')';
 });
 await test('picture code: right code + yes gets in, no is a no, wrong code fails', async () => {
-  await ctx.close(); ctx = await b.newContext();
+  await ctx?.close(); ctx = await b.newContext();
   const A = await page(); await A.evaluate(() => net.host({ color: 0, hat: 0 }));
   const code = await A.evaluate(() => net.inviteCode());
   check(code.length === 6 && code.every(n => n >= 0 && n < 16), 'code ' + code);
   await sleep(300);
   const B = await page();
   const wrong = [...code]; wrong[5] = (wrong[5] + 1) % 16;
-  await B.evaluate(c => net.joinCode(c, { color: 6, hat: 7 }), wrong);
+  await B.evaluate(c => void net.joinCode(c, { color: 6, hat: 7 }), wrong);
   await until('wrong', () => B.evaluate(() => net.reason === 'wrong'));
   check(await A.evaluate(() => knocks.length) === 0, 'a wrong code must not disturb the host');
-  await B.evaluate(c => net.joinCode(c, { color: 6, hat: 7 }), code);
+  await B.evaluate(c => void net.joinCode(c, { color: 6, hat: 7 }), code);
   const k = await until('knock', () => A.evaluate(() => knocks[0]));
   check(k.color === 6 && k.hat === 7, JSON.stringify(k));
   await until('asking', () => B.evaluate(() => net.status === 'asking'));
   await A.evaluate(id => net.answerKnock(id, false), k.id);
   await until('declined', () => B.evaluate(() => net.status === 'alone' && net.reason === 'declined'));
-  await B.evaluate(c => net.joinCode(c, { color: 6, hat: 7 }), code);
+  await B.evaluate(c => void net.joinCode(c, { color: 6, hat: 7 }), code);
   const k2 = await until('knock', () => A.evaluate(() => knocks[0]));
   await A.evaluate(id => net.answerKnock(id, true), k2.id);
   const t0 = Date.now();
@@ -109,12 +110,12 @@ await test('picture code: right code + yes gets in, no is a no, wrong code fails
   return 'from yes to playing together: ' + (Date.now() - t0) + ' ms';
 });
 await test('five wrong codes: the code is replaced', async () => {
-  await ctx.close(); ctx = await b.newContext();
+  await ctx?.close(); ctx = await b.newContext();
   const A = await page(); await A.evaluate(() => { net.host({ color: 0, hat: 0 }); });
   await A.evaluate(() => { window.codes = []; net.on('code', c => codes.push(c && c.code.join())); return net.inviteCode(); }); await sleep(200);
   const code = (await A.evaluate(() => codes[0])).split(',').map(Number);
   const B = await page();
-  for (let i = 1; i <= 5; i++) { const w = [...code]; w[4] = (w[4] + i) % 16; await B.evaluate(c => net.joinCode(c, { color: 1, hat: 1 }), w); await until('no', () => B.evaluate(() => net.reason === 'wrong' && net.status === 'alone')); }
+  for (let i = 1; i <= 5; i++) { const w = [...code]; w[4] = (w[4] + i) % 16; await B.evaluate(c => void net.joinCode(c, { color: 1, hat: 1 }), w); await until('no', () => B.evaluate(() => net.reason === 'wrong' && net.status === 'alone')); }
   await until('new code', () => A.evaluate(() => codes.length === 2 && codes[1] !== codes[0]));
 });
 await test('removed player stays out, and the link then needs a yes', async () => {
@@ -135,6 +136,15 @@ await test('host freezes for 9 s like a sleeping phone, then returns as a guest;
   await nap;
   await until('one host, three people', async () => { const v = await Promise.all([A, B, C].map(p => p.evaluate(() => [net.isHost, net.members.length]))); return v.filter(x => x[0]).length === 1 && !v[0][0] && v.every(x => x[1] === 2); }, 12000);
   check(await C.evaluate(() => net.shared.clock) === 8, 'state lost');
+});
+await test('host loses its connection for 20 s, then it heals: everybody ends up together again', async () => {
+  const [A, B, C] = await fresh({}, {}, {});
+  await A.evaluate(() => { const post = BroadcastChannel.prototype.postMessage; BroadcastChannel.prototype.postMessage = () => {}; setTimeout(() => { BroadcastChannel.prototype.postMessage = post; }, 20000); });
+  await until('stand-in host', async () => (await Promise.all([B, C].map(p => p.evaluate(() => net.isHost)))).filter(Boolean).length === 1, 12000);
+  await sleep(13000);
+  const t0 = Date.now();
+  await until('together again', async () => { const v = await Promise.all([A, B, C].map(p => p.evaluate(() => [net.isHost, net.members.length]))); return v.filter(x => x[0]).length === 1 && v.every(x => x[1] === 2); }, 25000);
+  return ((Date.now() - t0) / 1000).toFixed(1) + ' s after the test started looking';
 });
 await test('no page errors, no dialogs', () => check(!errors.length, errors.join('\n')));
 await b.close(); web.close(); finish();

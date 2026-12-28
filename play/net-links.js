@@ -73,6 +73,7 @@ export async function openBroadcast({ secret, id, onLink, sim }) {
     if (m.to !== null && m.to !== id) return;
     if (m.k === 'hi') { post(m.from, 'yo'); open(m.from); }
     else if (m.k === 'yo') open(m.from);
+    else if (m.k !== 'bye' && !links.has(m.from)) post(m.from, 'hi');      // they still think we are connected: start again
     if (links.has(m.from)) seen.set(m.from, performance.now());
     if (m.k === 'bye') drop(m.from, false);
     else if (m.k === 'safe' || m.k === 'fast') links.get(m.from)?.onData?.(m.b, m.k === 'fast');
@@ -184,6 +185,20 @@ export async function openTrystero({ network, secret, identity, onLink, onTroubl
       return room.leave().catch(() => {});
     },
   };
+}
+
+/** Can this page reach other players at all? Some places that show the game block it, for example
+ *  the private preview on claude.ai. Asks nobody on the internet: the address does not exist. */
+export function canConnect() {
+  if (typeof RTCPeerConnection !== 'function' || typeof WebSocket !== 'function' || !globalThis.isSecureContext || !crypto?.subtle) return Promise.resolve(false);
+  if (/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(location.hostname)) return Promise.resolve(false);
+  return new Promise(done => {
+    const end = ok => { removeEventListener('securitypolicyviolation', bad, true); clearTimeout(t); done(ok); };
+    const bad = e => { if (/invalid/.test(e.blockedURI)) end(false); };
+    const t = setTimeout(end, 250, true);
+    addEventListener('securitypolicyviolation', bad, true);
+    try { new RTCPeerConnection().close(); new WebSocket('wss://dayone.invalid/').onerror = () => {}; } catch { end(false); }
+  });
 }
 
 // ---- doors: small messages by topic, before there is a link -------------------------------

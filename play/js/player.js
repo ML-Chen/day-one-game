@@ -5,7 +5,9 @@ export const cam={yaw:-.6,pitch:.12,dist:4.2,cur:4.2,ty:1.35};const good=[];let 
 export function spawn(x,z,ry,yaw){const s=zone.floor?{x,z}:safe(x,z)||{x,z};P.x=s.x;P.z=s.z;P.y=zone.floor?zone.floor.y:groundY(s.x,s.z);P.vy=0;P.vx=P.vz=0;P.ry=ry??P.ry;if(yaw!==undefined)cam.yaw=yaw;good.length=0;}
 export function movePlayer(dt,blockers){const i=I;cam.yaw-=i.lx;cam.pitch=clamp(cam.pitch+i.ly*.8,-.45,1.15);
   let mx=i.mx,my=i.my;if(P.lock){mx=my=0;}const m=Math.hypot(mx,my),want=m>.05?(i.run?10:3.4)*(i.run?1:Math.max(.35,m)):0;
-  if(m>.05){const a=Math.atan2(mx,my),dir=cam.yaw-a; /* camera looks along (-sin yaw,-cos yaw) */const h=dir+Math.PI;const d=angDiff(P.ry,h);P.ry+=d*Math.min(1,dt*11);P.emote=null;P.sit=null;}
+  if(m>.05){const a=Math.atan2(mx,my),dir=cam.yaw-a; /* camera looks along (-sin yaw,-cos yaw) */const h=dir+Math.PI;const d=angDiff(P.ry,h);P.ry+=d*Math.min(1,dt*11);P.emote=null;P.sit=null;
+    // the camera swings behind the player by itself when nobody is dragging it, so one hand is enough
+    if(performance.now()-I.look>700&&!P.noFollow)cam.yaw+=Math.sin(angDiff(cam.yaw,P.ry+Math.PI))*dt*(.5+Math.min(P.sp,10)*.14);}
   P.sp=lerp(P.sp,want,1-Math.exp(-dt*(want>P.sp?7:11)));const sn=Math.sin(P.ry),cs=Math.cos(P.ry);let nx=P.x+sn*P.sp*dt,nz=P.z+cs*P.sp*dt;const q={x:nx,z:nz};
   if(zone.floor){const f=zone.floor;q.x=clamp(q.x,f.x0+.3,f.x1-.3);q.z=clamp(q.z,f.z0+.3,f.z1-.3);for(const o of f.obst||[]){const dx=q.x-o.x,dz=q.z-o.z,l=Math.hypot(dx,dz)||1e-3,r=o.r+.28;if(l<r){q.x=o.x+dx/l*r;q.z=o.z+dz/l*r;}}}
   else{const n=Math.max(1,Math.ceil(P.sp*dt/.2));q.x=P.x;q.z=P.z;for(let k=0;k<n;k++){q.x+=(nx-P.x)/n;q.z+=(nz-P.z)/n;push(q,.3,P.y);}}

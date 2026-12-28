@@ -1,0 +1,291 @@
+# Decides where every tree, shop front, stall, lamp and string light stands -> play/data/street.json
+# python3 -I tools/play_street.py [debug.png]
+# Rules checked here: nothing in the road, crosswalk ends clear, about 2 m of free path on every sidewalk, walking paths of paths.json stay free.
+import json,sys,os,gzip,math,random,numpy as np
+from scipy.ndimage import distance_transform_edt as edt
+HERE=os.path.dirname(os.path.abspath(__file__));D=os.path.join(HERE,'../play/data/')
+def gz(n):
+    b=open(D+n,'rb').read();return gzip.decompress(b) if b[:2]==b'\x1f\x8b' else b
+M=json.load(open(D+'world.json'));W,H,Q=M['mask'];X0,Z0,X1,Z1=M['rect'];R=random.Random(20320901)
+b=np.frombuffer(gz('masks.bin'),np.uint8);n=W*H
+dec=lambda a:(np.cumsum(a.reshape(H,W).astype(np.uint32),1)&255).astype(np.float32)/28-1
+wd,bd=dec(b[:n]),dec(b[n:2*n]);road=np.unpackbits(b[2*n:])[:n].reshape(H,W).astype(bool)
+T=json.load(open(D+'traffic.json'));PA=json.load(open(D+'paths.json'))
+ij=lambda x,z:(int((x-X0)*Q),int((z-Z0)*Q))
+def at(a,x,z,o=-1.):
+    i,j=ij(x,z);return float(a[j,i]) if 0<=i<W and 0<=j<H else o
+def raster(lines):
+    m=np.zeros((H,W),bool)
+    for ax,az,bx,bz in lines:
+        k=max(2,int(math.hypot(bx-ax,bz-az)*Q*2))
+        for t in np.linspace(0,1,k):
+            i,j=ij(ax+(bx-ax)*t,az+(bz-az)*t)
+            if 0<=i<W and 0<=j<H:m[j,i]=True
+    return m
+segs=lambda p:[(*a,*c) for a,c in zip(p,p[1:])]
+# Stone Street is closed to cars: its stones count as a place for tables. a = metres along the street, q = metres toward the south-east wall
+O,u_,n_=(-83,672.5),(.70,-.71),(.71,.70)
+def loc(x,z):dx,dz=x-O[0],z-O[1];return dx*u_[0]+dz*u_[1],dx*n_[0]+dz*n_[1]
+def glo(a,q):return O[0]+a*u_[0]+q*n_[0],O[1]+a*u_[1]+q*n_[1]
+stone=[s for s in PA['streets']['Stone Street'] if s[0][0]>-200][0]
+sm=edt(~raster(segs(stone)))/Q
+cars=road&~(sm<7);cd=edt(~cars)/Q                 # cd: metres to the nearest curb
+pn=PA['n'];pd_=edt(~raster([(*pn[e[0]],*pn[e[1]]) for e in PA['e']]))/Q   # metres to the nearest walking path
+xr=edt(~raster([c[:4] for c in T['cross']]))/Q;xe=np.ones((H,W),bool)
+for c in T['cross']:
+    for x,z in((c[0],c[1]),(c[2],c[3])):
+        i,j=ij(x,z)
+        if 0<=i<W and 0<=j<H:xe[j,i]=False
+xe=edt(xe)/Q                                      # metres to the nearest crosswalk end
+gx,gz_=np.gradient(cd,1/Q,axis=1),np.gradient(cd,1/Q,axis=0)
+hx,hz=np.gradient(bd,1/Q,axis=1),np.gradient(bd,1/Q,axis=0)
+# streets that get the most love
+FE={'stone':[stone],'fulton':[[[443.5,362.3],[457.6,387.6],[478.7,423.5],[505.6,466.5],[514,471.4]]],'front':[[[411,437.5],[461.3,394.3]],[[471.7,412.5],[545.3,364.3]]],'hanover':[[[-39.9,634.1],[-12.8,625.6],[19.7,615.5]],[[-45.9,634.6],[-24.1,659.7],[13.1,701.3]]],'peck':[[[603,256],[635,303.8],[666,356]],[[616.9,247.2],[653.9,292],[693.6,343.3]]],'pier':[[[600,470],[700,420]],[[560,520],[640,470]],[[690,450],[740,520]]]}
+fd={k:edt(~raster([s for p in v for s in segs(p)]))/Q for k,v in FE.items()};fmin=np.minimum.reduce(list(fd.values()))
+# ---------- wall runs with the same window grid as facade.js ----------
+def walls():
+    b=gz('near.bin');o=0;out=[]
+    for c in M['near']:
+        v,ni=c['v'],c['i']
+        def rd(t,k):
+            nonlocal o
+            a=np.frombuffer(b,t,k,o);o+=a.nbytes;return a
+        d=rd(np.int16,v*3);u=rd(np.uint16,v);w=rd(np.uint16,v);h=rd(np.uint16,v);di=rd(np.int32,ni);s=rd(np.uint8,v);sd=rd(np.uint8,v);N=rd(np.int8,v*3);o+=(4-(o&3))&3
+        p=[((np.cumsum(d[k*v:(k+1)*v].astype(np.int64))+32768)%65536-32768)*.02 for k in range(3)];X,Y,Z=p[0]+c['x'],p[1],p[2]+c['z'];seen=set()
+        for t in np.cumsum(di.astype(np.int64)).reshape(-1,3):
+            if s[t[0]]>>4:continue
+            lo=[i for i in t if Y[i]<.8]
+            if len(lo)!=2:continue
+            a,q=lo
+            if u[a]>u[q]:a,q=q,a
+            k=(round(X[a],1),round(Z[a],1),round(X[q],1),round(Z[q],1));L=math.hypot(X[q]-X[a],Z[q]-Z[a])
+            if k in seen or L<1:continue
+            seen.add(k);nx,nz=N[a]/127,N[2*v+a]/127;l=math.hypot(nx,nz) or 1
+            out.append(dict(a=(float(X[a]),float(Z[a])),b=(float(X[q]),float(Z[q])),L=L,w=float(w[a])/32,st=int(s[a]&15),sd=int(sd[a]),H=float(max(Y[i] for i in t)),n=(nx/l,nz/l)))
+    return out
+f=np.float32
+def h1(x,y):
+    p=np.array([f(x)*f(123.34),f(y)*f(456.21)],f);p=p-np.floor(p);p=p+f(np.dot(p,p+f(45.32)));q=f(p[0]*p[1]);return float(q-np.floor(q))
+def grid(w):
+    sd=w['sd']/255;r1,r2,r3=h1(sd,3.1),h1(sd,7.7),h1(sd,1.3)
+    fh,bay,ww,wh,sill={0:(4,1.55,.475,.47,.5),1:(3.75,2.3+.7*r2,.26+.05*r1,.29+.04*r3,.52),2:(3.95,1.9+.75*r2,.32+.08*r1,.34+.05*r3,.52),3:(3.8,1.6+.9*r3,.36+.07*r2,.30,.54),4:(3.2,2.1+.5*r2,.225,.28,.53),6:(3.3,2.6,.38,.34,.52)}.get(w['st'],(3.45,2.7+.9*r2,.36+.08*r1,.38,.52))
+    k=max(1,math.floor(w['w']/bay+.5));return dict(fh=fh,cw=w['w']/k,n=k,ww=ww,wh=wh,sill=sill,g=3.6 if w['st']==4 else 4.9,r1=r1,r2=r2)
+WL=walls()
+# ---------- bookkeeping ----------
+cells={};out={}
+def hits(x,z,r,gap):
+    for i in range(int((x-9)//8),int((x+9)//8)+1):
+        for j in range(int((z-9)//8),int((z+9)//8)+1):
+            for q in cells.get((i,j),()):
+                if math.hypot(x-q[0],z-q[1])<r+q[2]+gap:return True
+    return False
+def mark(x,z,r):cells.setdefault((int(x//8),int(z//8)),[]).append((x,z,r))
+def put(kind,x,z,ry=0,s=1,v=0,r=0,y=None):
+    if r:mark(x,z,r)
+    if y is None:y=0 if at(road,x,z,0) else .15
+    out.setdefault(kind,[]).append([round(x,2),round(y,2),round(z,2),round(ry%(2*math.pi),3),round(s,3),v])
+KEEP=[(485,420,5.5),(640,470,6.5),(*glo(30,3.5),2.2),(-93.35,688.25,1.9),(690,440,3)]   # doors and start points of the play and rooms helpers
+def why(x,z,r,gap=1.6,path=.5,wall=2.1,cross=3.6,curb=.12):
+    if at(wd,x,z)<r+.1:return 'edge'
+    if at(cars,x,z,1) or at(cd,x,z)<r+curb:return 'curb'
+    if at(xe,x,z,9)<cross+r or at(xr,x,z,9)<2.2+r:return 'cross'
+    if at(pd_,x,z,9)<path+r and at(sm,x,z,99)>7:return 'path'
+    if at(bd,x,z,9)<wall+r:return 'wall'
+    if any(math.hypot(x-a,z-q)<k+r for a,q,k in KEEP):return 'keep'
+    a,q=loc(x,z)
+    if -70<a<56 and abs(q)<1.85+r and at(sm,x,z,99)<7:return 'lane'
+    if -14<a<15 and abs(q)<9:return 'cafe'
+    return 'hit' if hits(x,z,r,gap) else ''
+free=lambda *a,**k:not why(*a,**k)
+def near(x,z,r,reach=14,**k):                      # nearest free spot to a wish
+    for i in range(1400):
+        a=i*2.39996;q=.12*math.sqrt(i)*3
+        if q>reach:break
+        p=(x+math.cos(a)*q,z+math.sin(a)*q)
+        if free(*p,r,**k):return p
+    print('no room for',x,z,r);return None
+face=lambda x,z:math.atan2(at(gx,x,z,0),at(gz_,x,z,1))                      # away from the curb
+off=lambda x,z:math.atan2(at(hx,x,z,0),at(hz,x,z,1))                        # away from the houses
+# ---------- 1. one-off places, chosen by hand ----------
+def hero(kind,x,z,r,ry=None,s=1,v=0,**k):
+    p=near(x,z,r,**k)
+    if p:put(kind,*p,(face(*p) if ry is None else ry),s,v,r)
+    return p
+hero('fountain',-22,640,2.6,0,wall=1.8,path=.1)
+hero('carousel',596,498,4.6,0,path=.1)
+hero('fountain',705,470,2.6,0,path=.1)
+hero('piano',668,428,1.3,2.5,path=.2)
+hero('stage',478,392,1.5,None,path=.2)
+hero('board',-38,652,.8,None,path=.2)
+hero('spray',300,505,.35,None,path=.1,wall=1.6)
+hero('spray',450,376,.35,None,path=.1,wall=1.6)
+for i,p in enumerate([(700,403),(726,436),(733,552),(700,585),(516,520),(560,560)]):hero('scope',*p,.35,off(*p),1,i,path=.1)
+for i,(x,z) in enumerate([(470,398),(497,447),(612,455),(690,470),(655,500),(-15,650),(-30,625)]):hero('cart',x,z,1.25,None,1,i,path=.1,wall=2)
+# ---------- 2. shop fronts ----------
+TY=14;recent=[];nshop=0
+def shoptype(x,z):
+    c=[t for t in range(TY) if not any(t==q[2] and math.hypot(x-q[0],z-q[1])<48 for q in recent)] or list(range(TY));t=R.choice(c);recent.append((x,z,t));return t
+FIX=[(-61,657,2),(-68,664.5,1),(-104,686,3),(-86,668,None)]
+for w in sorted(WL,key=lambda w:at(fmin,*w['a'],99)):
+    (ax,az),(bx,bz),(nx,nz),L=w['a'],w['b'],w['n'],w['L'];mx,mz=(ax+bx)/2,(az+bz)/2;w['g']=G=grid(w)
+    if not(X0+3<mx<X1-3 and Z0+3<mz<Z1-3):continue
+    ry=math.atan2(nx,nz);fe=at(fmin,mx,mz,99);w['fe']=fe;w['ry']=ry
+    p=(mx+nx*1.3,mz+nz*1.3);w['open']=at(wd,*p)>.6 and at(bd,*p)>.8
+    if not w['open'] or L<4.3 or w['H']<4:continue
+    ok=all(not at(cars,mx+nx*d,mz+nz*d,1) and at(wd,mx+nx*d,mz+nz*d)>.2 for d in(1,1.8,2.5));w['side']=ok
+    a,q=loc(mx,mz);onstone=at(sm,mx,mz,99)<8 and -64<a<56
+    if abs(mx+92.56)<1 and abs(mz-689.02)<1:put('thrift',mx,mz,ry,L/7.5);continue
+    if not ok:continue
+    wide=0
+    while wide<14 and not at(cars,mx+nx*(wide+.5),mz+nz*(wide+.5),1) and at(wd,mx+nx*(wide+.5),mz+nz*(wide+.5))>0:wide+=.5
+    pr={0:.30,1:.62,2:.92,3:.45,4:.9,5:.6}.get(w['st'],0)
+    if fe<26:pr=1 if w['st'] in(1,2,4,5) else .8
+    if L>40:pr*=.8
+    m=max(1,round((L-.5)/5.9));wm=(L-.5)/m;
+    if wm<4 or w['st']==6:continue
+    dx,dz=(bx-ax)/L,(bz-az)/L;top=3.6 if w['st']==4 else min(4.9,w['H'])
+    # the wall runs left to right as seen from the street?
+    for i in range(m):
+        c=.25+wm*(i+.5);x,z=ax+dx*c,az+dz*c;a,q=loc(x,z)
+        if onstone and -13.8-wm/2<a<14.2+wm/2:continue
+        if onstone and q>0 and abs(a-30)<wm/2+1.7:continue
+        if R.random()>pr:continue
+        t=next((v for fx,fz,v in FIX if v is not None and math.hypot(x-fx,z-fz)<3.5),None)
+        if t is None:t=shoptype(x,z)
+        else:recent.append((x,z,t))
+        put('shop',x,z,ry,wm/6,[t,R.randrange(1000),round(top*.965/4.3,3),wide],y=.15);nshop+=1
+        for k in range(int(wm/.8)+1):mark(x+dx*(k*.8-wm/2),z+dz*(k*.8-wm/2),.0)
+# ---------- 3. trees: the city's own street trees, plus new ones where there is room ----------
+g=gz('ground.bin');a0,k=M['ground']['trees'];tr=np.frombuffer(g,np.int16,k,a0).reshape(-1,4) if k%4==0 else np.frombuffer(g,np.int16,k*4,a0).reshape(-1,4)
+def tree(x,z,s,plaza=False):
+    kind=0
+    f_={k:at(v,x,z,99) for k,v in fd.items()};bl=min(f_['fulton'],f_['hanover'],f_['stone'],f_['front'])<24 or f_['peck']<10
+    st=int(abs(math.sin(round(x/60)*12.9+round(z/60)*78.2)*43758.5)%3)
+    kind=(3+int(R.random()<.4)) if bl and R.random()<.8 else st
+    put('tree',x,z,R.random()*6.283,s,[kind,R.randrange(1000)],.32)
+for x,z,s,q in tr:
+    x,z=x/16,z/16
+    if not(X0+2<x<X1-2 and Z0+2<z<Z1-2):continue
+    p=near(x,z,.32,2.2,gap=3.4,wall=1.7,path=.35,cross=2.8,curb=.2)
+    if p:tree(*p,max(.82,min(1.3,s/100)))
+def ring(lo,hi,arr=cd,extra=None):
+    m=(arr>lo)&(arr<hi)&(wd>.5)&~cars
+    if extra is not None:m&=extra
+    j,i=np.nonzero(m);p=list(zip((i+.5)/Q+X0,(j+.5)/Q+Z0));R.shuffle(p);return p
+for x,z in ring(.75,.95):
+    if at(fmin,x,z,99)<40 or R.random()<.02:
+        if free(x,z,.32,gap=5.2,wall=2.2,curb=.2):tree(x,z,R.uniform(.85,1.1))
+# ---------- 4. lamp posts ----------
+lamps=[]
+def lampfree(x,z,d):return all(math.hypot(x-a,z-q)>d for a,q in lamps)
+for x,z in ring(.5,.65):
+    if lampfree(x,z,21 if at(fmin,x,z,99)<30 else 27) and free(x,z,.16,gap=1.2,wall=1.7,path=.3,cross=2.6):lamps.append((x,z));put('lamp',x,z,face(x,z),1,0,.16)
+for x,z in ring(5,99,cd,(bd>1.2)&(wd>1.1)&((wd<1.5)|(bd<4)|(cd>12))&(fmin<60)):
+    if lampfree(x,z,17) and free(x,z,.16,gap=1.2,wall=1.0,path=.3):lamps.append((x,z));put('lamp',x,z,off(x,z),1,0,.16)
+for a in(-52,-40,-26,18.5,36,46):
+    for q in(-3.4,3.0):
+        x,z=glo(a+(1.5 if q>0 else 0),q)
+        if at(wd,x,z)>.4 and at(sm,x,z,99)<8 and not hits(x,z,.16,.5) and not any(math.hypot(x-k[0],z-k[1])<k[2] for k in KEEP):lamps.append((x,z));put('lamp',x,z,math.atan2(-q*n_[0],-q*n_[1]),.86,1,.16)
+# ---------- 5. Stone Street tables, stalls and pots ----------
+for a in np.arange(-60,54,.6):
+    for q in(-1,1):
+        for d in(2.75,):
+            x,z=glo(a,q*d);k=int(R.random()*10)
+            if at(sm,x,z,99)>7 or not free(x,z,.5,gap=.55,wall=1.1,path=-9):continue
+            ry=math.atan2(-q*n_[0],-q*n_[1])
+            if k<5:put('cafe',x,z,ry+R.uniform(-.3,.3),1,R.randrange(1000),.62)
+            elif k<7:put('pot',x,z,ry,1,R.randrange(1000),.34)
+            elif k<8:put('stall',x,z,ry,.82,R.randrange(5),.75)
+            else:put('aboard',x,z,ry+.3,1,R.randrange(8),.32)
+# ---------- 6. curb side ----------
+last={}
+def far(kind,x,z,d):return all(math.hypot(x-a,z-q)>d for a,q in last.get(kind,()))
+def curb(kind,x,z,r,d,v=0,s=1,ry=None,**k):
+    if far(kind,x,z,d) and free(x,z,r,**k):put(kind,x,z,face(x,z) if ry is None else ry,s,v,r);last.setdefault(kind,[]).append((x,z));return True
+for x,z in ring(1.2,1.45):
+    if at(bd,x,z,9)+at(cd,x,z)<4.9:continue
+    k=R.random();F=at(fmin,x,z,99)<30
+    if k<.4:curb('cart',x,z,1.25,34 if F else 70,R.randrange(8),gap=1.2)
+    elif k<.8:curb('stall',x,z,1.1,26 if F else 60,R.randrange(5),gap=1.2)
+for x,z in ring(.6,.8):
+    curb('hydrant',x,z,.24,46,0,gap=1.0,wall=1.6)
+for x,z in ring(.75,1.0):
+    k=R.random();F=at(fmin,x,z,99)<30
+    if k<.2:curb('news',x,z,.62,30 if F else 55,R.randrange(1000),gap=.9)
+    elif k<.4:curb('rack',x,z,.95,28 if F else 45,R.randrange(1000),gap=.9)
+    elif k<.6:curb('bench',x,z,.8,16 if F else 32,R.randrange(1000),gap=.9)
+    elif k<.7:curb('trash',x,z,.3,36,R.randrange(3),gap=.7)
+    elif k<.76:curb('mail',x,z,.35,90,0,gap=.9)
+    else:curb('box',x,z,.55,5.5 if F else 13,R.randrange(1000),gap=.9)
+for x,z in ring(.45,.62):
+    if at(fmin,x,z,99)<60 or R.random()<.5:curb('pot',x,z,.3,4 if at(fmin,x,z,99)<30 else 9,R.randrange(1000),gap=1.0,wall=1.5,path=.35)
+# ---------- 7. squares and piers ----------
+for x,z in ring(3.4,99,cd,(bd>3.2)&(wd>1.8)):
+    k=R.random();F=at(fmin,x,z,99)<45
+    if not F and R.random()<.75:continue
+    if k<.30:
+        if free(x,z,.32,gap=3.2,wall=2.6,path=.4):tree(x,z,R.uniform(.9,1.25))
+    elif k<.52:curb('cafe',x,z,.62,2.5 if F else 9,R.randrange(1000),ry=R.random()*6.28,gap=1.7,wall=2.2,path=.6)
+    elif k<.66:curb('bed',x,z,1.25,11,R.randrange(1000),ry=off(x,z),gap=1.6,wall=2.4,path=.5)
+    elif k<.78:curb('bench',x,z,.8,9,R.randrange(1000),ry=off(x,z),gap=1.3,wall=2.2,path=.5)
+    elif k<.86:curb('stall',x,z,1.1,24,R.randrange(5),ry=off(x,z),gap=1.6,path=.6)
+    elif k<.9:curb('cart',x,z,1.25,30,R.randrange(8),ry=off(x,z),gap=1.6,path=.6)
+    else:curb('pot',x,z,.3,6,R.randrange(1000),ry=off(x,z),gap=1.2,path=.4)
+# ---------- 8. string lights, bunting and lanterns between houses ----------
+def cast(x,z,dx,dz,far_=15):
+    d=0
+    while d<far_:
+        if at(bd,x+dx*d,z+dz*d,9)<=0:return d
+        d+=.25
+    return None
+def spans(line,kind,step,lo=4.6,hi=6.6,maxw=26,zig=0,start=0,skew=0):
+    pts=[];acc=start
+    for(ax,az),(bx,bz) in zip(line,line[1:]):
+        L=math.hypot(bx-ax,bz-az);t=acc
+        while t<L:pts.append((ax+(bx-ax)*t/L,az+(bz-az)*t/L,(bx-ax)/L,(bz-az)/L));t+=step
+        acc=t-L
+    k=0
+    for x,z,tx,tz in pts:
+        s=(skew if k%2 else -skew);cx,cz=-tz+tx*s,tx+tz*s;l=math.hypot(cx,cz);cx/=l;cz/=l;p,q=cast(x,z,cx,cz),cast(x,z,-cx,-cz);k+=1
+        if p is None or q is None or not 4<p+q<maxw:continue
+        A=(x+cx*p,z+cz*p);B=(x-cx*q,z-cz*q);out.setdefault('span',[]).append([kind(k) if callable(kind) else kind,round(A[0],2),round(R.uniform(lo,hi),2),round(A[1],2),round(B[0],2),round(R.uniform(lo,hi),2),round(B[1],2)])
+line=lambda s:[tuple(p) for p in s]
+S_=[glo(a,0) for a in(-60,-29)]+[glo(-29,0),glo(54,0)]
+spans(line(stone),lambda k:0,2.6,4.7,6.3,skew=.28)
+spans(line(stone),lambda k:[1,2,3][k%3],9,6.6,7.6,start=4)
+spans(line(FE['fulton'][0]),0,3.4,5,7,30,skew=.35);spans(line(FE['fulton'][0]),lambda k:[1,4][k%2],13,7.4,8.4,30,start=5)
+for p in FE['front']:spans(line(p),0,3.6,4.8,6.6,28,skew=.3);spans(line(p),lambda k:[2,1][k%2],14,6.8,7.6,28,start=6)
+spans([(-95.3,637.1),(-72.1,661.4)],0,3,4.8,6,skew=.2);spans([(-95.3,637.1),(-72.1,661.4)],3,8,7,8.4,start=3)
+for nme,st in PA['streets'].items():
+    for s in st:
+        s=line(s)
+        if nme in('Pearl Street','Front Street','John Street','Beekman Street','William Street','Maiden Lane','Fulton Street','Peck Slip','Wall Street','Water Street'):
+            s=[p for p in s if at(fmin,*p,99)>14]
+            if len(s)>1:spans(s,lambda k:[0,1,0,4,0][k%5],17,6.6,8.4,24,start=8)
+# ---------- 9. upper floors ----------
+for w in WL:
+    if not w.get('open') or w['st'] not in(1,2,4) or w['H']<9 or w['L']<3:continue
+    G=w['g'];(ax,az),(bx,bz)=w['a'],w['b'];fe=w['fe']
+    fl=min(5,int((w['H']-1.6-G['g'])/G['fh']))
+    if fl<1:continue
+    lift=G['g']+(G['sill']-G['wh'])*G['fh'];esc=w['st'] in(2,4) and w['L']>5 and w['H']<42 and R.random()<(.42 if fe<40 else .3)
+    if R.random()<(.95 if fe<30 else .5 if fe<90 else .25):
+        out.setdefault('sill',[]).append([round(v,2) for v in(ax,az,bx,bz)]+[G['n'],round(lift+.15,2),G['fh'],min(fl,3 if fe<30 else 2),round(2*G['ww']*G['cw'],2),R.randrange(1000)])
+    if esc:
+        i=R.randrange(G['n']);k=(i+.5)/G['n'];ww=max(2.2,min(3.4,G['cw']*1.35));k=min(max(k,ww/2/w['L']+.03),1-ww/2/w['L']-.03)
+        out.setdefault('escape',[]).append([round(ax+(bx-ax)*k,2),round(az+(bz-az)*k,2),round(w['ry']%6.2832,3),round(lift+.12,2),G['fh'],min(fl,5),round(ww,2)])
+    if fe<70 and R.random()<.4:
+        k=R.choice([.04,.96]);out.setdefault('ivy',[]).append([round(ax+(bx-ax)*k,2),round(az+(bz-az)*k,2),round(w['ry']%6.2832,3),round(R.uniform(4,7.5),1),R.randrange(1000)])
+out['lamps']=[[round(x,1),round(z,1),1] for x,z in lamps]
+json.dump(out,open(D+'street.json','w'),separators=(',',':'))
+print({k:len(v) for k,v in out.items()});print('kB',os.path.getsize(D+'street.json')//1024)
+if len(sys.argv)>1:
+    from PIL import Image,ImageDraw
+    im=np.zeros((H,W,3),np.uint8);im[...]=(70,110,170);im[wd>0]=(205,196,178);im[(wd>0)&cars]=(90,90,95);im[(wd>0)&road&~cars]=(170,150,130);im[bd<=0]=(140,90,75);im[pd_<.3]=(235,225,120);im=Image.fromarray(im).resize((W*2,H*2));d=ImageDraw.Draw(im);F=lambda x,z:((x-X0)*Q*2,(z-Z0)*Q*2)
+    C=dict(tree=('#2e9e3c',1.6),lamp=('#ffffff',.5),shop=('#ff4fa0',.9),cafe=('#ff8800',.8),cart=('#ff0000',1.2),stall=('#c000ff',1),bench=('#663300',.8),box=('#00c080',.6),pot=('#00ff90',.4),rack=('#0000ff',.8),news=('#0060ff',.6),hydrant=('#ff0000',.4),bed=('#00a000',1.3),fountain=('#00ffff',2.6),carousel=('#ff00ff',4.6))
+    for k,v in out.items():
+        if k in('sill','escape','ivy','lamps','span'):continue
+        c,r=C.get(k,('#ffff00',.7))
+        for p in v:x,y=F(p[0],p[2]);d.ellipse([x-r*4,y-r*4,x+r*4,y+r*4],fill=c)
+    for p in out['span']:d.line([F(p[1],p[3]),F(p[4],p[6])],fill=['#ffe080','#ff6060','#ffb040','#80c0ff','#60ff90'][p[0]],width=2)
+    im.save(sys.argv[1])

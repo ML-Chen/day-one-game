@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>lobby test page</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#5b4bb0,#d9668c 60%,#ffb26b)}#h{position:fixed;right:12px;top:12px}</style><div id="h"></div>
+<script type="module">
+import { createNet } from '../net.js'; import { createLobby } from '../lobby.js';
+window.net = createNet({}); window.plays = [];
+window.lobby = createLobby({ net, onPlay: p => plays.push(p) }); h.append(lobby.hud); lobby.open(); window.ready = true;
+</script></html>

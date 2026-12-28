@@ -1,6 +1,6 @@
 // Buildings: real walls from NYC open data, windows painted by the shader. Port of game/lib/city.js to the light model in shade.js.
-import * as THREE from 'three';import {U,HEAD,QUAL} from './shade.js';
-export function facadeMat({brick,plaster}){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,uniforms:{...U,tBrick:{value:brick},tStone:{value:plaster}},defines:{...(QUAL.low?{LOW:1}:{}),...(QUAL.dyn?{DYN:QUAL.dyn.toFixed(1)}:{})},
+import * as THREE from 'three';import {U,HEAD} from './shade.js';
+export function facadeMat({brick,plaster}){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,uniforms:{...U,tBrick:{value:brick},tStone:{value:plaster}},
 vertexShader:`precision highp float;in vec4 position;in vec4 aN;in vec4 aM;in vec2 aU;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec3 vP,vN,vF;flat out vec4 vM;
 void main(){vec4 w=modelMatrix*vec4(position.xyz,1.);vN=aN.xyz;vP=w.xyz;float kind=floor(aM.x/16.);vM=vec4(aM.x-kind*16.,aM.y/255.,position.w*.02,kind);vF=vec3(aU.x/32.,position.y*.02,aU.y/32.);gl_Position=projectionMatrix*viewMatrix*w;}`,
 fragmentShader:`precision highp float;precision highp sampler2D;
@@ -56,16 +56,12 @@ void main(){vec3 wn=normalize(vN);vec3 toC=cameraPosition-vP;float dist=length(t
   vec2 wid=id+floor(sd*977.);float hr=h3(vec3(wid,sd)),hr2=h3(vec3(wid.yx,sd+2.));
   vec3 tint=st==0?mix(vec3(.10,.17,.22),vec3(.16,.24,.27),r1):vec3(.07,.085,.10);if(st==0&&r3>.7)tint=mix(vec3(.09,.10,.11),vec3(.22,.24,.24),r2);
   vec3 rc=mix(vec3(.55,.50,.44),vec3(.62,.64,.66),hr2);float ceilL=0.;
-#ifndef LOW
-  if(dist<90.){vec3 rd=vec3(-vt.x,-vt.y,-vt.z);float rdp=5.5;vec3 ro=vec3(clamp(g.x,0.,1.)*cell.x,clamp(g.y,0.,1.)*cell.y,0.);vec3 inv=1./(rd+vec3(1e-4));vec3 b0=(vec3(0.,0.,-rdp)-ro)*inv,b1=(vec3(cell,0.)-ro)*inv;vec3 bm=max(b0,b1);float tt=min(min(bm.x,bm.y),bm.z);vec3 hp=ro+rd*tt;
+  if(dist<90.&&uRoom>.5){vec3 rd=vec3(-vt.x,-vt.y,-vt.z);float rdp=5.5;vec3 ro=vec3(clamp(g.x,0.,1.)*cell.x,clamp(g.y,0.,1.)*cell.y,0.);vec3 inv=1./(rd+vec3(1e-4));vec3 b0=(vec3(0.,0.,-rdp)-ro)*inv,b1=(vec3(cell,0.)-ro)*inv;vec3 bm=max(b0,b1);float tt=min(min(bm.x,bm.y),bm.z);vec3 hp=ro+rd*tt;
    if(bm.y<bm.x&&bm.y<bm.z){if(rd.y>0.){rc*=.95;ceilL=step(.62,sin(hp.x*2.6)*sin(hp.z*1.7));}else rc*=vec3(.42,.36,.30);}
    else if(bm.z<bm.x){rc*=.8;float art=step(.4,fract(hp.x*.7+hr))*step(1.1,hp.y)*step(hp.y,2.1);rc=mix(rc,vec3(h1(wid+3.),h1(wid+5.),h1(wid+9.))*.5+.1,art*.6);float sh=step(hp.y,.95)*step(.35,h1(vec2(floor(hp.x*1.6),hr*9.)));rc*=1.-.65*sh;}
    if(gf){vec2 gq=bm.z<bm.x?hp.xy:hp.zy;vec2 gi=floor(gq*vec2(3.4,2.7));float gh=h1(gi+wid*3.1);vec3 good=gh<.3?vec3(.45,.22,.13):gh<.5?vec3(.62,.50,.33):gh<.66?vec3(.20,.30,.26):gh<.8?vec3(.62,.60,.55):gh<.9?vec3(.55,.34,.12):vec3(.18,.22,.33);good*=.7+.6*h1(gi+7.7);
     vec2 gf2=fract(gq*vec2(3.4,2.7));float it=step(.12,gf2.x)*step(gf2.x,.9)*step(.1,gf2.y)*step(gf2.y,.55+.4*h1(gi+2.));float on=step(gq.y,2.75)*step(.18,h1(gi+wid));vec3 wl=mix(vec3(.55,.46,.36),vec3(.60,.58,.53),hr2);if(!(bm.y<bm.x&&bm.y<bm.z))rc=mix(mix(wl,wl*.45,step(gf2.y,.1)*step(gq.y,2.8)),good,it*on);else rc*=.9;}
-   rc*=exp(hp.z*.22);}else rc*=.55;
-#else
-  rc*=.35+.45*(1.-gp.y)+.15*step(.5,h1(wid+floor(gp*vec2(3.,2.))));
-#endif
+   rc*=exp(hp.z*.22);}else rc*=gf?.35+.45*(1.-gp.y)+.15*step(.5,h1(wid+floor(gp*vec2(3.,2.)))):.55;
   float lit=step(1.-uLit*(st==0?1.15:.8),hr);if(gf)lit=step(.18,hr);vec3 lc=mix(uWarm,vec3(.85,.93,1.),st==0||st==3?step(.6,hr2):step(.86,hr2));
   float bl=h3(vec3(wid,sd+5.)),bh=bl<.45?0.:(bl-.45)*1.3;float blind=gf?0.:smoothstep(-.01,.01+fw.y,gp.y-(1.-bh));vec3 bc=mix(vec3(.62,.59,.52),vec3(.45,.46,.47),hr2);
   vec3 inside=mix(rc*.10,bc*.30,blind*.8);vec3 e=lc*(rc*1.1+ceilL*2.4)*mix(1.,.5,blind)*lit*(gf?1.6:1.)*(.55+.9*hr2);

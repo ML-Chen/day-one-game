@@ -104,7 +104,7 @@ export async function createTraffic({scene,P,cam,nav,mat,glowMat,count=16,people
       c.s+=c.v*dt;c.ghost-=dt;if(c.v<.1&&!busy&&c.see<.1){c.idle+=dt;if(c.idle>7){c.ghost=4;c.idle=0;}}else if(c.v>1)c.idle=0;
       if(c.s>t.len){if(c.nx<0){if(!seenBy(c.x,c.z)||pd>70){drop(c);continue;}c.s=t.len;c.v=0;}else{c.s-=t.len;c.pv=c.t;c.t=c.nx;const w=tracks[c.t];c.nx=w.join?w.next:choose(c.t);}}
       place(c);if(pd>195||(pd>130&&!seenBy(c.x,c.z)))drop(c);}
-    if(cars.length<api.count)spawn(false);}
+    if(cars.length<api.count)spawn(false);else if(cars.length>api.count){const c=cars.find(c=>!seenBy(c.x,c.z)&&Math.hypot(c.x-P.x,c.z-P.z)>30);if(c)drop(c);}}
 
   // a car is solid: slide along it
   function bump(){if(P.place!=='city'||P.y>1.3)return;for(const c of cars){const dx=P.x-c.x,dz=P.z-c.z;if(dx*dx+dz*dz>16)continue;const s=Math.sin(c.a),e=Math.cos(c.a),k=KINDS[c.k];let f=dx*s+dz*e,w=dx*e-dz*s;const a=k.hl+.28-Math.abs(f),b=k.hw+.28-Math.abs(w);if(a>0&&b>0){if(a<b)f+=Math.sign(f||1)*a;else w+=Math.sign(w||1)*b;P.x=c.x+f*s+w*e;P.z=c.z+f*e-w*s;}}}
@@ -140,6 +140,7 @@ export async function createTraffic({scene,P,cam,nav,mat,glowMat,count=16,people
       drawSigns();draw();return !!rw;},
     // For passers-by and helpers: is it safe to step onto this crosswalk now?
     canWalk:c=>c.k<0||walkOn(c)===1,crossings:X,
+    setQuality(d){api.count=[5,8,11,13,16,20][clamp(d|0,0,5)];}, // same 0 to 5 steps as every other module
     forget(){hist.length=0;}}; // call after moving the player by hand (doors, "I'm lost")
   return api;}
 

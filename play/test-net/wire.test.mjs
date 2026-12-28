@@ -2,10 +2,10 @@
 import * as w from '../net-wire.js';
 import { toB64, fromB64 } from '../net-links.js';
 import { test, check, finish } from './lib.mjs';
-const good = { x: 12.5, y: 1, z: -3, vx: 1, vy: 0, vz: 2, ry: 1.2, anim: 'run', color: 3, hat: 2, carry: 'tray', jump: 1, place: 'cafe' };
+const good = { x: 12.5, y: 1, z: -3, vx: 1, vy: 0, vz: 2, ry: 1.2, anim: 'run', color: 3, hat: 2, skin: 6, hair: 9, hairColor: 4, carry: 'tray', jump: 1, place: 'cafe' };
 await test('a movement message survives the trip', () => {
   const m = w.unpackMove(w.packMove(good, 70000, 5e9));
-  check(m && Math.abs(m.x - 12.5) < 1e-6 && Math.abs(m.ry - 1.2) < 1e-3 && m.place === 'cafe' && w.ANIMS[m.anim] === 'run', JSON.stringify(m));
+  check(m && Math.abs(m.x - 12.5) < 1e-6 && Math.abs(m.ry - 1.2) < 1e-3 && m.place === 'cafe' && m.skin === 6 && m.hair === 9 && m.hairColor === 4 && w.ANIMS[m.anim] === 'run', JSON.stringify(m));
   return w.packMove(good, 1, 1).length + ' bytes';
 });
 await test('200,000 random and damaged messages: no crash, nothing out of range gets through', () => {
@@ -18,7 +18,7 @@ await test('200,000 random and damaged messages: no crash, nothing out of range 
     w.unpackJSON(u); if (u.length) w.unpackClock(u);
     if (!m) continue;
     through++;
-    check([m.x, m.z].every(v => Number.isFinite(v) && Math.abs(v) <= 1e4) && Number.isFinite(m.y) && w.ANIMS[m.anim] && w.HATS[m.hat] && w.COLORS[m.color] && w.CARRY[m.carry] && /^[a-z0-9_]+$/.test(m.place), 'bad value passed: ' + JSON.stringify(m));
+    check([m.x, m.z].every(v => Number.isFinite(v) && Math.abs(v) <= 1e4) && Number.isFinite(m.y) && w.ANIMS[m.anim] && w.HATS[m.hat] && w.COLORS[m.color] && w.SKINS[m.skin] && w.HAIRS[m.hair] && w.HAIR_COLORS[m.hairColor] && w.CARRY[m.carry] && /^[a-z0-9_]+$/.test(m.place), 'bad value passed: ' + JSON.stringify(m));
   }
   return through + ' damaged but harmless messages passed';
 });

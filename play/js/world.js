@@ -1,5 +1,5 @@
 // Builds the city: buildings, ground, water, sky, bridge, sun shadows and time of day.
-import * as THREE from 'three';import {gz,json,image,clamp,lerp,ss} from './assets.js';import {U,HEAD,mat} from './shade.js';import {facadeMat,chunkMesh} from './facade.js';import {brooklynBridge,oneWTC} from './landmarks.js';
+import * as THREE from 'three';import {gz,json,image,clamp,lerp,ss} from './assets.js';import {U,HEAD,mat} from './shade.js';import {facadeMat,chunkMesh} from './facade.js';import {brooklynBridge,oneWTC} from './landmarks.js';import {setShadowSize} from './shadow.js';
 export let meta,hmap;const W={};export const world=W;
 const tex=(im,{srgb=false,rep=true,mip=true,flip=false,aniso=4}={})=>{const t=new THREE.Texture(im);t.flipY=flip;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;t.generateMipmaps=mip;t.minFilter=mip?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.anisotropy=aniso;t.needsUpdate=true;return t;};export {tex};
 const skyTex=async n=>{const t=tex(await image(`img/sky_${n}.webp`));t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.magFilter=THREE.LinearFilter;return t;};
@@ -11,13 +11,14 @@ export async function loadWorld(scene,renderer,tick){
   // city height map: 16-bit numbers split into two byte planes, stored as differences
   {const[X0,Z0,S,C]=meta.height,b=new Uint8Array(hb),n=S*S;hmap=new Float32Array(n);for(let y=0;y<S;y++){let v=0;for(let x=0;x<S;x++){const o=y*S+x;v=(v+b[o]+(b[n+o]<<8))&65535;hmap[o]=v/8;}}U.uShR.value.set(X0,Z0,1/(S*C),0);
    const half=new Uint16Array(n*4);W.shTex=new THREE.DataTexture(half,S,S,THREE.RGBAFormat,THREE.HalfFloatType);W.shTex.minFilter=W.shTex.magFilter=THREE.LinearFilter;W.shHalf=half;for(let i=0;i<n;i++)half[i*4+1]=THREE.DataUtils.toHalfFloat(hmap[i]);U.uShH.value=W.shTex;}
+  W.groundBuf=gb; // street.js reads the tree positions from here
   const fm=W.facade=facadeMat({brick:tex(brick),plaster:tex(plaster)});const city=W.city=new THREE.Group();scene.add(city);let o=0;for(const c of meta.near){const[m,e]=chunkMesh(nb,o,c,fm);o=e;m.name='near';city.add(m);}
   if(tick)await tick();
   scene.add(ground(gb,[g0,g1,g2,g4]));scene.add(W.water=water(tex(wn)));scene.add(W.dome=dome());
   scene.add(W.bridge=brooklynBridge(mat),W.wtc=oneWTC(fm));
   setTime(19.0);return W;
 }
-export async function loadFar(){const fb=await gz('data/far.bin');let o=0;for(const c of meta.far){const[m,e]=chunkMesh(fb,o,c,W.facade);o=e;m.name='far';W.city.add(m);await 0;}}
+export async function loadFar(){const fb=await gz('data/far.bin');let o=0;for(const c of meta.far){const[m,e]=chunkMesh(fb,o,c,W.facade);o=e;m.name='far';W.city.add(m);await 0;}cullFar();}
 export async function loadSkies(){for(const n of['dusk','night','day','dawn'])W.sky[n]=await skyTex(n);}
 function ground(buf,ims){const L=(k,suf)=>{const[a,n]=meta.ground[k+suf];return a;};const pos=[],lay=[],idx=[];const add=(k,layer,y)=>{for(const f of['','f']){const[va,vn]=meta.ground[k+f+'_v'],[ia,In]=meta.ground[k+f+'_i'];if(!vn)continue;const v=new Int16Array(buf,va,vn),ix=new Uint32Array(buf,ia,In),b=pos.length/3;for(let i=0;i<vn;i+=2){pos.push(v[i]/16,y,v[i+1]/16);lay.push(0,layer);}for(let i=0;i<In;i++)idx.push(ix[i]+b);}};
   add('road',0,0);add('sett',1,.012);add('ped',2,.165);add('walk',3,.15);add('green',4,.17);
@@ -68,6 +69,10 @@ export function sweepShadows(dir){const[,,S,C]=meta.height,out=W.shOut??=new Flo
   const s0=major?(tx>0?S-1:0):(tz>0?S-1:0),ds=(major?tx:tz)>0?-1:1;for(let a=0,i=s0;a<S;a++,i+=ds){for(let j=0;j<S;j++){const x=major?i:j,z=major?j:i,o=z*S+x;const px=x+sx,pz=z+sz;let v=0;
      if(px>=0&&pz>=0&&px<S-1&&pz<S-1){const ix=Math.floor(px),iz=Math.floor(pz),f=major?pz-iz:px-ix,q=iz*S+ix,r=major?q+S:q+1;v=Math.max(H[q]*(1-f)+H[r]*f,out[q]*(1-f)+out[r]*f)-drop;}out[o]=v>0?v:0;}}
   const F=THREE.DataUtils.toHalfFloat;for(let i=0,n=S*S;i<n;i++)h[i*4]=F(out[i]);W.shTex.needsUpdate=true;}
+// Detail 0 (least) to 5 (everything); 4 is the normal full picture. Screen resolution is a separate step in main.js.
+const DETAIL=[{refl:0,room:0,sh:0,every:3,far:1100},{refl:6,room:0,sh:512,every:2,far:1e9},{refl:8,room:0,sh:1024,every:2,far:1e9},{refl:11,room:1,sh:1024,every:1,far:1e9},{refl:15,room:1,sh:1024,every:1,far:1e9},{refl:18,room:1,sh:2048,every:1,far:1e9}];
+export function setQuality(d){d=clamp(Math.round(d),0,5);const q=DETAIL[W.detail=d];U.uRefl.value=q.refl;U.uRoom.value=q.room;setShadowSize(q.sh,q.every);W.farMax=q.far;cullFar();return q;}
+const cullFar=()=>{for(const m of W.city?.children||[])if(m.name==='far')m.visible=Math.hypot(m.position.x-250,m.position.z-480)<(W.farMax??1e9);};
 // Time of day. Hours 0..24. Each key: sun elevation and azimuth (compass degrees), light colours, haze.
 const KEYS=[
  {h:0,sky:'night',el:36,az:170,sun:[.42,.55,.95],I:.62,top:[.10,.15,.36],side:[.13,.19,.40],bot:[.06,.07,.12],fog:[.05,.10,.24],fs:[.12,.2,.4],fd:.0009,night:1,lit:.42,ex:1.25,k:1.2,sat:1.16},

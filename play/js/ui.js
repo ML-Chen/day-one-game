@@ -1,0 +1,36 @@
+// Buttons, the one-line speech card, toasts and panels. Pictures first, at most one short line of text.
+import {img,svgURL} from './icons.js';import {S,save} from './save.js';import {I,toggleRun,onRun,releaseAll} from './input.js';import {sfx,say,setMute,setMusic,stopVoice} from './snd.js';import {P} from './player.js';
+const $=s=>document.querySelector(s);export const el={};export const ui={actCb:null,panelOpen:false,onAlbum:null,onCompass:null,onLost:null,onTaste:null,onEmote:null,onLook:null,onInvite:null};
+const usd=v=>'$'+(Math.round(v*100)/100).toFixed(2);export {usd};
+const faces=new Map();export const setFace=(n,url)=>faces.set(n,url);const face=n=>faces.has(n)?`<img class="face" src="${faces.get(n)}" alt="">`:img(n||'talk',62);
+export function initUI(){for(const k of['hud','money','goal','prompt','say','toasts','panel','start','view','flash','emotes','bAct','bRun','bJump','bEmote','bGear','bAlbum','bCompass'])el[k]=$('#'+k);
+  el.bRun.innerHTML=img('run');el.bJump.innerHTML=img('jump');el.bEmote.innerHTML=img('wave');el.bGear.innerHTML=img('gear');el.bAlbum.innerHTML=img('camera');el.bCompass.innerHTML=img('compass');
+  const press=(b,f)=>{b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();f();});b.addEventListener('click',e=>{if(e.detail===0)f();});};
+  press(el.bRun,()=>{toggleRun();sfx('pop');});press(el.bJump,()=>{I.jump=true;});press(el.bAct,()=>{I.act=true;});press(el.prompt,()=>{I.act=true;});
+  onRun(v=>{el.bRun.classList.toggle('on',v);});
+  const tap=(b,f)=>b.addEventListener('click',e=>{e.stopPropagation();b.blur();sfx('pop');f();});
+  tap(el.bGear,settings);tap(el.bAlbum,()=>ui.onAlbum?.());tap(el.bCompass,()=>ui.onCompass?.());tap(el.bEmote,()=>{el.emotes.hidden=!el.emotes.hidden;});
+  el.emotes.innerHTML=['wave','cheer','shrug','point'].map(n=>`<button data-e="${n}" aria-label="${n}">${img(n)}</button>`).join('');for(const b of el.emotes.children)tap(b,()=>{el.emotes.hidden=true;ui.onEmote?.(b.dataset.e);});
+  el.panel.addEventListener('pointerdown',e=>{if(e.target===el.panel)el.panel._out=true;});el.panel.addEventListener('click',e=>{if(e.target===el.panel&&el.panel._out&&el.panel._soft)closePanel();el.panel._out=false;});
+  addEventListener('keydown',e=>{if(e.code==='Escape'&&ui.panelOpen&&el.panel._soft){e.preventDefault();closePanel();}});money(false);}
+export function money(b=true){el.money.innerHTML=img('coin')+`<span>${usd(S.money)}</span>`;if(b){el.money.classList.remove('bump');void el.money.offsetWidth;el.money.classList.add('bump');}}
+export function earn(v){S.money=Math.round((S.money+v)*100)/100;save();money();}
+let gk='';export function goal(icon,text){const k=(icon||'')+'|'+(text||'');if(k===gk)return;gk=k;el.goal.hidden=!icon;if(icon)el.goal.innerHTML=img(icon)+(text?`<span>${text}</span>`:'');}
+// The one big action. a: null or {icon,label,fn}
+let ak='';export function act(a){ui.actCb=a?.fn||null;const k=a?a.icon+a.label:'';if(k===ak)return;ak=k;el.prompt.hidden=el.bAct.hidden=!a;if(a){el.prompt.innerHTML=img(a.icon)+`<span>${a.label}</span><kbd>E</kbd>`;el.bAct.innerHTML=img(a.icon);el.bAct.setAttribute('aria-label',a.label);}}
+// Speech: picture of who talks, one short line, and the recorded voice if there is one.
+let st=0;const q=[];export function talk(who,text,clip,secs){return new Promise(r=>{q.push({who,text,clip,secs,r});if(q.length===1)nextLine();});}
+async function nextLine(){const l=q[0];if(!l)return;el.say.hidden=true;void el.say.offsetWidth;el.say.innerHTML=face(l.who)+`<span></span>`;el.say.lastElementChild.textContent=l.text;el.say.hidden=false;sfx('pop');const d=await Promise.race([say(l.clip),new Promise(r=>setTimeout(()=>r(0),700))]);clearTimeout(st);st=setTimeout(()=>{el.say.hidden=true;q.shift();l.r();if(q.length)nextLine();},Math.max(d*1000+350,(l.secs||1.4+l.text.length*.055)*1000));}
+export function hush(){clearTimeout(st);while(q.length)q.shift().r();el.say.hidden=true;stopVoice();}export const talking=()=>q.length>0;
+export function toast(icon,text){const d=document.createElement('div');d.className='toast';d.innerHTML=img(icon)+'<span></span>';d.lastElementChild.textContent=text;el.toasts.append(d);while(el.toasts.children.length>2)el.toasts.firstChild.remove();setTimeout(()=>d.remove(),2700);}
+export function flash(dark){el.flash.classList.toggle('dark',!!dark);el.flash.classList.remove('go');void el.flash.offsetWidth;el.flash.classList.add('go');}
+// Panels: tapping outside or X closes a soft panel. A panel that needs an answer is not soft, but always has a button.
+let closeCb=null;export function panel(html,{soft=true,onClose=null,cls=''}={}){if(ui.panelOpen)closePanel(true);releaseAll();I.enabled=false;ui.panelOpen=true;el.panel._soft=soft;closeCb=onClose;el.panel.hidden=false;el.panel.innerHTML=`<div class="card ${cls}" role="dialog">${soft?`<button class="close" aria-label="Close">${img('x')}</button>`:''}${html}</div>`;el.panel.querySelector('.close')?.addEventListener('click',()=>{sfx('back');closePanel();});return el.panel.firstElementChild;}
+export function closePanel(silent){if(!ui.panelOpen)return;ui.panelOpen=false;el.panel.hidden=true;el.panel.innerHTML='';I.enabled=true;const f=closeCb;closeCb=null;if(!silent)f?.();else f?.(true);}
+export function choose(title,items){return new Promise(r=>{let done=false;const c=panel((title?`<h2>${title}</h2>`:'')+`<div class="big">${items.map((o,i)=>`<button class="pic ${o.hot?'hot':''}" data-i="${i}">${img(o.icon)}<span>${o.label}</span></button>`).join('')}</div>`,{onClose:()=>{if(!done){done=true;r(null);}}});c.querySelectorAll('.pic').forEach(b=>b.addEventListener('click',()=>{done=true;sfx('pick');closePanel();r(items[+b.dataset.i]);}));});}
+export function settings(){const c=panel(`<h2>Settings</h2><div class="row"><button class="btn alt" id="sM"></button><button class="btn alt" id="sU"></button><button class="btn" id="sL">${img('lost')}I'm lost</button><button class="btn alt" id="sK">${img('shirt')}My look</button></div>
+ <div class="row"><div class="seg" id="sT"><button data-t="smoother">Smoother</button><button data-t="normal">Just right</button><button data-t="prettier">Prettier</button></div></div>
+ <div class="row"><button class="btn alt" id="sF">${img('friends')}Friends</button></div><p style="margin:14px 2px 0;font-size:14px;font-weight:600;opacity:.75">Map data © OpenStreetMap contributors · Free and open source · <a href="./CREDITS.md" target="_blank" rel="noopener" style="color:inherit">Credits</a></p>`);
+  const dr=()=>{c.querySelector('#sM').innerHTML=img(S.mute?'mute':'sound')+(S.mute?'Off':'Sound');c.querySelector('#sU').innerHTML=img('music')+(S.music===false?'Off':'Music');c.querySelectorAll('#sT button').forEach(b=>b.classList.toggle('on',b.dataset.t===S.taste));};dr();
+  c.querySelector('#sM').onclick=()=>{setMute(!S.mute);dr();sfx('pop');};c.querySelector('#sU').onclick=()=>{setMusic(S.music===false);dr();sfx('pop');};c.querySelector('#sL').onclick=()=>{closePanel();ui.onLost?.();};c.querySelector('#sK').onclick=()=>{closePanel();ui.onLook?.();};c.querySelector('#sF').onclick=()=>{closePanel();ui.onInvite?.();};
+  c.querySelectorAll('#sT button').forEach(b=>b.onclick=()=>{S.taste=b.dataset.t;save();ui.onTaste?.(S.taste);sfx('pop');dr();});}

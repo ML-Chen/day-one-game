@@ -12,6 +12,12 @@ export const ANIMS = ['idle', 'walk', 'run', 'jump', 'sit', 'swim', 'wave', 'che
 export const CARRY = ['none', 'coffee', 'bagel', 'tray', 'bag', 'book', 'ball', 'key', 'umbrella', 'pigeon', 'robotcoffee'];
 export const HATS = ['none', 'beanie', 'cap', 'bucket', 'headphones', 'beret', 'helmet', 'crown'];
 export const COLORS = ['#f2843a', '#e0483e', '#f3c23c', '#4fa36b', '#2f8f9d', '#3f6fd1', '#8a5cc2', '#e583a8'];
+export const HAIRS = ['tousled', 'curly', 'bob', 'fade', 'hijab', 'ponytail', 'crop', 'fluffy', 'long', 'afro', 'braids', 'bun', 'locs', 'buzz', 'turban', 'patka'];
+export const SKINS = ['#f7dcc4', '#f0c6a0', '#dfa878', '#c98d62', '#a86f47', '#8a5638', '#66402b', '#472c1f'];
+export const HAIR_COLORS = ['#1f1a1c', '#3d2a20', '#6b4226', '#a8552c', '#c99a56', '#e8cf9a', '#8f8a92', '#d8557f', '#3f9fb0', '#6f58b8'];
+/** What a player looks like: five small numbers, each an index into one of the lists above. */
+export const LOOK = { skin: SKINS, hair: HAIRS, hairColor: HAIR_COLORS, color: COLORS, hat: HATS };
+const LOOK_KEYS = Object.keys(LOOK);
 export const EMOTES = ['wave', 'cheer', 'shrug', 'point'];
 
 export const LIMITS = {
@@ -101,11 +107,15 @@ export function checkEvent(events, type, data) {
   return out;
 }
 
+/** Takes {skin, hair, hairColor, color, hat} or the same five numbers in a list. */
 export function cleanLook(v) {
-  if (!isPlain(v)) return null;
-  if (!isInt(v.color, 0, COLORS.length - 1) || !isInt(v.hat, 0, HATS.length - 1)) return null;
-  return { color: v.color, hat: v.hat };
+  const list = Array.isArray(v) ? v : isPlain(v) ? LOOK_KEYS.map(k => v[k] ?? 0) : null;
+  if (!list || list.length !== LOOK_KEYS.length) return null;
+  const out = {};
+  for (const [i, k] of LOOK_KEYS.entries()) { if (!isInt(list[i], 0, LOOK[k].length - 1)) return null; out[k] = list[i]; }
+  return out;
 }
+export const lookList = look => LOOK_KEYS.map(k => look[k]);
 
 /** Allows `rate` messages per second with short bursts. */
 export class Bucket {
@@ -124,12 +134,12 @@ export class Bucket {
 // host for a player we have no direct connection to, 4 and 5 = clock question and answer.
 
 export const KIND = { MOVE: 1, JSON: 2, RELAY: 3, PING: 4, PONG: 5 };
-const HEAD = 32;
+const HEAD = 34;
 const TAU = Math.PI * 2;
 const i16 = v => Math.max(-32767, Math.min(32767, Math.round(v)));
-const at = (list, v) => { const i = typeof v === 'number' ? v : list.indexOf(v); return i >= 0 && i < list.length ? i | 0 : 0; };
+const at = (list, v) => { const i = typeof v === 'number' ? v : list.indexOf(v ?? list[0]); return i >= 0 && i < list.length ? i | 0 : 0; };
 
-/** About 36 bytes: position, speed, direction, animation, jacket, hat, what they carry, place. */
+/** About 38 bytes: position, speed, direction, animation, look, what they carry, place. */
 export function packMove(s, seq, t) {
   const place = isPlace(s.place) ? s.place : 'city';
   const u8 = new Uint8Array(HEAD + place.length), d = new DataView(u8.buffer);
@@ -144,6 +154,8 @@ export function packMove(s, seq, t) {
   u8[29] = at(CARRY, s.carry);
   u8[30] = (s.away ? 1 : 0) | (s.jump & 3) << 1;
   u8[31] = place.length;
+  u8[32] = at(SKINS, s.skin) << 4 | at(HAIRS, s.hair);
+  u8[33] = at(HAIR_COLORS, s.hairColor);
   for (let i = 0; i < place.length; i++) u8[HEAD + i] = place.charCodeAt(i);
   return u8;
 }
@@ -155,8 +167,8 @@ export function unpackMove(u8) {
   const d = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const x = d.getFloat32(7, true), y = d.getFloat32(11, true), z = d.getFloat32(15, true);
   if (!isNum(x, -LIMITS.pos, LIMITS.pos) || !isNum(z, -LIMITS.pos, LIMITS.pos) || !isNum(y, LIMITS.yMin, LIMITS.yMax)) return null;
-  const anim = u8[27], color = u8[28] >> 4, hat = u8[28] & 15, carry = u8[29];
-  if (anim >= ANIMS.length || color >= COLORS.length || hat >= HATS.length || carry >= CARRY.length || u8[30] > 7) return null;
+  const anim = u8[27], color = u8[28] >> 4, hat = u8[28] & 15, carry = u8[29], skin = u8[32] >> 4, hair = u8[32] & 15, hairColor = u8[33];
+  if (anim >= ANIMS.length || color >= COLORS.length || hat >= HATS.length || carry >= CARRY.length || skin >= SKINS.length || hair >= HAIRS.length || hairColor >= HAIR_COLORS.length || u8[30] > 7) return null;
   let place = '';
   for (let i = HEAD; i < u8.length; i++) place += String.fromCharCode(u8[i]);
   if (!isPlace(place)) return null;
@@ -164,7 +176,7 @@ export function unpackMove(u8) {
     seq: d.getUint16(1, true), t: d.getUint32(3, true), x, y, z,
     vx: d.getInt16(19, true) / 100, vy: d.getInt16(21, true) / 100, vz: d.getInt16(23, true) / 100,
     ry: d.getUint16(25, true) / 65535 * TAU,
-    anim, color, hat, carry, away: !!(u8[30] & 1), jump: u8[30] >> 1, place,
+    anim, skin, hair, hairColor, color, hat, carry, away: !!(u8[30] & 1), jump: u8[30] >> 1, place,
   };
 }
 
@@ -281,7 +293,7 @@ export class Smoother {
       x += this.err[0] * k; y += this.err[1] * k; z += this.err[2] * k;
     }
     return {
-      x, y, z, ry, speed: Math.hypot(vx, vz), anim: ANIMS[from.anim], color: from.color, hat: from.hat,
+      x, y, z, ry, speed: Math.hypot(vx, vz), anim: ANIMS[from.anim], skin: from.skin, hair: from.hair, hairColor: from.hairColor, color: from.color, hat: from.hat,
       carry: CARRY[from.carry], place: from.place, away: from.away,
     };
   }

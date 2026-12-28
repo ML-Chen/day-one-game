@@ -1,6 +1,6 @@
 # Builds the compact world files for play/ from the full city (game/data/city.bin, ground.bin).
 # python3 tools/play_world.py [game/data folder]     Needs numpy, scipy, numba, pillow.
-# Output: play/data/near.bin.gz, far.bin.gz (buildings), ground.bin.gz, masks.bin.gz, height.bin.gz, world.json, play/img/ao.png
+# Output: play/data/near.bin, far.bin (buildings), ground.bin, masks.bin, height.bin, world.json, play/img/ao.png
 import numpy as np,json,gzip,sys,os,math
 from PIL import Image,ImageDraw
 from scipy import ndimage as ndi
@@ -39,7 +39,7 @@ def pack(sel,cell,name):
         parts=[np.diff(uq['p'],axis=0,prepend=np.zeros((1,3),'<i2')).astype('<i2').T.copy().tobytes(),uq['u'].tobytes(),uq['w'].tobytes(),uq['h'].tobytes(),di.tobytes(),uq['s'].tobytes(),uq['d'].tobytes(),uq['n'].T.copy().tobytes()]
         raw=b''.join(parts);raw+=b'\0'*(-len(raw)%4)
         chunks.append(dict(x=float(ox),z=float(oz),v=len(uq),i=len(fi),y=round(float(p[:,1].max()),1),r=round(float(np.hypot(p[:,0]-ox,p[:,2]-oz).max()),1)));blob.append(raw)
-    meta[name]=chunks;save(name+'.bin.gz',b''.join(blob));print(name,'chunks',len(chunks),'verts',sum(q['v'] for q in chunks),'tris',sum(q['i'] for q in chunks)//3)
+    meta[name]=chunks;save(name+'.bin',b''.join(blob));print(name,'chunks',len(chunks),'verts',sum(q['v'] for q in chunks),'tris',sum(q['i'] for q in chunks)//3)
 pack(near,150,'near');pack(far,420,'far')
 # ---- ground
 def quant(a):return np.round(a*16).astype('<i2')
@@ -57,7 +57,7 @@ e=sec('curb').reshape(-1,4);e=e[inr(e[:,0],e[:,1])];putg('curb',quant(e))
 e=sec('shore').reshape(-1,4);putg('shore',quant(e))
 m=sec('marks').reshape(-1,6);m=m[inr(m[:,0],m[:,1])];mm=np.empty((len(m),6),'<i2');mm[:,:2]=np.round(m[:,:2]*16);mm[:,2:4]=np.round(m[:,2:4]*1000);mm[:,4:]=np.round(m[:,4:]*100);putg('marks',mm);print('marks',len(m))
 t=sec('trees').reshape(-1,4);t=t[inr(t[:,0],t[:,1],250)];mm=np.empty((len(t),4),'<i2');mm[:,:2]=np.round(t[:,:2]*16);mm[:,2:]=np.round(t[:,2:]*100);putg('trees',mm);print('trees',len(t))
-meta['ground']=gm;save('ground.bin.gz',b''.join(gb))
+meta['ground']=gm;save('ground.bin',b''.join(gb))
 meta['items']={k:[[round(q,1) for q in t[:3]]+[round(t[3],2),round(t[4],2)] for t in v if inr(t[0],t[2],60)] for k,v in J['items'].items()}
 # ---- masks at half a metre
 Q=2;W,Hh=int((R[2]-R[0])*Q),int((R[3]-R[1])*Q)
@@ -80,7 +80,7 @@ def sdf(m):return ndi.distance_transform_edt(m)/Q-ndi.distance_transform_edt(~m)
 enc=lambda d:np.clip(np.round((d+1)*28),0,255).astype('u1')
 ws=enc(sdf(walk));bs=enc(sdf(~bld))
 delta=lambda a:np.diff(a.astype('i2'),axis=1,prepend=0).astype('u1')
-save('masks.bin.gz',delta(ws).tobytes()+delta(bs).tobytes()+np.packbits(road).tobytes());meta['mask']=[W,Hh,Q]
+save('masks.bin',delta(ws).tobytes()+delta(bs).tobytes()+np.packbits(road).tobytes());meta['mask']=[W,Hh,Q]
 Image.fromarray(np.where(walk,200,0).astype('u1')+np.where(bld,90,0).astype('u1')).save('./play/walk.png')
 # ---- height map of the whole visible city for sun shadows, 2 m cells
 X0,Z0,S,C=-850,-1050,1024,2
@@ -102,7 +102,7 @@ def splat(hm,T,X0,Z0,C):
                     if y>hm[z,x]:hm[z,x]=y
 splat(hm,P[roof],X0,Z0,C)
 zz,xx=np.mgrid[0:S,0:S];wx=xx*C+X0+1;wz=zz*C+Z0+1;hm[np.hypot(wx+354,wz+244)<33]=400   # One World Trade Center is modelled by hand in the game
-hq=np.round(hm*8).astype('<u2');dd=np.diff(hq.astype('i4'),axis=1,prepend=0).astype('<u2');save('height.bin.gz',(dd&255).astype('u1').tobytes()+(dd>>8).astype('u1').tobytes());meta['height']=[X0,Z0,S,C]
+hq=np.round(hm*8).astype('<u2');dd=np.diff(hq.astype('i4'),axis=1,prepend=0).astype('<u2');save('height.bin',(dd&255).astype('u1').tobytes()+(dd>>8).astype('u1').tobytes());meta['height']=[X0,Z0,S,C]
 # ---- sky visibility at street level, 2 m cells over the walkable rectangle
 AW,AH=(R[2]-R[0])//2,(R[3]-R[1])//2
 @njit(parallel=True)
