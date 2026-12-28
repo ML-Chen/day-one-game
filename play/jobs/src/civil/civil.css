@@ -1,0 +1,28 @@
+#dock .go{margin-top:12px;width:100%}
+#dock.pill{white-space:nowrap}
+#dock.pill.hi,.side #dock.pill.hi{bottom:auto;top:calc(10px + env(safe-area-inset-top))}
+#cash{display:flex;align-items:center;gap:10px;font-size:27px;font-weight:700;margin-bottom:12px}#cash i{width:36px;height:36px;flex:none}#cash b{min-width:104px;text-align:left}#cash u{flex:1;height:20px;border-radius:10px;background:#efe3cb;overflow:hidden;box-shadow:inset 0 0 0 3px var(--ink)}#cash u em{display:block;height:100%;background:var(--gold);transition:width .25s}#cash.no b{color:#e4473a}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr;gap:10px}
+.tool{background:#fff;border-radius:22px;box-shadow:0 5px 0 #33214f33;padding:7px 4px 8px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:18px;transition:transform .12s}.tool i{width:50px;height:50px;display:block}.tool:active{transform:translateY(3px)}
+.tool.on{background:#ffe4a8;box-shadow:0 0 0 5px var(--gold)}
+.tool.test{background:#35c27a;box-shadow:0 5px 0 #33214f55}.tool.test i{width:62px;height:62px}
+.side #cash{font-size:22px;margin-bottom:9px;gap:7px}.side #cash b{min-width:84px}.side #cash i{width:28px;height:28px}.side .tools{grid-template-columns:1fr 1fr;width:100%}.side .tool{min-height:78px;font-size:16px}.side .tool i{width:42px;height:42px}.side .tool.test i{width:52px;height:52px}
+#loads{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translateX(-50%);display:flex;gap:8px;background:#fff6e4;border-radius:26px;padding:6px 12px;box-shadow:0 4px 0 #33214f33}#loads i{width:42px;height:42px;display:block;position:relative;opacity:.38;transition:.2s}#loads i.now{opacity:1;transform:scale(1.18)}#loads i.ok{opacity:1}#loads i.ok::after{content:"";position:absolute;right:-5px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#35c27a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.500 8.500 14 15 6.500' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%;box-shadow:0 0 0 3px #33214f}
+.side #loads{left:14px;transform:none}
+@media(max-width:700px){.ingame #loads{left:12px;transform:none}}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.shop .pic{max-width:none;aspect-ratio:auto;padding:7px 4px 8px;border-radius:22px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:17px}.shop .pic i{width:52px;height:52px;display:block}.shop .pic.poor{opacity:.35}
+.paints{display:flex;gap:9px;justify-content:center;margin:0 0 12px}.paints button{width:46px;height:46px;border-radius:50%;box-shadow:inset 0 0 0 4px #33214f,0 4px 0 #33214f33;flex:none}.paints button.on{box-shadow:inset 0 0 0 4px #33214f,0 0 0 5px var(--gold)}
+.side #dock .shop{grid-template-columns:1fr 1fr 1fr;gap:6px;width:100%}.side #dock .shop .pic{width:100%;height:auto;aspect-ratio:auto;font-size:13px;padding:4px 2px 5px}.side .shop .pic i{width:36px;height:36px}.side .paints{gap:6px;margin-bottom:8px}.side .paints button{width:34px;height:34px}
+.did{justify-content:space-around}.did span{display:flex;align-items:center;gap:6px}.did span canvas{width:62px;height:62px}.did span i{opacity:1!important;transform:none!important;width:44px;height:44px}.side .did span canvas{width:46px;height:46px}
+#start h1{text-align:center}
+#art{position:fixed;inset:0;display:grid;place-items:center;z-index:4;pointer-events:none}#art canvas{width:min(86vw,560px,96vh);background:#fff;border:14px solid #ffc62e;outline:4px solid var(--ink);box-shadow:inset 0 0 0 4px var(--ink),0 12px 30px #0005;border-radius:6px;animation:drop .5s cubic-bezier(.2,1.5,.5,1)}.side #art canvas{width:min(60vw,112vh)}
+.big.test i{width:44px;height:44px;display:block}.big.test{background:#35c27a}#dock .go.test{margin-top:0}
+#dock.pill h2{text-wrap:nowrap}
+.two{display:flex;gap:12px}.two .more{flex:1;background:#ff8a3c;font-size:29px;min-height:80px}.two .more i{width:64px;height:58px;display:block}.two .ok2{width:92px;background:#35c27a}
+.side .two{flex-direction:column;width:100%}.side .two .ok2{width:100%}
+#fade{position:fixed;inset:0;background:#eef4fa;z-index:50;animation:fade .5s;transition:opacity .6s}#fade.off{opacity:0}
+.two [data-ok]{flex:1}.two .next{background:#7cc7e8;width:112px;padding:6px}.two .next i{width:74px;height:66px;display:block;transform:none!important;opacity:1!important}.pay .two .big{width:auto}
+.two .next{flex-direction:column;gap:0;font-size:19px}.two .next svg,.two .more i svg{width:100%;height:100%}.two .next i{height:46px}
+.side .pay .two{flex-direction:row;gap:8px}.side .pay .two .next{width:92px}
+/* on a sideways phone the tools stand below the city's X, so the whole bridge has room */
+.side #dock.low{width:210px}.ingame.side #dock.low:not(.pill){right:calc(10px + env(safe-area-inset-right));top:72px}
