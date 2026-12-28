@@ -5,8 +5,20 @@
  "abel_exact": {
   "file": "abel_exact.mp3"
  },
+ "abel_soup": {
+  "file": "abel_soup.mp3"
+ },
+ "chef_welcome": {
+  "file": "chef_welcome.mp3"
+ },
+ "crit_surprise": {
+  "file": "crit_surprise.mp3"
+ },
  "june_nut": {
   "file": "june_nut.mp3"
+ },
+ "pip_green": {
+  "file": "pip_green.mp3"
  },
  "teo_stop": {
   "file": "teo_stop.mp3"
