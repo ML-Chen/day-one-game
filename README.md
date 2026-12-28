@@ -38,6 +38,7 @@ The last command draws the opening scene and saves it as `opening.png`. It takes
 
 ## Credits
 
+- **Shanghai street and building outlines:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), Open Database License. See `game/models/CREDITS-shanghai.md`.
 - **Manhattan buildings, streets, and trees:** NYC Open Data, and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.
 - **Textures, photo skies, and furniture:** [Poly Haven](https://polyhaven.com), public domain (CC0).
 - **People:** built from parts of seven sample avatars by pixiv for VRoid, public domain (CC0). See `game/models/CREDITS-people.md`.
@@ -50,4 +51,4 @@ GitHub Actions is set up to put the game on GitHub Pages. It is skipped while th
 
 ## License
 
-The code and original art are available under the [MIT License](LICENSE). The city data in `game/data/` is based on OpenStreetMap and stays under the Open Database License. Models and textures from other people keep their own licenses.
+The code and original art are available under the [MIT License](LICENSE). The city data in `game/data/` and `game/lib/sh_city.json` is based on OpenStreetMap and stays under the Open Database License. Models and textures from other people keep their own licenses.

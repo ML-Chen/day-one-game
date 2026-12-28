@@ -1,5 +1,5 @@
 // First day at Hudson Science, an invented high school inspired by Stuyvesant: ten stories beside West Street, with a footbridge over the traffic.
-import {loadCity} from '/lib/city.js';import * as C from '/lib/people.js';import * as N from '/lib/nyset.js';import * as G from '/lib/green.js';import {romance,birds,petals} from '/lib/romance.js';import * as P from '/lib/props.js';
+import {loadCity} from '/lib/city.js';import * as C from '/lib/people.js';import * as N from '/lib/nyset.js';import * as G from '/lib/green.js';import {romance,birds,petals} from '/lib/romance.js';import * as P from '/lib/props.js';import {lawns} from '/lib/ground.js';
 export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
  const cam=(q.p||'-326.5,1.95,-772').split(',').map(Number),l=(q.l||'-345.5,10.5,-808').split(',').map(Number);
  await romance(ctx,q.rom||'day',{sunAz:+(q.az||128),win:q.win==='0'?null:(q.win||'school'),size:60,res:6144,target:[-342,0,-797],el:+(q.el||33)});
@@ -25,10 +25,10 @@ export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
   for(const x of[x0+14,x1-16])for(const z of[-1.4,1.4])N.add(g,new THREE.CylinderGeometry(.34,.42,y,20),w,x,y/2,z0+z);
   for(let i=0;i<9;i++){const m=C.randomPerson(300+i*11,{height:1.52+(i%4)*.07,age:0});C.pose(m,'walk',.8,i*.17);m.position.set(x0+6+i*L/9.6,y+.28,z0+(i%2?.8:-.8));m.rotation.y=i%4===3?Math.PI/2:-Math.PI/2;g.add(m);}scene.add(g);}
  // flowers in the long bed
- scene.add(G.meadow(ctx,{heightAt:()=>.17,inside:(x,z)=>{const t=-790-z;return t>-1&&t<62&&x>-335.6+t*.15+Math.max(0,t-22)*.06&&x<-331.2+t*.225},center:[-331,-797],radius:46,density:1,flowers:2,height:.2,seed:6,wind:120}));
+ const c0=at(14,2);scene.add(G.meadow(ctx,{heightAt:()=>.17,inside:await lawns(c0.x,c0.z,48),center:[c0.x,c0.z],radius:48,density:1,flowers:2,height:.2,seed:6,wind:120}));
  // students heading for the doors
  const door=F.localToWorld(new THREE.Vector3(0,0,2)),go=(m,p)=>{m.position.copy(p);m.position.y=.15;m.rotation.y=Math.atan2(door.x-p.x,door.z-p.z);scene.add(m);return m;};const r=N.rng(+(q.seed||5));
- for(let i=0;i<(+(q.n||24));i++){const t=.12+.80*r(),k=(r()-.5),p=at(6+t*27,-3.4-t*8.4+k*(4.5+5*(1-t)));const m=C.randomPerson(500+i*13,{height:1.50+r()*.24,age:0,hat:null,accessories:r()<.75?['backpack']:[]});C.pose(m,r()<.14?'phone':r()<.1?'run':'walk',.9,r());go(m,p).rotation.y+=(r()-.5)*.5;}
+ for(let i=0;i<(+(q.n||24));i++){const t=.12+.80*r(),k=(r()-.5),p=at(6+t*27,-3.4-t*8.4+k*(4.5+5*(1-t)));const m=C.randomPerson(500+i*13,{height:1.50+r()*.24,age:0,hat:null,accessories:r()<.75?['backpack']:[]});C.pose(m,r()<.14?'phone':r()<.1?'run':'walk',.9,r());go(m,p).rotation.y+=(r()-.5)*.5;if(i%6===2){C.pose(m,['wave','phone','cheer','hipHands'][i%4]);m.rotation.y=Math.atan2(cam[0]-p.x,cam[2]-p.z)+(r()-.5)*.6;}}
  {const a=C.randomPerson(911,{height:1.6,age:0,hat:null,top:{type:'hoodie',color:0x3f8f86,color2:0xffffff},bottom:{type:'jeans',color:0x3d5a86}}),b=C.randomPerson(77,{height:1.52,age:0,hat:null,top:{type:'sweater',color:0xe98aa0},bottom:{type:'skirt',color:0x3a4a70}});C.pose(a,'armsWide',.8);C.pose(b,'shrug');put(a,9.6,3.0,.15,-Math.PI/2-.3);put(b,9.9,4.1,.15,Math.PI/2+.3);}
  const fr=C.CAST.friend();C.pose(fr,'wave');put(fr,8.2,-1.7,.15,Math.PI-.15);
  const me=C.CAST.player();C.pose(me,q.po||'lookUp',.8);put(me,+(q.md||4.1),+(q.ms||.55),.15,+(q.mr||.25));

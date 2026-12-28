@@ -44,9 +44,9 @@ const FRAMES = [
  {img:'clinic', t:'The day you become the doctor', alt:'A young doctor crouches to talk to a child in a clinic room',
   b:[{w:'Biscuit',s:'I have five possible illnesses. He has one elbow stuck in a jar.',x:4,y:5}],
   p:'The computer lists what might be wrong. You talk to the patient, notice what the computer missed, and decide.'},
- {img:'founder', t:'Or the day you start a company', alt:'Two founders demonstrate a wobbly robot in a small office',
+ {img:'founder', t:'Or the day you start a company', alt:'Two young founders at a folding table on a Lower Manhattan street at sunset show their bagel app to a family',
   b:[{w:'Your mom',s:'I downloaded it four times. Does that help?',x:4,y:5}],
-  p:'You find a problem in the neighborhood, build something, and ask strangers to pay for it. Your first customer is your mom. The second one is much harder.'},
+  p:'Sal keeps running out of bagels, so you build an app that tells neighbors when some are left, and you try to get strangers to pay for it. Your first customer is your mom. The second one is much harder.'},
 ];
 const FAMILY = [
  {img:'wedding', big:1, t:'A wedding on the pier', alt:'A couple under a flower arch by the Brooklyn Bridge at sunset, with friends cheering',
@@ -89,10 +89,9 @@ const JOBS = [
  ['Café worker','$17 an hour','A customer wants “the usual.” It’s their first visit.'],
  ['Store clerk','$17 an hour','Someone needs “the thing that goes on the thing,” and you find it.'],
  ['Home health aide','$36,120 a year','You cook lunch for Mr. Delgado and notice he isn’t telling his usual jokes.'],
- ['Customer support','$46,590 a year','The AI answered 500 people. You take the one whose toaster is upside down.'],
  ['Office manager','$73,490 a year','Three people need one meeting room, and a robot has booked it until 2041.'],
  ['High school teacher','$75,970 a year','You teach fractions to 25 kids with one pizza.'],
- ['Accountant','$94,750 a year','You ask a pizza shop why it spent $9,000 on “cheese (urgent).”'],
+ ['City council aide','$77,350 a year','Cars speed past a school. You time them, write a proposal, and need 26 of 51 votes.'],
  ['Nurse','$101,420 a year','The monitor says all is well. The patient’s face says otherwise.'],
  ['Civil engineer','$108,670 a year','You test a new footbridge with a marching band.'],
  ['Software developer','$148,100 a year','The new calendar app works, except that it deleted Tuesdays.'],

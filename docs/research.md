@@ -116,3 +116,7 @@ Mainland China
 - Contents of MN01.3dm not opened in Rhino (zip downloaded and lists one 374 MB .3dm file); MN02/MN03 only checked for HTTP 200 and size.
 - Phone frame rates for Neon Zenith and Nanite Forest: authors give none.
 - All legal points are my reading of the texts, not legal advice.
+
+
+## City council aide pay (checked Dec 28, 2026)
+NYC Citywide Payroll Data, fiscal year 2025, agency CITY COUNCIL, title COUNCIL MEMBER AIDE, paid per year, active on June 30: 301 people, average base salary $77,347, median $71,028. https://data.cityofnewyork.us/City-Government/Citywide-Payroll-Data-Fiscal-Year-/k397-673e . The council has 51 members, so an ordinary bill needs 26 votes.
