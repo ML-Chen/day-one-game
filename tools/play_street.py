@@ -99,11 +99,11 @@ def why(x,z,r,gap=1.6,path=.5,wall=2.1,cross=3.6,curb=.12):
 free=lambda *a,**k:not why(*a,**k)
 def near(x,z,r,reach=14,**k):                      # nearest free spot to a wish
     for i in range(1400):
-        a=i*2.39996;q=.12*math.sqrt(i)*3
+        a=i*2.39996;q=.36*math.sqrt(i)
         if q>reach:break
         p=(x+math.cos(a)*q,z+math.sin(a)*q)
         if free(*p,r,**k):return p
-    print('no room for',x,z,r);return None
+    return None
 face=lambda x,z:math.atan2(at(gx,x,z,0),at(gz_,x,z,1))                      # away from the curb
 off=lambda x,z:math.atan2(at(hx,x,z,0),at(hz,x,z,1))                        # away from the houses
 # ---------- 1. one-off places, chosen by hand ----------
@@ -216,21 +216,26 @@ for x,z in ring(.75,1.0):
     elif k<.6:curb('bench',x,z,.8,16 if F else 32,R.randrange(1000),gap=.9)
     elif k<.7:curb('trash',x,z,.3,36,R.randrange(3),gap=.7)
     elif k<.76:curb('mail',x,z,.35,90,0,gap=.9)
-    else:curb('box',x,z,.55,5.5 if F else 13,R.randrange(1000),gap=.9)
+    else:curb('box',x,z,.55,7 if F else 14,R.randrange(1000),gap=.9)
 for x,z in ring(.45,.62):
-    if at(fmin,x,z,99)<60 or R.random()<.5:curb('pot',x,z,.3,4 if at(fmin,x,z,99)<30 else 9,R.randrange(1000),gap=1.0,wall=1.5,path=.35)
+    if at(fmin,x,z,99)<60 or R.random()<.5:curb('pot',x,z,.3,6 if at(fmin,x,z,99)<30 else 12,R.randrange(1000),gap=1.0,wall=1.5,path=.35)
 # ---------- 7. squares and piers ----------
+def noise(x,z,c=17.):                              # soft random field, 0..1: decides where groups of tables stand
+    h=lambda i,j:abs(math.sin(i*127.1+j*311.7)*43758.5453)%1
+    u,v=x/c,z/c;i,j=math.floor(u),math.floor(v);f_,g_=u-i,v-j;f_=f_*f_*(3-2*f_);g_=g_*g_*(3-2*g_)
+    return (h(i,j)*(1-f_)+h(i+1,j)*f_)*(1-g_)+(h(i,j+1)*(1-f_)+h(i+1,j+1)*f_)*g_
 for x,z in ring(3.4,99,cd,(bd>3.2)&(wd>1.8)):
     k=R.random();F=at(fmin,x,z,99)<45
     if not F and R.random()<.75:continue
-    if k<.30:
-        if free(x,z,.32,gap=3.2,wall=2.6,path=.4):tree(x,z,R.uniform(.9,1.25))
-    elif k<.52:curb('cafe',x,z,.62,2.5 if F else 9,R.randrange(1000),ry=R.random()*6.28,gap=1.7,wall=2.2,path=.6)
-    elif k<.66:curb('bed',x,z,1.25,11,R.randrange(1000),ry=off(x,z),gap=1.6,wall=2.4,path=.5)
-    elif k<.78:curb('bench',x,z,.8,9,R.randrange(1000),ry=off(x,z),gap=1.3,wall=2.2,path=.5)
-    elif k<.86:curb('stall',x,z,1.1,24,R.randrange(5),ry=off(x,z),gap=1.6,path=.6)
-    elif k<.9:curb('cart',x,z,1.25,30,R.randrange(8),ry=off(x,z),gap=1.6,path=.6)
-    else:curb('pot',x,z,.3,6,R.randrange(1000),ry=off(x,z),gap=1.2,path=.4)
+    if k<.26:
+        if free(x,z,.32,gap=5.6,wall=2.8,path=.4):tree(x,z,R.uniform(.9,1.25))
+    elif k<.62:
+        if noise(x,z)>.62 or at(bd,x,z)<5.5 and noise(z,x)>.6:curb('cafe',x,z,.62,2.7 if F else 9,R.randrange(1000),ry=R.random()*6.28,gap=1.7,wall=2.2,path=.6)
+    elif k<.70:curb('bed',x,z,1.25,17,R.randrange(1000),ry=off(x,z),gap=1.6,wall=2.4,path=.5)
+    elif k<.80:curb('bench',x,z,.8,13,R.randrange(1000),ry=off(x,z),gap=1.3,wall=2.2,path=.5)
+    elif k<.87:curb('stall',x,z,1.1,22,R.randrange(5),ry=off(x,z),gap=1.6,path=.6)
+    elif k<.91:curb('cart',x,z,1.25,32,R.randrange(8),ry=off(x,z),gap=1.6,path=.6)
+    else:curb('pot',x,z,.3,11,R.randrange(1000),ry=off(x,z),gap=1.2,path=.4)
 # ---------- 8. string lights, bunting and lanterns between houses ----------
 def cast(x,z,dx,dz,far_=15):
     d=0
@@ -276,6 +281,18 @@ for w in WL:
         out.setdefault('escape',[]).append([round(ax+(bx-ax)*k,2),round(az+(bz-az)*k,2),round(w['ry']%6.2832,3),round(lift+.12,2),G['fh'],min(fl,5),round(ww,2)])
     if fe<70 and R.random()<.4:
         k=R.choice([.04,.96]);out.setdefault('ivy',[]).append([round(ax+(bx-ax)*k,2),round(az+(bz-az)*k,2),round(w['ry']%6.2832,3),round(R.uniform(4,7.5),1),R.randrange(1000)])
+# ---------- 10. railing along the water ----------
+a0,k=M['ground']['shore'];sh=np.frombuffer(g,np.int16,k,a0).reshape(-1,4)/16
+for x0,z0,x1,z1 in sh:
+    L=math.hypot(x1-x0,z1-z0)
+    if L<1.2 or not(X0+4<x0<X1-4 and Z0+4<z0<Z1-4 and X0+4<x1<X1-4 and Z0+4<z1<Z1-4):continue
+    dx,dz=(x1-x0)/L,(z1-z0)/L;nx,nz=-dz,dx
+    if at(wd,(x0+x1)/2+nx*.8,(z0+z1)/2+nz*.8)<.3:nx,nz=-nx,-nz
+    m=max(1,round(L/2))
+    for i in range(m):
+        t=(i+.5)/m*L;x,z=x0+dx*t+nx*.16,z0+dz*t+nz*.16
+        if at(wd,x+nx*.9,z+nz*.9)<.5 or at(cars,x+nx*.6,z+nz*.6,1) or at(bd,x,z,9)<.4:continue
+        out.setdefault('rail',[]).append([round(x,2),.15,round(z,2),round(math.atan2(-nx,-nz)%6.2832,3),round(L/m/2,3),0])
 out['lamps']=[[round(x,1),round(z,1),1] for x,z in lamps]
 json.dump(out,open(D+'street.json','w'),separators=(',',':'))
 print({k:len(v) for k,v in out.items()});print('kB',os.path.getsize(D+'street.json')//1024)

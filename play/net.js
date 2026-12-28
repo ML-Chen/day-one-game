@@ -611,10 +611,11 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
       }
       if (gen !== run) t.close(); else transports.push(t);
     } catch (e) {
+      if (gen !== run) return;                         // an older attempt; nobody is waiting for it
       using.delete(network);
       console.warn('Day One: could not open a connection', e);
-      if (gen === run && !transports.length && !joined) stop('blocked');
-      else if (gen === run) { troubles.add('relay-failed'); emit('trouble', 'relay-failed'); }
+      if (!transports.length && !joined) stop('blocked');
+      else { troubles.add('relay-failed'); emit('trouble', 'relay-failed'); }
     }
   }
   async function begin(newSecret, lk, saved) {

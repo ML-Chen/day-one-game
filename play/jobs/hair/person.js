@@ -38,7 +38,7 @@ void main(){vec4 t=texture2D(uMap,vU);float id=floor(vI+.5);vec3 a=t.rgb*t.rgb;f
  #ifdef OVER
  if(!ov)discard;if(id==8.){if(uBrow<.02)discard;al*=uBrow;a=mix(a,uBrowC,.92);}if(al<.02)discard;
  #else
- al=1.;
+ if(ov||al<.5)discard;al=1.;
  #endif
  vec3 N=normalize(vN),V=normalize(cameraPosition-vP);if(!gl_FrontFacing)N=-N;bool skin=id==1.||id==2.;
  if(skin){float n=vno(vL.xz*900.)*.5+vno(vL.xy*900.+7.)*.5;float k=vCap.a;k=clamp(k*1.35-(1.-k)*n*.9,0.,1.);a=mix(a,vCap.rgb*vCap.rgb*(.75+.5*n),k);

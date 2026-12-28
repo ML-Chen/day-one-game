@@ -4,6 +4,7 @@
 //   const lobby = createLobby({net, onPlay({mode, look}) {…}, hairs: 8});   hairs: how many (or which) hair styles the 3D models have
 //   lobby.open()     the first screen
 //   lobby.invite()   from a button in the game
+//   lobby.style()    only the character maker; ends with onPlay({mode: 'look', look})
 //   lobby.hud        a small button that shows who is in the city; put it anywhere
 //
 // Every piece of HTML below is built from this file's own text and pictures. The only things
@@ -63,7 +64,7 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
 
   // Keys and taps in the lobby must not also steer the game underneath.
   for (const t of ['keydown', 'keyup', 'pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'wheel']) box.addEventListener(t, e => e.stopPropagation());
-  box.addEventListener('cancel', e => { e.preventDefault(); box.querySelector('[data-act=back],[data-act=close],[data-act=stay]')?.click(); });
+  box.addEventListener('cancel', e => { e.preventDefault(); box.querySelector('[data-act=back],[data-act=close],[data-act=stay],[data-act=styled]')?.click(); });
   box.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) act(b.dataset.act, b); });
 
   function show(name, html, cls = '') {
@@ -117,6 +118,9 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
     show('home', `${top('Who are you today?', playing ? 'close' : '', 'no')}${chooser()}
       <div class="lo-pics ${together ? '' : 'lo-one'}"><button type="button" data-act="alone"><span class="lo-pic">${SCENES.alone}</span><b>Play alone</b></button>
       ${together ? `<button type="button" data-act="with"><span class="lo-pic">${SCENES.together}</span><b>Play together</b></button>` : ''}</div>`, 'lo-wide');
+  }
+  function style() {
+    show('style', `${top('Who are you today?', 'styled', 'no')}${chooser()}${btn('styled', 'yes', 'Done', 'lo-go')}`);
   }
   function linkHome() {
     show('link', `${top('Your friend is waiting!', '')}${chooser()}<div class="lo-pics lo-one"><button type="button" class="lo-big" data-act="golink"><span class="lo-pic">${SCENES.together}</span><b>Go to your friend</b></button></div>
@@ -204,6 +208,7 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
         if (!calm()) b.firstChild.animate?.([{ transform: 'rotate(0) scale(.8)' }, { transform: 'rotate(360deg)' }], { duration: 420, easing: 'ease-out' });
         return;
       }
+      case 'styled': hide(); return onPlay?.({ mode: 'look', look: { ...look } });
       case 'home': linkSecret = null; return home();
       case 'back': if (['calling', 'asking'].includes(screen)) net.leave(); clearTimeout(slowTimer); return screen === 'with' ? home() : withFriends();
       case 'with': return withFriends();
@@ -312,5 +317,5 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
     if (net.status === 'alone') return withFriends();
     if (net.isHost) { inviting(); net.inviteCode().then(c => { if (c) { code = c; if (screen === 'invite') inviting(); } }); } else inviting();
   }
-  return { open, invite, close: hide, hud, look, get isOpen() { return box.open; } };
+  return { open, invite, style, close: hide, hud, look, get isOpen() { return box.open; } };
 }

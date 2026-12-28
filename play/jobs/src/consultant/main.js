@@ -113,7 +113,7 @@ const mood=(k,m,hop)=>{mp[k].mood=m;mp[k].hop=hop?1:0;};
 const bubM=(k,b)=>{mp[k].bub=b;mp[k].bubAt=T;if(b)S.pop();};
 async function cards(title,list){const L=()=>{const[x,y,w,h]=meetLay().slide;const e=$('#cards');if(e)Object.assign(e.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});};const e=el2(`<div id="cards"><h2>${title}</h2>${pics(list,'wide')}</div>`);const f=()=>{};f.lay=L;frames.push(f);L();const done=()=>{e.remove();frames=frames.filter(x=>x!==f);};return{e,done};}
 async function fixNumber(){// the client spotted it
- mood('bo','shock');bubM('bo',SOUP);await sayM('bo','bo_60');mood('dev','laugh');mood('lou','laugh');mood('bo','laugh');mood('vera','ok');bubM('vera','pen');await sayM('vera','vera_60');
+ mood('bo','shock');bubM('bo','soup');await sayM('bo','bo_60');mood('dev','laugh');mood('lou','laugh');mood('bo','laugh');mood('vera','ok');bubM('vera','pen');await sayM('vera','vera_60');
  await new Promise(r=>{const h=hot('Fix the number',()=>{const[x,y,w]=meetLay().slide,z=w/SW,q=data.hit[0]||{x:60,y:60,w:200,h:120};return[x+q.x*z,y+q.y*z,q.w*z,q.h*z];},()=>{h.off();r();});h.e.classList.add('pulse');h.e.style.boxShadow='0 0 0 6px #ffb52e';h.e.style.animation='none';});
  data.v[0]=6;S.good();bubM('vera',null);bubM('bo',null);await wait(.8);}
 async function meeting(){stage='none';cx.setTransform(D,0,0,D,0,0);cx.fillStyle='#2a1d4a';cx.fillRect(0,0,W,H);
@@ -166,7 +166,7 @@ const BEARD=svg('<path d="M12 22c0 50 40 50 40 0-6 6-9 6-13 5-4 5-10 5-14 0-4 1-
 const FOUR=svg('<circle cx="19" cy="20" r="9" fill="#ff9bb0"/><circle cx="45" cy="20" r="9" fill="#b7e08a"/><circle cx="19" cy="45" r="9" fill="#7cc7e8"/><circle cx="45" cy="45" r="9" fill="#ffd34d"/>');
 const HEART=svg('<path d="M32 55C2 35 9 12 23 12c6 0 9 5 9 9 0-4 3-9 9-9 14 0 21 23-9 43Z" fill="#ff5f7a"/>');
 const HEARTB=svg('<path d="M32 55C2 35 9 12 23 12c6 0 9 5 9 9 0-4 3-9 9-9 14 0 21 23-9 43Z" fill="#c9c2d6"/><path d="M33 20l-7 11 11 5-7 12"/>');
-const SOUP=svg('<path d="M8 32h48c0 30-48 30-48 0Z" fill="#fff"/><ellipse cx="32" cy="32" rx="24" ry="7" fill="#ff9bb0"/><path d="M40 30 50 7l7 4-9 20" fill="#eab066"/><path d="M20 20c-4-5 3-7 0-12M30 19c-4-5 3-7 0-12"/>');
+I.soup=svg('<path d="M8 32h48c0 30-48 30-48 0Z" fill="#fff"/><ellipse cx="32" cy="32" rx="24" ry="7" fill="#ff9bb0"/><path d="M40 30 50 7l7 4-9 20" fill="#eab066"/><path d="M20 20c-4-5 3-7 0-12M30 19c-4-5 3-7 0-12"/>');
 const ARROW=svg('<path d="M10 32h40M34 14l18 18-18 18" stroke-width="8"/>');
 const KEVIN=svg('<path d="M10 8l12 10h20L54 8v28c0 28-44 28-44 0Z" fill="#2f2938"/><path d="M32 20c4 14 16 12 12 24-6 12-18 12-24 0-4-12 8-10 12-24Z" fill="#fff" stroke="none"/><circle cx="21" cy="32" r="5" fill="#ffe08a"/><circle cx="43" cy="32" r="5" fill="#ffe08a"/><path d="M21 30v4M43 30v4" stroke-width="3"/><path d="M29 41h6l-3 3Z" fill="#ff7f86" stroke-width="2"/><path d="M27 48c3 3 5 1 5-2 0 3 2 5 5 2" stroke-width="2.600"/>');
 const WATCH='<svg viewBox="0 0 118 132" fill="none" stroke="#33214f" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M49 6h20M59 6v16M97 32l8-8" stroke-width="8"/><circle cx="59" cy="75" r="52" fill="#fff"/><path d="M59 29v7M59 114v7M13 75h7M98 75h7M27 43l4 4M87 103l4 4M27 107l4-4M87 47l4-4" stroke-width="4"/></svg>';

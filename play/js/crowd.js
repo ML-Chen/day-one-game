@@ -4,7 +4,7 @@
 //   anim: idle walk jog run (any anim with speed > 0 walks) chat chat2 listen laugh clap dance dance2 wave point cheer shrug crossed hipHands think lookUp
 //         read eat guitar photo phone hold carryTray sweep swim jump fall leash sit sitTalk sitEat sitRead sitPhone
 //   prop: cup bag phone book camera bagel icecream balloon umbrella guitar tray leash none (left out = what fits the anim)
-import * as THREE from 'three';import {gz,json,image,clamp,ss,angDiff} from './assets.js';import {mat} from './shade.js';import {tex} from './world.js';
+import * as THREE from 'three';import {gz,json,image,clamp,ss,angDiff} from './assets.js';import {mat} from './shade.js';import {tex} from './world.js';import * as Gait from './gait.js';
 const MAXP=76,MAXI=MAXP*2+8,TAU=Math.PI*2;
 const DECL=`
 #include <batching_pars_vertex>
@@ -18,8 +18,8 @@ void crowdPos(out vec4 w,out vec3 n){float id=getIndirectIndex(gl_DrawID);mat4 b
 `;
 const PARENT={pelvis:'hips',spine:'pelvis',chest:'spine',neck:'chest',head:'neck'};for(const s of'LR')Object.assign(PARENT,{['clav'+s]:'chest',['shoulder'+s]:'chest',['elbow'+s]:'shoulder'+s,['wrist'+s]:'elbow'+s,['hip'+s]:'hips',['knee'+s]:'hip'+s,['ankle'+s]:'knee'+s,['toe'+s]:'ankle'+s});
 // how each move plays: cycles per second (0 = a still pose that breathes), which arms it needs while walking, and what is in the hand
-const MOVES={idle:{c:'stand',r:.09},stand:{c:'stand',r:.09},chat:{r:.30,arms:3},chat2:{r:.27,arms:3},listen:{r:.22},laugh:{r:.75},clap:{r:1.9,arms:3},dance:{r:.95},dance2:{r:.85},read:{r:.08,arms:3,prop:'book'},eat:{r:.13,arms:1,prop:'bagel'},guitar:{r:.8,arms:3,prop:'guitar'},sweep:{r:.55},swim:{r:.7},
- wave:{arms:1},point:{arms:1},cheer:{arms:3},shrug:{arms:3},hold:{arms:3},phone:{arms:1,prop:'phone'},crossed:{arms:3},hipHands:{arms:3},think:{arms:1},photo:{arms:3,prop:'camera'},carryTray:{arms:1,prop:'tray'},lookUp:{},leash:{arms:1,prop:'leash'},fall:{},jump:{r:1.4},
+const MOVES={idle:{c:'stand',r:.09},stand:{c:'stand',r:.09},chat:{r:.30,arms:3},chat2:{r:.27,arms:3},listen:{r:.22},laugh:{r:.75},clap:{r:1.9,arms:3},dance:{r:.95},dance2:{r:.85},read:{r:.08,arms:3,prop:'book'},eat:{r:.13,arms:1,prop:'bagel'},guitar:{r:.8,arms:3,prop:'guitar'},sweep:{r:.55},swim:{r:.7},jog:{c:'stand',r:.09},run:{c:'stand',r:.09},walk:{c:'stand',r:.09},
+ wave:{arms:1},point:{arms:1},cheer:{arms:3},shrug:{arms:3},hold:{arms:3},phone:{arms:1,prop:'phone'},crossed:{arms:3},hipHands:{arms:3},think:{arms:1},photo:{arms:3,prop:'camera'},carryTray:{arms:1,prop:'tray'},lookUp:{},leash:{arms:1,prop:'leash'},fall:{},jump:{},
  sit:{},sitTalk:{r:.28},sitEat:{r:.13,prop:'bagel'},sitRead:{r:.08,prop:'book'},sitPhone:{prop:'phone'},cup:{r:.10,arms:1,prop:'cup'}};
 const ALIAS={carry:'hold',work:'hold',tray:'carryTray',think2:'think',selfie:'photo',talk:'chat',camera:'photo'};
 const VOICE={child:'child',teen:'teen',old:'old'};
@@ -56,24 +56,28 @@ export async function loadCrowd({scene,base='people/'}={}){
  const rot=(q,x,y,z)=>q.multiply(Qc.setFromEuler(E.set(x,y,z)));
  crowd.add=(o={})=>{const who=H.who[o.who]?o.who:crowd.list[(Math.random()*crowd.list.length)|0].who,w=H.who[who];if(!rows.length){console.warn('crowd is full');}const row=rows.length?rows.pop():0,copies=used[who]=(used[who]||0)+1;
   const id=batch.addInstance(gid[who][2]),CL=H.sets[w.set],rest=[],inv=[];for(let i=0;i<NB;i++){const a=(w.i*NB+i)*3;rest.push(new THREE.Vector3(REST[a],REST[a+1],REST[a+2]));inv.push(new THREE.Matrix4().fromArray(INV,(w.i*NB+i)*16));}
-  const h={who,w,id,row,x:0,y:0,z:0,yaw:0,anim:'idle',speed:0,prop:undefined,seat:.46,visible:true,distance:99,height:w.h,phase:Math.random(),t:Math.random()*50,hue:o.hue??(copies>1?((copies*2.399)%TAU)-Math.PI:0),lod:2,leashTo:null,cur:BN.map(Q),tgt:BN.map(Q),from:BN.map(Q),hip:new THREE.Vector3(0,.88,0),hipT:new THREE.Vector3(0,.88,0),hipF:new THREE.Vector3(0,.88,0),W:BN.map(()=>new THREE.Matrix4()),blend:1,key:'',lookT:null,lk:0,world:new THREE.Matrix4(),pid:-1,pname:null,first:true,seed:Math.random()*99,gone:false};
+  const h={who,w,id,row,x:0,y:0,z:0,yaw:0,anim:'idle',speed:0,prop:undefined,seat:.46,visible:true,distance:99,height:w.h,phase:Math.random(),t:Math.random()*50,hue:o.hue??(copies>1?((copies*2.399)%TAU)-Math.PI:0),lod:2,leashTo:null,cur:BN.map(Q),tgt:BN.map(Q),from:BN.map(Q),hip:new THREE.Vector3(0,.88,0),hipT:new THREE.Vector3(0,.88,0),hipF:new THREE.Vector3(0,.88,0),W:BN.map(()=>new THREE.Matrix4()),blend:1,key:'',gait:Gait.newPose(),lookT:null,lk:0,world:new THREE.Matrix4(),pid:-1,pname:null,first:true,seed:Math.random()*99,gone:false};
   batch.setColorAt(id,C4.set(row,h.hue,0,0));
   h.set=q=>{for(const k in q)if(k==='ry')h.yaw=q.ry;else if(k in h||k==='prop')h[k]=q[k];return h;};h.look=y=>{h.lookT=y??null;return h;};h.color=a=>{h.hue=a;batch.setColorAt(id,C4.set(row,a,0,0));};
   // world matrix of a bone, for things worn or carried that this file does not know about
   h.bone=(n,out=new THREE.Matrix4())=>out.multiplyMatrices(h.world,h.W[bi[n]]);
   h.remove=()=>{if(h.gone)return;h.gone=true;used[who]--;batch.deleteInstance(id);if(h.pid>=0)batch.deleteInstance(h.pid);h.pid=-1;rows.push(row);all.splice(all.indexOf(h),1);};
-  const S=w.scale,own=w.own||{},clips=CL.clips,stride=CL.stride,thigh=rest[bi.kneeL].length();
-  h.pose=dt=>{h.t+=dt;let an=ALIAS[h.anim]||h.anim;const sp=Math.abs(h.speed),go=sp>.18&&!/^sit|swim|jump|fall/.test(an);let mv=MOVES[an],base,rate=0,arms=null,ab=0,prop=h.prop;
+  const S=w.scale,own=w.own||{},clips=CL.clips,stride=CL.stride,thigh=rest[bi.kneeL].length(),sole=.88+rest[bi.hipL].y+rest[bi.kneeL].y+rest[bi.ankleL].y;
+  h.pose=dt=>{h.t+=dt;let an=ALIAS[h.anim]||h.anim;const sp=Math.abs(h.speed),go=sp>.18&&!/^sit|swim|jump|fall/.test(an);let mv=MOVES[an],base,arms=null,ab=0,prop=h.prop,rw=0,amp=1,fly=0;
    if(w.wheel){if(sp>.1&&own.push){base=own.push;h.phase+=dt*h.speed/(1.05*S);}else base=own.sit;mv=mv||{};an=go?'push':'sit';prop=undefined;}
-   else if(go||!mv){const g=an==='walk'||an==='run'||an==='jog'?(an==='walk'&&sp>2.4?(sp>3.9?'run':'jog'):an):sp>3.9?'run':sp>2.1?'jog':'walk';base=sp<=.18?clips.stand:clips[g];if(sp>.18){const cap=g==='run'?1.75:g==='jog'?1.6:1.5;h.phase+=Math.sign(h.speed||1)*dt*Math.min(cap,Math.max(.3,sp)/(stride[g]*S));}else h.phase+=dt*.09;if(mv?.arms&&clips[an]){arms=clips[an];ab=mv.arms;h.ph2=(h.ph2||0)+dt*(mv.r||0);}an=sp<=.18?'idle':g;}
+   else if(go||!mv){base=go?own.walk||clips.walk:clips.stand;if(go){rw=ss(1.9,2.7,sp);amp=Math.min(1,.34+.66*sp/1.05);h.phase+=Math.sign(h.speed||1)*dt*(sp/(stride.walk*S*amp)*(1-rw)+Gait.cadence(sp)/Math.sqrt(S)*rw);}else h.phase+=dt*.09;if(mv?.arms&&clips[an]){arms=clips[an];ab=mv.arms;h.ph2=(h.ph2||0)+dt*(mv.r||0);}an=go?'walk':'idle';}
+   else if(an==='jump'){base=clips.stand;h.phase+=dt*1.25;const u=((h.phase%1)+1)%1;rw=1;fly=u<.5?1-Math.abs(u*4-1)**2:0;if(u<.5)Gait.jump(h.gait,1-u*4,0);else Gait.land(h.gait,Math.sin((u-.5)*TAU)**2*.55);}
    else{base=clips[mv.c||an]||clips.stand;h.phase+=dt*(mv.r||0);}
    if(prop===undefined)prop=mv?.prop||null;if(prop==='none'||!H.props[prop])prop=null;if(prop==='leash'&&!h.leashTo)prop=null;
-   if(prop==='cup'&&!arms&&an!=='cup'&&!w.wheel){arms=clips.cup;ab=1;h.ph2=go?0:h.t*.09;}if(prop==='icecream'&&!arms){arms=clips.cup;ab=1;h.ph2=go?0:h.t*.12;}if((prop==='phone')&&!arms&&!/phone|sitPhone/i.test(an)){arms=clips.phone;ab=1;}if((prop==='balloon'||prop==='umbrella')&&!arms){arms=clips.cup;ab=1;h.ph2=0;}if(prop==='leash'&&!arms){arms=clips.leash;ab=1;}if(prop==='tray'&&!arms&&an!=='carryTray'){arms=clips.carryTray;ab=1;}if(prop==='camera'&&!arms&&an!=='photo'){prop=null;}if(prop==='book'&&!/read/i.test(an)){arms=clips.hold;ab=3;}if(prop==='guitar'&&an!=='guitar')prop=null;
-   const sit=/^sit/.test(an)&&!w.wheel,tg=h.tgt;sample(base,h.phase,tg,h.hipT);if(arms)sample(arms,h.ph2||0,tg,null,ab);if(own.arms&&!sit)sample(own.arms,0,tg,null,3);if(own.armR&&!sit&&!arms&&(an==='idle'||an==='stand'))sample(own.armR,0,tg,null,1);
+   if(prop==='cup'&&!arms&&an!=='cup'&&!w.wheel){arms=clips.cup;ab=1;h.ph2=go?0:h.t*.09;}if(prop==='icecream'&&!arms){arms=clips.cup;ab=1;h.ph2=go?0:h.t*.12;}if((prop==='phone')&&!arms&&!/phone|sitPhone/i.test(an)){arms=clips.phone;ab=1;}if((prop==='balloon'||prop==='umbrella')&&!arms){arms=clips.up;ab=1;h.ph2=0;}if(prop==='leash'&&!arms){arms=clips.leash;ab=1;}if(prop==='tray'&&!arms&&an!=='carryTray'){arms=clips.carryTray;ab=1;}if(prop==='camera'&&!arms&&an!=='photo'){prop=null;}if(prop==='book'&&!/read/i.test(an)){arms=clips.hold;ab=3;}if(prop==='guitar'&&an!=='guitar')prop=null;
+   const sit=/^sit/.test(an)&&!w.wheel,tg=h.tgt;sample(base,h.phase,tg,h.hipT);if(amp<1){const o=clips.stand[0]*FS;for(let i=1;i<NB;i++)tg[i].slerp(rd(clips.stand[0],i-1,Qb),1-amp);h.hipT.lerp(V.set(FRM[o+(NB-1)*4],FRM[o+(NB-1)*4+1],FRM[o+(NB-1)*4+2]).multiplyScalar(1e-4),1-amp);}
+   if(rw>0){if(go)Gait.run(h.gait,h.phase,sp);const q=h.gait.q;for(let i=1;i<NB;i++){const k=q[BN[i]];if(k)tg[i].slerp(k,rw);}h.hipT.lerp(V.set(h.gait.x,h.gait.y+fly*.26,h.gait.z),rw);}
+   if(own.arms&&go)for(const n of['pelvis','spine','chest'])tg[bi[n]].slerp(rd(clips.stand[0],bi[n]-1,Qb),.85);
+   if(arms)sample(arms,h.ph2||0,tg,null,ab);if(own.arms&&!sit)sample(own.arms,0,tg,null,3);if(own.armR&&!sit&&!arms&&(an==='idle'||an==='stand'))sample(own.armR,0,tg,null,1);
    if(prop==='bag'&&!(ab&2)){tg[bi.shoulderL].slerp(rd(clips.stand[0],bi.shoulderL-1,Qa),.75);tg[bi.elbowL].slerp(rd(clips.stand[0],bi.elbowL-1,Qa),.8);tg[bi.wristL].copy(rd(clips.stand[0],bi.wristL-1,Qa));}
    // life on top: breathing, small glances, a waving hand, bounce
    const t=h.t+h.seed,still=!go;if(still){const br=Math.sin(t*1.75)*.02;rot(tg[bi.chest],br,0,0);rot(tg[bi.head],-br*.6,(Math.sin(t*.41)+Math.sin(t*.97+2))*.07,Math.sin(t*.53)*.02);}
-   if((ALIAS[h.anim]||h.anim)==='wave'){rot(tg[bi.elbowR],0,0,Math.sin(t*9)*.30);}if(an==='cheer'){h.hipT.y+=Math.abs(Math.sin(t*7.5))*.06;rot(tg[bi.chest],Math.sin(t*15)*.05,0,0);}
+   if((ALIAS[h.anim]||h.anim)==='wave'){rot(tg[bi.elbowR],0,0,Math.sin(t*9)*.30);}if(an==='cheer'){rot(tg[bi.chest],Math.sin(t*15)*.05,0,0);}
    if(sit){const dy=(h.seat+.075*S-h.hipT.y*S)/S,d=clamp(dy/thigh,-.3,.42),a=Math.asin(d);h.hipT.y+=dy;for(const s of['L','R']){tg[bi['hip'+s]].premultiply(Qc.setFromEuler(E.set(a,0,0)));tg[bi['knee'+s]].premultiply(Qc.setFromEuler(E.set(-a,0,0)));}if(dy>thigh*.42){const sw=Math.sin(t*2.2)*.16;rot(tg[bi.kneeL],sw,0,0);rot(tg[bi.kneeR],-sw,0,0);}}
    // head and neck turn toward a point of interest
    const want=h.lookT==null?0:clamp(angDiff(h.yaw,h.lookT),-1.22,1.22);h.lk+=(want-h.lk)*Math.min(1,dt*6);if(Math.abs(h.lk)>.004){tg[bi.neck].premultiply(Qc.setFromEuler(E.set(0,h.lk*.35,0)));tg[bi.head].premultiply(Qc.setFromEuler(E.set(0,h.lk*.55,0)));if(still)tg[bi.chest].premultiply(Qc.setFromEuler(E.set(0,h.lk*.10,0)));}
@@ -82,6 +86,7 @@ export async function loadCrowd({scene,base='people/'}={}){
    if(h.blend<1){h.blend=Math.min(1,h.blend+dt/.22);const k=ss(0,1,h.blend);for(let i=1;i<NB;i++)h.cur[i].slerpQuaternions(h.from[i],tg[i],k);h.hip.lerpVectors(h.hipF,h.hipT,k);}else{for(let i=1;i<NB;i++)h.cur[i].copy(tg[i]);h.hip.copy(h.hipT);}
    // bones to world of the body, then one texture row
    const W=h.W;let o=h.row*NB*12;for(let i=1;i<NB;i++){const n=BN[i];let p=rest[i];if(i===1)p=h.hip;else if(n==='shoulderL'||n==='shoulderR'){const c=bi[n==='shoulderL'?'clavL':'clavR'];p=V.copy(rest[i]).sub(rest[c]).applyQuaternion(h.cur[c]).add(rest[c]);}M.compose(p,h.cur[i],ONE);if(i===1)W[1].copy(M);else W[i].multiplyMatrices(W[par[i]],M);}
+   const plant=(1-rw)*(sit||w.wheel||an==='swim'||an==='fall'?0:1);if(plant>0){let low=9;for(const a of[W[bi.ankleL].elements,W[bi.ankleR].elements])for(const z of[-.055,.14])low=Math.min(low,a[13]-a[5]*sole+a[9]*z);low*=plant;if(an==='cheer')low-=Math.abs(Math.sin(t*7.5))*.06;for(let i=1;i<NB;i++)W[i].elements[13]-=low;}
    for(let i=0;i<NB;i++,o+=12){const e=(i?M.multiplyMatrices(W[i],inv[i]):M.identity()).elements;BD[o]=e[0];BD[o+1]=e[4];BD[o+2]=e[8];BD[o+3]=e[12];BD[o+4]=e[1];BD[o+5]=e[5];BD[o+6]=e[9];BD[o+7]=e[13];BD[o+8]=e[2];BD[o+9]=e[6];BD[o+10]=e[10];BD[o+11]=e[14];}
    h.propNow=prop;};
   h.place=()=>{h.world.compose(V.set(h.x,h.y,h.z),Qa.setFromAxisAngle(UP,h.yaw),V2.set(S,S,S));batch.setMatrixAt(id,h.world);

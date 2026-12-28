@@ -42,6 +42,13 @@ await test('keyboard only: change the look, open a city, let a friend in', async
   await titled(g, 'Knock, knock!'); await a.waitForSelector('.lo-knock'); await a.bringToFront(); await to(a, 'Yes'); await press(a, 'Enter');
   await until('in', () => g.evaluate(() => net.status === 'together' && plays.length === 1 && !lobby.isOpen)); await ctx.close();
 });
+await test('changing the look during the game reaches the others', async () => {
+  const ctx = await b.newContext({ viewport: { width: 360, height: 640 } }), a = await open({ ctx, local: true }); await a.click('[data-act=with]'); await a.click('[data-act=make]');
+  const h = await until('link', () => a.evaluate(() => net.link().split('#')[1])), g = await open({ ctx, local: true, hash: '#' + h }); await g.click('[data-act=golink]'); await until('in', () => g.evaluate(() => net.status === 'together'));
+  await g.evaluate(() => lobby.style()); check(!await g.$('.lo-pics'), 'the start buttons are shown'); const before = await look(g); await g.click('[data-act=dice]'); await g.keyboard.press('Escape'); const now = await look(g);
+  check(await g.evaluate(() => !lobby.isOpen && plays.at(-1).mode === 'look' && net.status === 'together'), 'Escape does not end the character maker'); check(JSON.stringify(before) !== JSON.stringify(now), 'the dice did nothing');
+  await until('seen by the host', () => a.evaluate(l => Object.keys(l).every(k => net.members[0][k] === l[k]), now), 4000); await ctx.close();
+});
 await test('a friend’s link: one tap and you are in; a wrong link offers "Try again"', async () => {
   const a = await open(); await a.click('[data-act=with]'); await a.click('[data-act=make]'); await titled(a, 'Invite your friends');
   const url = await until('link', () => a.evaluate(() => net.link())), g = await open({ hash: '#' + url.split('#')[1] });

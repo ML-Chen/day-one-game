@@ -24,13 +24,23 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 60
       - name: Collect the website files
         run: |
           mkdir -p site/homework
           cp homework/*.html site/homework/
           cp -r storyboard site/storyboard
-          if [ -f play/index.html ]; then cp -r play site/play; start=play; else start=storyboard; fi
-          rm -rf site/play/test-net
+          start=play
+          # Every version of the game gets its own folder, and the last few stay online, so a browser never mixes old and new files.
+          for c in $(git log --format=%h -n 4 -- play); do
+            mkdir -p site/play/v/$c
+            git archive $c play | tar x -C site/play/v/$c --strip-components=1
+            rm -rf site/play/v/$c/test-net
+          done
+          now=$(git log --format=%h -n 1 -- play)
+          sed "0,/<head>/s##<head><base href=\"./v/$now/\">#" play/index.html > site/play/index.html
+          grep -q "v/$now/" site/play/index.html
           echo "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Day One</title><meta http-equiv=\"refresh\" content=\"0; url=$start/\"><a href=\"$start/\">Open Day One</a></html>" > site/index.html
           touch site/.nojekyll
       - uses: actions/configure-pages@v6

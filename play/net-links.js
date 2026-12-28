@@ -110,23 +110,34 @@ export const STUN = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:st
 /** network: 'nostr' or 'torrent'. identity: from createUserIdentity(), so that a player has the
  *  same id on both networks. Trystero checks that id against the encrypted connection itself,
  *  so nobody can pretend to be another player. */
-// The library can only join a room again once it has finished leaving it.
-const leaving = new Map();             // network + secret -> promise
+// The library can only join a room again once it has finished leaving it, so whoever comes next
+// (a "try again", say) first closes the one before and waits for that.
+const rooms = new Map();              // network + secret -> the latest one opened
 
 export async function openTrystero({ network, secret, identity, onLink, onTrouble, relays, iceServers = STUN, relayOnly = false, sim }) {
   const L = await loadLibrary();
   const join = network === 'torrent' ? L.joinTorrent : L.joinNostr;
   const urls = relays ?? (network === 'nostr' ? RELAYS : undefined);
-  const key = network + secret, soon = () => Promise.race([leaving.get(key), new Promise(r => setTimeout(r, 4000))]);
-  while (leaving.has(key)) { const was = leaving.get(key); await soon(); if (leaving.get(key) === was) leaving.delete(key); }
-  const room = join({
+  const lines = new Map(), ready = new Set(), key = network + secret, before = rooms.get(key)?.close();
+  let closed = null, room = null;
+  const self = {
+    kind: network,
+    close: () => closed ??= (async () => {
+      for (const l of [...lines.values()]) l.end();
+      await before;
+      if (room) await Promise.race([room.leave().catch(() => {}), new Promise(r => setTimeout(r, 4000))]);
+      if (rooms.get(key) === self) rooms.delete(key);
+    })(),
+  };
+  rooms.set(key, self);
+  await before;
+  if (closed) throw new Error('closed before it opened');
+  room = join({
     appId: APP, identity,
     relayConfig: { ...(urls ? { urls } : {}), warnOnRelayFailure: false },
     rtcConfig: { iceServers, ...(relayOnly ? { iceTransportPolicy: 'relay' } : {}) },
     maxReceiveBytes: 65536,           // we never send files, so refuse them
   }, secret);
-  let closed = false;
-  const lines = new Map(), ready = new Set();
   const up = room.makeAction('up');
 
   // Trystero opens the encrypted connection. On top of it we open two channels of our own:
@@ -180,18 +191,8 @@ export async function openTrystero({ network, secret, identity, onLink, onTroubl
   room.onPeerLeave(({ peerId }) => { lines.get(peerId)?.end(); ready.delete(peerId); });
   room.onError(e => onTrouble?.(String(e.code)));
   room.onPeerJoin(start, { replay: true });
-  try { await room.ready; } catch (e) { closed = true; leaving.set(key, room.leave().catch(() => {})); throw e; }
-  return {
-    kind: network, room,
-    close() {
-      if (closed) return Promise.resolve();
-      closed = true;
-      for (const l of [...lines.values()]) l.end();
-      const gone = room.leave().catch(() => {});
-      leaving.set(key, gone);
-      return gone;
-    },
-  };
+  await room.ready;
+  return self;
 }
 
 /** Can this page reach other players at all? Some places that show the game block it, for example

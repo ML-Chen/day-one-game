@@ -33,7 +33,10 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
   const ctx={G,scene,camera,cam,THREE,nav,mat,glowMat,P,S,U,World,People,Marks,UI,Snd,I,Actors,plug};G.ctx=ctx;
   // cars
   const traffic=G.traffic=await plug('traffic','./traffic.js',async m=>{let snd=null;const S0=()=>{const a=Snd.audio();if(!snd&&a?.ctx)snd=m.carSounds(a.ctx,a.fx||a.ctx.destination);return snd;};let v=0;return m.createTraffic({scene,P,cam,nav,mat,glowMat,count:14,people:()=>G.mods.life?.people||[],on:(n,d)=>{const s=S.mute?null:S0();if(n==='honk')s?.honk(.14*Math.max(.12,1-Math.hypot(d.x-P.x,d.z-P.z)/40),d.kind);if(n==='nearmiss')s?.freeze();if(n==='rewind')s?.rewind(d.seconds);if(n==='ready')Snd.say('g_rewind'+(v++%3+1));}});});Marks.setGridTraffic(traffic);
-  apply();$('#load').classList.add('out');setTimeout(()=>$('#load')?.remove(),600);$('#hud').hidden=false;
+  apply();$('#load').classList.add('out');setTimeout(()=>$('#load')?.remove(),600);
+  // start screen: the live street behind the lobby, until a child picks how to play
+  const wantStart=q.has('start')||!q.has('manual');G.intro=wantStart;$('#hud').hidden=wantStart;G.started=()=>{if(!G.intro)return;G.intro=false;$('#hud').hidden=false;I.enabled=!UI.ui.panelOpen;save();};
+  const introCam=(c,t)=>{const k=.5-.5*Math.cos(t*.05),a=[-74.6,663.2],b=[-77.4,667.3];c.position.set(lerp(a[0],b[0],k),lerp(1.75,2.3,k),lerp(a[1],b[1],k));c.lookAt(lerp(-93,-95,k),1.75,lerp(683,686,k));c.updateMatrixWorld();};
   let last=performance.now(),T=0,stepT=0,hT=0,posT=0;const people=()=>G.mods.life?.people||[];
   const frame=dt=>{T+=dt;G.T=T;U.uTime.value=T;readInput(dt);if(G.bot)G.bot(I,dt);const back=run(traffic,'update',dt);if(traffic&&World.setCars)World.setCars(traffic.cars,P.x,P.z);if(!back)movePlayer(dt,P.place==='city'?people().filter(w=>Math.abs(w.x-P.x)<2&&Math.abs(w.z-P.z)<2).map(w=>({x:w.x,z:w.z,r:.24})).concat(G.solid||[]):null);
     if(I.act&&UI.ui.actCb&&!UI.ui.panelOpen){const f=UI.ui.actCb;try{f();}catch(e){note('action',e);}}
@@ -43,12 +46,13 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
     if(P.sp>.6&&!P.air&&!back){if(me.steps!==stepT){stepT=me.steps;Snd.sfx('step',Math.min(1,.5+P.sp*.06));}}if(I.jump&&!P.air)Snd.sfx('jump');if(P.land>.17)Snd.sfx('land');
     for(const k in G.mods){const o=G.mods[k];if(o!==traffic)run(o,'update',dt,camera,ctx);}for(const f of G.updates)try{f(dt);}catch(e){if((f.bad=(f.bad||0)+1)<4)note('update',e);}Actors.tickActors(dt,camera);pickAct();
     const run1=clamp((P.sp-4.6)/5);camera.fov=lerp(camera.fov,baseFov+run1*9,1-Math.exp(-dt*4));camera.updateProjectionMatrix();moveCamera(camera,dt);if(G.shake)camera.position.y+=(Math.random()-.5)*G.shake;if(G.cine){const q=G.cine;q.t+=dt;const k=ss(0,1,q.t/q.secs);camera.position.set(lerp(q.a[0],q.b[0],k),lerp(q.a[1],q.b[1],k),lerp(q.a[2],q.b[2],k));if(G.shake)camera.position.y+=(Math.random()-.5)*G.shake;camera.lookAt(lerp(q.la[0],q.lb[0],k),lerp(q.la[1],q.lb[1],k),lerp(q.la[2],q.lb[2],k));if(q.t>=q.secs){G.cine=null;P.lock=q.lock;q.r();}}
-    if(G.camera2)G.camera2(camera,dt);Marks.tickMarks(dt,camera,T);Snd.tickSound(dt,{water:clamp((P.x-420)/200),night:World.world.night||0,out:P.place==='city'});endFrame();
+    if(G.intro){introCam(camera,T);}if(G.camera2)G.camera2(camera,dt);Marks.tickMarks(dt,camera,T);Snd.tickSound(dt,{water:clamp((P.x-420)/200),night:World.world.night||0,out:P.place==='city'});endFrame();
     if((posT-=dt)<0){posT=3;if(P.place==='city'&&!P.air&&nav.walkDist(P.x,P.z)>.5){S.pos=[+P.x.toFixed(1),+P.z.toFixed(1)];save();}}
     Shadow.flushBlobs();if(G.norender)return;renderer.info.reset();try{Shadow.renderShadow(renderer,scene);}catch(e){if(!G.shBad){G.shBad=1;note('shadow',e);}Shadow.setShadowSize(0);}if(glow?.render)glow.render(scene,camera);else renderer.render(scene,camera);if(Marks.over.children.length){renderer.setRenderTarget(null);renderer.autoClear=false;renderer.render(Marks.over,camera);renderer.autoClear=true;}};G.frame=frame;
   const loop=t=>{const ms=t-last;last=t;if(!document.hidden)gov.feed(ms,t);try{frame(clamp(ms/1000,.001,.05));}catch(e){if((loop.bad=(loop.bad||0)+1)<4)note('frame',e);}if(!G.stop)requestAnimationFrame(loop);};
   G.ready=true;if(!q.has('manual'))requestAnimationFrame(t=>{last=t;loop(t);});else frame(.016);
   // everything below may arrive a little later
+  await plug('friends','./friends.js',m=>m.createFriends(ctx));if(G.intro){if(G.mods.friends)G.mods.friends.open();else G.started();}
   World.loadFar().then(()=>{G.far=true;}).catch(e=>{G.far=true;note('far',e);});World.loadSkies().catch(e=>note('skies',e));Snd.ready.then(()=>Snd.initVoices());
   await plug('street','./street.js',m=>m.createStreet(ctx)).then(o=>{if(o){const u=o.update?.bind(o);o.update=dt=>u?.(dt,P);Marks.setGridTraffic(traffic);}});
   await plug('life','./life.js',m=>m.createLife({scene,cam,traffic,ctx}));
