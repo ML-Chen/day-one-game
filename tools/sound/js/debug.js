@@ -1,0 +1,5 @@
+
+/* ------------------------------------------------------------------ for the test page ------------------------------------------------------------------ */
+export async function renderPiece(name,{seed=1,form=0,energy=1,sr=44100,only='',blocks=99}={}){const tails=[];const c=new OAC(2,64,sr),p=writePiece(name,seed,form);p.blocks=p.blocks.slice(0,blocks);p.len=p.blocks[p.blocks.length-1].t+p.blocks[p.blocks.length-1].len;if(only)for(const b of p.blocks)b.ev=b.ev.filter(e=>only==='lead'?e.lead:!e.lead&&e.i===only);await Promise.all(p.inst.map(i=>loadBank(c,i)));const n=Math.ceil((p.len+TAIL+2.2)*sr),L=new Float32Array(n),Q=new Float32Array(n);
+  for(const b of p.blocks)for(const l of energy?[0,1]:[0]){const j=mixJob(b,l,sr,p.T.dry);if(!j)continue;j.step(1e9);const o=await j.out,a=o.getChannelData(0);let q=0;for(let i=a.length-400;i<a.length;i++)q=Math.max(q,Math.abs(a[i]));tails.push(+(20*Math.log10(q+1e-9)).toFixed(0));const zz=0;const z=o.numberOfChannels>1?o.getChannelData(1):a,s=Math.round(b.t*sr),g=l?energy:1;for(let i=0;i<a.length&&s+i<n;i++){L[s+i]+=a[i]*g;Q[s+i]+=z[i]*g;}}return{L,R:Q,sr,piece:p,tails};}
+export const _room=room;

@@ -1,0 +1,25 @@
+
+/* ------------------------------------------------------------------ files ------------------------------------------------------------------ */
+// Each mp3 holds many short notes in a row. A tiny tick at its start tells us where the browser put time zero (decoders differ by up to 50 ms).
+let man=null;const bank=new Map();const getMan=()=>man||(man=fetch(new URL('sprites.json',FXDIR)).then(r=>{if(!r.ok)throw 0;return r.json();}).catch(()=>{man=null;return{};}));
+const decode=(c,b)=>new Promise((ok,no)=>{const p=c.decodeAudioData(b,ok,no);if(p&&p.catch)p.catch(no);});
+export function loadBank(c,name){if(bank.has(name))return bank.get(name);const p=(async()=>{const[m,b]=await Promise.all([getMan(),fetch(new URL(name+'.mp3',FXDIR)).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})]);const B=await decode(c,b),d=B.getChannelData(0),n=Math.min(d.length,B.sampleRate*.09|0);let k=0;for(let i=1;i<n;i++)if(Math.abs(d[i])>Math.abs(d[k]))k=i;const off=k/B.sampleRate-.02034;
+    const L=(m[name]||[]).map(([tag,o,dur])=>({tag,o:Math.max(0,o+off),dur}));const by={};if(typeof L[0]?.tag==='string')for(const x of L)(by[x.tag.split('#')[0]]||(by[x.tag.split('#')[0]]=[])).push(x);const v={B,L,by};p.v=v;return v;})();
+  p.catch(()=>bank.delete(name));bank.set(name,p);return p;}
+const ready=name=>bank.get(name)?.v||null;
+// A small warm room made of delay lines (four echoes per ear with soft walls). Much cheaper to set up than a convolver.
+function room(c,mono){const inp=c.createGain(),pre=c.createDelay(.1);pre.delayTime.value=.014;inp.connect(pre);const mk=(x,D,k)=>{const s=c.createGain(),d=c.createDelay(.1),o=c.createGain(),f=c.createGain(),n=c.createGain();d.delayTime.value=D;f.gain.value=k;n.gain.value=-k;x.connect(s);s.connect(d);d.connect(o);d.connect(f).connect(s);s.connect(n).connect(o);return o;};
+  const ear=(D,A,lv)=>{let x=pre;for(const a of A)x=mk(x,a,.62);const sum=c.createGain();sum.gain.value=lv;for(const t of D){const s=c.createGain(),d=c.createDelay(.1),l=c.createBiquadFilter(),g=c.createGain();d.delayTime.value=t;l.type='lowpass';l.frequency.value=3900;l.Q.value=-4;g.gain.value=10**(-3*t/1.55);x.connect(s);s.connect(d);d.connect(l).connect(g).connect(s);d.connect(sum);}const h=c.createBiquadFilter();h.type='highpass';h.frequency.value=170;h.Q.value=-3;sum.connect(h);return h;};
+  const L=ear([.0311,.0379,.0431,.0463],[.0083,.0121],.4);if(mono){L.connect(c.destination);return inp;}const Q=ear([.0293,.0359,.0407,.0487],[.0091,.0113],.26),m=c.createChannelMerger(2);L.connect(m,0,0);Q.connect(m,0,1);m.connect(c.destination);return inp;}
+
+
+/* ------------------------------------------------------------------ mixing a few bars ahead of time ------------------------------------------------------------------ */
+const TAIL=2.6,SEND={piano:.2,harp:.3,vibes:.3,flute:.34,clar:.3,sax:.22,trump:.42,bass:.05,pizz:.24,strings:.4,glock:.4,marimba:.24,kalimba:.3,drums:.12};
+const pick=(L,n)=>{let b=L[0];for(const x of L)if(Math.abs(x.tag-n)<Math.abs(b.tag-n))b=x;return b;};
+// Returns a job; call job.step(k) until it is done, then await job.out. This way building the notes never costs a whole frame.
+function mixJob(blk,layer,sr,mono){const ev=blk.ev.filter(e=>e.L===layer);if(!ev.length)return null;const len=Math.ceil((blk.len+TAIL+(blk.last?2:0))*sr),c=new OAC(mono?1:2,len,sr);const dry=c.createGain(),wet=room(c,mono);dry.connect(c.destination);if(mono)wet.gain.value=.4;
+  const strip=new Map(),chan=e=>{const k=e.i+'|'+e.pan+(e.lead?'L':'');let s=strip.get(k);if(!s){s=c.createGain();let o=s;if(e.pan&&!mono&&c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=e.pan;s.connect(p);o=p;}o.connect(dry);const w=c.createGain();w.gain.value=SEND[e.i]||.2;o.connect(w).connect(wet);strip.set(k,s);}return s;};
+  const note=e=>{const bk=ready(e.i);if(!bk)return;const M=MAN[e.i];let s,rate=1;if(typeof e.n==='string'){s=bk.by[e.n]?.[0];}else{s=pick(bk.L,e.n);rate=2**((e.n-s.tag)/12);}if(!s)return;const src=c.createBufferSource(),g=c.createGain();src.buffer=bk.B;src.playbackRate.value=rate;const skip=e.leg?.09:0,most=s.dur/rate-skip/rate,vol=e.g*(e.v**1.35);
+    const at=M.pad?Math.min(.35,e.d*.3):e.leg?.045:M.wind?.012:.0015,ring=M.wind?0:M.ring||0,hold=Math.min(e.d+ring,most-.02),rel=Math.min(M.rel,Math.max(.02,most-hold+.0));const P=g.gain;P.setValueAtTime(M.wind?.0001:vol*.9,e.t);P.linearRampToValueAtTime(vol,e.t+at);if(M.wind&&!M.pad&&hold>.8){P.linearRampToValueAtTime(vol*1.12,e.t+hold*.45);P.linearRampToValueAtTime(vol*.8,e.t+hold);}else P.setValueAtTime(vol,e.t+Math.max(at,hold));P.linearRampToValueAtTime(0,e.t+Math.max(at,hold)+rel);
+    let o=g;if(M.br){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=900+9000*e.v**2;f.Q.value=.4;src.connect(f).connect(g);}else src.connect(g);o.connect(chan(e));src.start(e.t,s.o+skip,Math.min(s.dur-skip,(hold+rel+.05)*rate));};
+  let i=0,go;const job={done:false,out:new Promise(r=>go=r),step(k){for(;k>0&&i<ev.length;k--)note(ev[i++]);if(i>=ev.length&&!job.done){job.done=true;const p=c.startRendering();if(p&&p.then)p.then(go,()=>go(null));else c.oncomplete=e=>go(e.renderedBuffer);}}};return job;}

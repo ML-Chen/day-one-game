@@ -1,0 +1,14 @@
+// node render.mjs out.wav theme seed form energy   (several jobs: separate with "--")
+import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';
+const require=createRequire('/opt/node22/lib/node_modules/x');const pw=require('playwright');const root='/home/user/day-one-game';
+const mod=process.env.MOD||'/play/js/sound.js';
+const mime={js:'text/javascript',html:'text/html',json:'application/json',mp3:'audio/mpeg'};
+const srv=http.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);let f=u==='/blank.html'?null:path.join(root,u);if(process.env.DEV&&u==='/play/js/sound.js')f='/tmp/claude-0/s/098053888543/scratchpad/sound/sound.js';if(!f){s.writeHead(200,{'content-type':'text/html'});return s.end('<!doctype html><body>hi');}fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);s.end();console.log('404',q.url);return}s.writeHead(200,{'content-type':mime[f.split('.').pop()]||'application/octet-stream'});s.end(b);});}).listen(0);
+const b=await pw.chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});const p=await b.newPage();p.on('console',m=>console.log('>',m.text()));p.on('pageerror',e=>console.log('ERR',e.stack));
+await p.goto(`http://localhost:${srv.address().port}/blank.html`);
+const jobs=process.argv.slice(2).join(' ').split(' -- ').map(x=>x.trim().split(/\s+/));
+for(const[out,theme,seed='1',form='0',energy='1',only='',blocks='99']of jobs){const t=Date.now();
+ const r=await p.evaluate(async([mod,theme,seed,form,energy,only,blocks])=>{const m=await import(mod);const o=await m.renderPiece(theme,{seed:+seed,form:+form,energy:+energy,only,blocks:+blocks});const n=o.L.length,d=new Int16Array(n*2);let pk=0;for(let i=0;i<n;i++){pk=Math.max(pk,Math.abs(o.L[i]),Math.abs(o.R[i]));}for(let i=0;i<n;i++){d[2*i]=Math.max(-1,Math.min(1,o.L[i]))*32767;d[2*i+1]=Math.max(-1,Math.min(1,o.R[i]))*32767;}const u=new Uint8Array(d.buffer);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return{b:btoa(s),n,pk,form:o.piece.form.join(' '),blocks:o.piece.blocks.length,ev:o.piece.blocks.map(b=>b.ev.length),tail:Math.max(...o.tails),bt:o.piece.blocks.map(b=>+b.t.toFixed(3))}},[mod,theme,seed,form,energy,only,blocks]);
+ const pcm=Buffer.from(r.b,'base64'),h=Buffer.alloc(44);h.write('RIFF',0);h.writeUInt32LE(36+pcm.length,4);h.write('WAVEfmt ',8);h.writeUInt32LE(16,16);h.writeUInt16LE(1,20);h.writeUInt16LE(2,22);h.writeUInt32LE(44100,24);h.writeUInt32LE(176400,28);h.writeUInt16LE(4,32);h.writeUInt16LE(16,34);h.write('data',36);h.writeUInt32LE(pcm.length,40);fs.writeFileSync(out,Buffer.concat([h,pcm]));
+ console.log(out,theme,'peak',r.pk.toFixed(3),'sec',(r.n/44100).toFixed(1),'form',r.form,'blocks',r.blocks,'ev',Math.max(...r.ev),'took',Date.now()-t,'ms','loudest block end',r.tail,'dB','seams',r.bt.join(','));}
+await b.close();srv.close();process.exit(0);

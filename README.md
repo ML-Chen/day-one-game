@@ -1,15 +1,23 @@
 # Day One
 
-**[Play the current version](https://ml-chen.github.io/day-one-game/)**
+**[Play the current version](https://ml-chen.github.io/day-one-game/)** in a browser on a computer, tablet, or phone. You don't need to install anything or make an account.
 
-Day One is a free 3D life game for kids. You start high school in Lower Manhattan in 2032, and from there you can go to college, work at real jobs, visit Shanghai, and raise a family.
+Day One is a free 3D life game for kids. The full story will start in a high school in Lower Manhattan in 2032 and go on to college, real jobs, a trip to Shanghai, and raising a family.
 
-This repository holds the concept: a storyboard page, the 3D scenes behind its pictures, and three small homework games you can play. There is no full game yet.
+The game is still being built. In the current version, you can:
+
+- Explore the streets of Lower Manhattan, based on real city maps, and ride a carousel by the river.
+- Work a shift at Sal's bagel shop, or try being a cook, consultant, hairstylist, or swim coach.
+- Build your own small games on a laptop.
+- Buy clothes at a thrift store and adopt a pet.
+- Photograph ten kinds of pigeons, and unlock a rooftop, a kitchen, and a pier shed.
+- Play with up to three friends, each on their own device.
 
 ## What's here
 
 | Folder | Contents |
 |---|---|
+| `play/` | The game you can play now. It runs in the browser without a build step. |
 | `storyboard/` | The concept note, a web page with pictures, voice lines, and small demos. Open it through a local web server. |
 | `homework/` | Three working games about animal size, orbits, and natural selection. Open any `.html` file in a browser. |
 | `game/` | The 3D scenes, written with [three.js](https://threejs.org). `lib/` has the city, people, sky, plants, and props. `scenes/` has one file per picture. |
@@ -45,11 +53,12 @@ The last command draws the opening scene and saves it as `opening.png`. It takes
 - **Textures, photo skies, and furniture:** [Poly Haven](https://polyhaven.com), public domain (CC0).
 - **People:** built from parts of seven sample avatars by pixiv for VRoid, public domain (CC0). See `game/models/CREDITS-people.md`.
 - **3D engine:** three.js, MIT License.
+- **Music, sound effects, and city sounds:** see `play/CREDITS.md`.
 - **Voices:** made with the open VoxCPM2 model. They are computer-made, and a Mandarin speaker has not checked them yet.
 
 ## Website
 
-GitHub Actions is set up to put the game on GitHub Pages. It is skipped while this repository is private. After the repository is public, choose **Settings > Pages > Source: GitHub Actions**, then run the **Website** workflow once.
+GitHub Actions puts the game on GitHub Pages after every push to `main` that changes it. Before pushing, run `tools/release.sh "Describe the change"`. The script starts the game in a hidden browser, and it only pushes if the game works.
 
 ## License
 
