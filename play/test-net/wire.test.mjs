@@ -26,7 +26,7 @@ await test('JSON: free text, HTML, prototype tricks, depth and size are refused'
   const bad = ['<img src=x onerror=alert(1)>', 'hello you', 'a'.repeat(33), 'javascript:alert(1)//', '"', '\u0000', '你好'];
   for (const b of bad) check(w.unpackJSON(w.packJSON({ k: 'ev', d: b })) === null, 'passed: ' + b);
   const raw = s => { const e = new TextEncoder().encode(s); const u = new Uint8Array(e.length + 1); u[0] = 2; u.set(e, 1); return u; };
-  for (const s of ['{"__proto__":{"x":1}}', '{"constructor":1}', '{"a":{"prototype":1}}', '[1]', '1', 'null', '{"a":1e999}', '{', '{"a":[[[[[[1]]]]]]}', '{"a b":1}']) check(w.unpackJSON(raw(s)) === null, 'passed: ' + s);
+  for (const s of ['{"__proto__":{"x":1}}', '{"constructor":1}', '{"a":{"prototype":1}}', '[1]', '1', 'null', '{"a":1e999}', '{', '{"a":[[[[[[[[1]]]]]]]]}', '{"a b":1}']) check(w.unpackJSON(raw(s)) === null, 'passed: ' + s);
   check(w.unpackJSON(raw('{"a":[' + '1,'.repeat(3000) + '1]}')) === null, 'long list passed');
   check(({}).x === undefined, 'prototype was changed');
 });

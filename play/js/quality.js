@@ -10,7 +10,9 @@ export const LEVELS=[
  {res:1.5,cap:2.1e6,crowd:26,birds:30,refl:18},{res:2,cap:3.2e6,sh:2048,crowd:28,birds:34,refl:18}];
 for(let i=1;i<LEVELS.length;i++)LEVELS[i]={...LEVELS[i-1],...LEVELS[i]};
 export const START=7,TASTE={smoother:17.8,normal:20.5,prettier:35};
-export const pixelRatio=(L,w,h)=>Math.max(.3,Math.min(L.res,Math.sqrt(L.cap/(w*h))));
+// Small screens never go below a readable number of pixels. The floor still falls a little with every level, so each step down saves something.
+LEVELS.forEach((L,i)=>{L.floor=(.11+.012*i)*1e6;});
+export const pixelRatio=(L,w,h)=>Math.max(.3,Math.min(1.5,Math.sqrt((L.floor||0)/(w*h))),Math.min(L.res,Math.sqrt(L.cap/(w*h))));
 const median=a=>{const b=[...a].sort((x,y)=>x-y);return b[b.length>>1];};
 // Pure logic, so it can be tested with fake frame times: feed(ms, nowMs) returns true when the level changed.
 export class Governor{constructor({level=START,taste='normal',onChange=()=>{}}={}){this.level=Math.max(0,Math.min(LEVELS.length-1,level|0));this.taste=taste;this.onChange=onChange;this.buf=[];this.quiet=3500;this.slow=0;this.good=0;this.wait=Array(LEVELS.length).fill(6000);this.limit=0;this.fall=null;this.log=[];this.lastUp=-1e9;this.calm=0;this.win=0;}

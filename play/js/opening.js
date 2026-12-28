@@ -1,0 +1,21 @@
+// The first half minute: "that's me!", a swoop around the child while the pigeons take off, the trail lighting up, Sal calling.
+import * as THREE from 'three';import {clamp,lerp,ss} from './assets.js';import {img} from './icons.js';
+export function createOpening(ctx){const {G,P,cam,S,I,UI,Snd,Marks,nav}=ctx,{sfx}=Snd,api={},manual=new URLSearchParams(location.search).has('manual'),A=new THREE.Vector3(),L=new THREE.Vector3(),q0=new THREE.Quaternion(),m=new THREE.Matrix4(),Y=new THREE.Vector3(0,1,0);let side=1,real=0,slow=0,t=-1,step=0,hint=null,hT=0,moved=0,px=0,pz=0;
+  const D=4.3; // seconds until the child has full control; any key or touch ends it sooner
+  api.gather=()=>{G.animals?.feed?.(P.x-Math.sin(P.ry)*1.9,P.z-Math.cos(P.ry)*1.9,40);}; // while the start screen is open, pigeons come to where the child will stand
+  api.start=()=>{if(P.place!=='city'||G.seat)return;t=0;step=0;real=slow=0;P.lock=true;I.any=false;const hud=document.querySelector('#hud');if(hud)hud.hidden=true;cam.yaw=P.ry+Math.PI;cam.pitch=.17;px=P.x;pz=P.z;moved=0;P.emote='wave';P.emoteT=1.7;Marks.lightTrail?.(true);G.mods.cafe?.hold?.(3.0);
+    // swing around on the side with more room
+    let best=-1;for(const s of[-1,1]){let room=9;for(let i=1;i<12;i++){const a=P.ry+s*(.42+(Math.PI-.42)*i/12);for(let r=1.5;r<4.6;r+=.6){const x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;room=Math.min(room,nav.bldDist(x,z));for(const o of nav.near(x,z))room=Math.min(room,Math.hypot(o.x-x,o.z-z)-o.r);}}if(room>best+.15){best=room;side=s;}}
+    G.view=(c,dt)=>{if(t<0){G.view=null;return;}const k=clamp((t-1.35)/2.45),e=k*k*(3-2*k),a=P.ry+side*(.42+(Math.PI-.42)*e),r=lerp(1.95,4.4,e)+Math.sin(e*Math.PI)*.9,h=lerp(1.32,1.9,e)+Math.sin(e*Math.PI)*1.9;A.set(P.x+Math.sin(a)*r,P.y+h,P.z+Math.cos(a)*r);while(nav.bldDist(A.x,A.z)<.35&&A.distanceTo(L)>.8){A.x=lerp(A.x,P.x,.1);A.z=lerp(A.z,P.z,.1);}L.set(P.x+Math.sin(P.ry)*e*2,P.y+lerp(1.14,1.45,e),P.z+Math.cos(P.ry)*e*2);m.lookAt(A,L,Y);q0.setFromRotationMatrix(m);
+      const b=ss(D-1.0,D,t);c.position.lerpVectors(A,c.position,b);c.quaternion.slerpQuaternions(q0,c.quaternion.clone(),b);c.updateMatrixWorld();};
+    sfx('whoosh');};
+  const showHint=()=>{if(hint||!document.querySelector('#hud'))return;hint=document.createElement('div');hint.id='hint';hint.innerHTML=I.touch?`<b></b>${img('hand',64)}`:'<kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd>';hint.className=I.touch?'touch':'keys';document.body.append(hint);};const dropHint=()=>{if(hint){const h=hint;hint=null;h.classList.add('out');setTimeout(()=>h.remove(),500);}};
+  api.update=dt=>{if(t>=0){/* real time, so the film is as long on a slow computer; and no film at all if pictures come too slowly */const n=performance.now(),ms=real?n-real:0;real=n;if(!manual)dt=Math.min(.3,Math.max(dt,ms/1000));if(!manual&&ms>300&&++slow>3)t=D;t+=dt;
+      if(step===0&&t>1.45){step=1;const x=P.x-Math.sin(P.ry)*1.9,z=P.z-Math.cos(P.ry)*1.9;G.animals?.scatter?.(x,z);sfx('cheer',.35);P.emote='cheer';P.emoteT=1.1;}
+      if(step===1&&t>2.5){step=2;Marks.lightTrail?.();}
+      if(t>=D||t>1.2&&(I.any&&(I.mx||I.my||I.jump||I.act))){if(step<2)Marks.lightTrail?.();t=-1;P.lock=false;G.view=null;{const hud=document.querySelector('#hud');if(hud)hud.hidden=false;}P.emote=null;hT=S.shifts?0:1.6;px=P.x;pz=P.z;}}
+    else if(hT>0){if(Math.hypot(P.x-px,P.z-pz)>1.2){hT=0;dropHint();}else if((hT-=dt)<=0){showHint();hT=0;moved=1;}}
+    else if(moved&&(Math.hypot(P.x-px,P.z-pz)>1||G.busy||UI.ui.panelOpen||G.intro)){moved=0;dropHint();}};
+  // small portraits of the people who talk, made once from their own models
+  api.faces=async()=>{const{snapshot}=await import('./snapshot.js'),v=new THREE.Vector3();for(const n of['sal','friend','neighbor','chef','captain','owner'])try{let p;if(n==='friend')p=await ctx.People.fromLook({skin:4,hair:5,hairColor:0,color:2,hat:1});else{if(!(await ctx.People.index())[n])continue;await ctx.People.loadPerson(n);p=ctx.People.person(n,{lod:0});}p.update(.05,{anim:'idle'});p.root.rotation.y=.32;p.root.updateMatrixWorld(true);p.bones.head.getWorldPosition(v);UI.setFace(n,await snapshot(G.renderer,ctx.U,p.root,{cam:[0,v.y+.10,1.9],at:[0,v.y+.075,v.z],fov:13.5,w:160,h:160}));await new Promise(r=>setTimeout(r,120));}catch(e){console.warn('face',n,e);}};
+  Object.defineProperty(api,'on',{get:()=>t>=0});return api;}

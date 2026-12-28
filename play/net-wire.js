@@ -60,7 +60,7 @@ export function cleanJSON(v, depth = 0, budget = { n: 600 }) {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
   if (typeof v === 'string') return v === '' || isId(v) ? v : undefined;
-  if (typeof v !== 'object' || depth >= 5) return undefined;
+  if (typeof v !== 'object' || depth >= 7) return undefined;
   if (Array.isArray(v)) {
     if (v.length > 200) return undefined;
     const out = [];

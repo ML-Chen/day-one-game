@@ -1,5 +1,5 @@
 // Picture bubbles over heads, the glowing trail and the big arrow.
-import * as THREE from 'three';import {iconImage} from './icons.js';import {P} from './player.js';import * as nav from './nav.js';import * as World from './world.js';import {clamp,lerp} from './assets.js';
+import * as THREE from 'three';import {iconImage} from './icons.js';import {P} from './player.js';import * as nav from './nav.js';import * as World from './world.js';import {clamp,lerp} from './assets.js';import {sfx} from './snd.js';
 let scene;export const over=new THREE.Scene(); // bubbles, words and the arrow: drawn last, on top, in their true colours
 const texs=new Map(),live=new Set();
 function bubbleTex(icons,style){const k=icons.join()+style;if(texs.has(k))return texs.get(k);const n=icons.length,w=n>1?384:256,h=256,c=document.createElement('canvas');c.width=w;c.height=h;const t=new THREE.CanvasTexture(c);t.anisotropy=4;texs.set(k,t);const x=c.getContext('2d');
@@ -35,10 +35,11 @@ export function initMarks(s){scene=s;// one chevron: a dark rim first, then the 
 // setGoal({x,z,y?}) or null. y = top of the thing the arrow points at.
 export function setGoal(g){if(!g){goal=null;return;}if(goal&&Math.hypot(goal.x-g.x,goal.z-g.z)<.3&&goal.room===g.room){goal.y=g.y;return;}goal={...g};if(!g.room)flood(g.x,g.z);best=INF;wander=false;idle=0;tR=0;}
 export const getGoal=()=>goal,wandering=()=>wander;export function showWay(){wander=false;idle=0;best=wayLeft();tR=0;return !!goal;}
-export function tickMarks(dt,cam,t){for(const b of live)b.tick(dt,cam,t);let want=0;
+let rev=99,rn=0;/* the arrows light up one after the other, from the child to the goal */export const lightTrail=(dark)=>{rev=dark?-1e9:0;rn=0;};
+export function tickMarks(dt,cam,t){if(rev<99){rev+=dt*7.5;const k=Math.floor(rev/2.6);if(rev>0&&k>rn&&k<8){rn=k;sfx('pop',.25+k*.05);}}for(const b of live)b.tick(dt,cam,t);let want=0;
   if(goal){const left=goal.room?Math.hypot(goal.x-P.x,goal.z-P.z):wayLeft();if(left<best)best=left;if(!wander&&left<INF&&left>best+26){wander=true;idle=0;}if(wander){if(P.sp<.6){idle+=dt;if(idle>20)showWay();}else idle=Math.max(0,idle-dt*.5);}want=wander?0:1;}
   alpha=lerp(alpha,want,1-Math.exp(-dt*3.5));const vis=alpha>.02&&!!goal;trail.visible=arrow.visible=vis;beam.visible=vis&&!goal?.room;if(!vis)return;
   const d=Math.hypot(goal.x-P.x,goal.z-P.z),cd=Math.hypot(goal.x-cam.position.x,goal.z-cam.position.z),s=clamp(cd*.05,.55,3.2),gy=goal.y??2.2;arrow.position.set(goal.x,gy+.9*s+Math.abs(Math.sin(t*3.2))*.35*s,goal.z);arrow.scale.setScalar(s*.8);arrow.rotation.y=Math.atan2(cam.position.x-goal.x,cam.position.z-goal.z)+Math.sin(t*1.7)*.35;arrow.material.uniforms.a.value=alpha*clamp((d-.8)/1.5,.35,1);beam.position.set(goal.x,0,goal.z);beam.material.uniforms.a.value=alpha*clamp((d-10)/20);
   if((tR-=dt)<0){tR=.22;pts=goal.room?[[P.x,P.z],[goal.x,goal.z]]:route(P.x,P.z,24);if(pts.length>1)pts[0]=[P.x,P.z];}
-  phase=(phase+dt*1.9)%1.3;const A=trail.geometry.attributes.aA;let n=0,acc=0,w=1.1+phase;for(let i=1;i<pts.length&&n<N;i++){const[ax,az]=pts[i-1],[bx,bz]=pts[i],l=Math.hypot(bx-ax,bz-az)||1e-4;while(w<acc+l&&n<N){const f=(w-acc)/l,x=lerp(ax,bx,f),z=lerp(az,bz,f);OB.position.set(x,(goal.room?P.y:nav.groundY(x,z))+.05,z);OB.rotation.y=Math.atan2(bx-ax,bz-az);const k=clamp((w-.9)/1.2)*clamp((22-w)/9)*clamp((d-1)/2);OB.scale.setScalar(1.12+.16*Math.sin(t*5-w));OB.updateMatrix();trail.setMatrixAt(n,OB.matrix);A.array[n]=k*alpha;n++;w+=1.3;}acc+=l;}
+  phase=(phase+dt*1.9)%1.3;const A=trail.geometry.attributes.aA;let n=0,acc=0,w=1.1+phase;for(let i=1;i<pts.length&&n<N;i++){const[ax,az]=pts[i-1],[bx,bz]=pts[i],l=Math.hypot(bx-ax,bz-az)||1e-4;while(w<acc+l&&n<N){const f=(w-acc)/l,x=lerp(ax,bx,f),z=lerp(az,bz,f);OB.position.set(x,(goal.room?P.y:nav.groundY(x,z))+.05,z);OB.rotation.y=Math.atan2(bx-ax,bz-az);const k=clamp((w-.9)/1.2)*clamp((22-w)/9)*clamp((d-1)/2)*clamp((rev-w)/1.2),up=rev<60&&rev>w?Math.max(0,1-(rev-w)/6):0;OB.scale.setScalar(1.12+.16*Math.sin(t*5-w)+up*.55);OB.updateMatrix();trail.setMatrixAt(n,OB.matrix);A.array[n]=k*alpha;n++;w+=1.3;}acc+=l;}
   trail.count=n;trail.instanceMatrix.needsUpdate=true;A.needsUpdate=true;}
