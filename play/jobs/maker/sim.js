@@ -66,12 +66,14 @@ function makeSpec(q){
   return s}
 
 /* ---------- what is wrong with a game (the page never tells the child; it only orders the choices) ---------- */
+// can one well timed jump carry the hero over one thing? (with a little room for small mistakes)
+function clears(s,h){const v=5*clamp(s.hv,.12,7),g=G0*gravOf(s),R=.38*s.os+.36*s.hs;for(let i=0;i<=10;i++){const dx=R*i/10,y=h-.5*g*(dx/v+.05)**2+.46*s.hs-.42*s.os;if(y*y+dx*dx<R*R||y<0)return false}return true}
 function problems(s){const o=[],V=s.verb,add=(at,a,hard=1)=>o.push({at,a,hard});
   if(V==='sit'){add('hero','verb');return o}
   const run=V==='jump'||V==='fly'||V==='race',side=V==='jump'||V==='dodge'||V==='catch';
   if(side&&s.floor!=='ok')add('floor','floor',s.floor!=='all');
   if(s.start==='on'&&s.n>0&&(V==='jump'||V==='fly')&&s.touch!=='point'&&s.touch!=='join'&&s.touch!=='near')add('obj','start');
-  if(V==='jump'){const h=jumpHigh(s);if(s.floor==='ok'&&(h>7.5||(s.obj!=='none'&&s.n>0&&h<jumpNeed(s)-.25)||h<1.2))add('hero','jump')}
+  if(V==='jump'){const h=jumpHigh(s);if(s.floor==='ok'&&(h>7.5&&s.jump!=='over'||(s.obj!=='none'&&s.n>0&&h<jumpNeed(s)-.25)||h<1.2))add('hero','jump');else if(s.floor==='ok'&&s.obj!=='none'&&s.n>0&&s.touch==='ouch'&&s.os<=2.5&&s.hs<=2&&s.hv>=.3&&!clears(s,h)){if(s.hv<1)add('hero','speed');else if(s.os>1)add('obj','size');else if(s.hs>1)add('hero','size');else add('hero','jump')}}
   if(V==='fly'&&s.jump===90)add('hero','jump');
   if(s.obj!=='none'&&s.n>FAIR[V])add('obj','n');
   if(s.obj==='none'&&V==='push')add('hero','obj');if(s.obj==='none'&&V==='catch')add('hero','obj');
@@ -86,7 +88,7 @@ function problems(s){const o=[],V=s.verb,add=(at,a,hard=1)=>o.push({at,a,hard});
   if((V==='push'||V==='catch')&&(s.touch==='ouch'||s.touch==='bounce'||s.touch==='vanish'||s.touch==='near'||s.touch==='join'&&V==='push')&&s.obj!=='none')add('obj','touch');
   if(run&&(s.cam==='stuck'||s.cam==='eye'))add('cam','cam');
   if(s.cam==='far')add('cam','cam',0);
-  if(s.who==='all'&&s.obj!=='none'&&V!=='push')add('obj','who',V==='jump'||V==='fly'?0:1);
+  if(s.who==='all'&&s.obj!=='none'&&V!=='push')add('obj','who',V==='jump'?0:1);
   if(V==='push'&&s.goal!=='none'&&s.obj!=='none'&&s.gs<.5*s.os)add('goal','size');
   if(V==='race'&&s.obj!=='none'&&s.n>0&&s.touch==='ouch'&&s.ov<=2&&s.hv>=.3&&s.ov*.73>s.hv*.9)add(s.ov>1?'obj':'hero','speed');
   if((V==='jump'||V==='dodge'||V==='fly'||V==='race')&&s.obj!=='none'&&(s.touch==='point'||s.touch==='grump'))add('obj','touch',0);
@@ -156,16 +158,16 @@ class Sim{
     if(V==='jump'){const v=this.v0=5*clamp(s.hv,.12,7),J=clamp(jumpHigh(s),1.7,7.5),air=2*Math.sqrt(2*J/this.grav),vs=5*clamp(s.hv,.5,1.7);const sp=this.sp=Math.max(6.4,vs*(air+.72)+(s.os-1)*1.6+(tw(s,'chase')?1.2:0));
       const m=Math.min(n,FAIR.jump),k=s.far===0?.5:1;this.L=10+Math.max(4,m||4)*sp*(s.far===12?12:1)+4;if(s.far===0)this.L=Math.max(24,this.L*.6);
       this.seg=[];// floor pieces: x0,x1,height ; a missing piece is a hole
-      let x=-30;const step=r.i(3);for(let i=0;i<m;i++){const cx=12+(i+.5)*(this.L-14)/Math.max(1,m);const mid=12+(i+1)*(this.L-14)/Math.max(1,m);
+      let x=-30;const step=r.i(3),g0=(this.L-14)/Math.max(1,m);let cx=12+.5*g0;for(let i=0;i<m;i++){
         const mode=r.i(3);const amp=Math.min(.45,.18*sp-.8);E(cx,0,{m:mode,amp:mode===2?Math.max(0,Math.min(.9,sp*.09)):mode===1?.45:0});
-        if(n<=FAIR.jump&&i<m-1&&s.floor==='ok'&&J>=1.7&&J<8&&s.hs<2&&i%2===step%2&&sp>7&&s.far!==12){const w=Math.min(1.7,vs*air*.32);this.seg.push([x,mid-w/2,0]);x=mid+w/2}}
+        let g1=g0;if(n<=FAIR.jump&&i<m-1&&s.floor==='ok'&&J>=1.7&&J<8&&s.hs<2&&i%2===step%2&&g0>6&&s.far!==12){const w=Math.min(1.7,vs*air*.32);g1=Math.max(g0*1.3,vs*(air*2+1.25)+w*.5);const mid=cx+g1*.5;this.seg.push([x,mid-w/2,0]);x=mid+w/2;this.L+=g1-g0}cx+=g1}
       this.seg.push([x,this.L+400,0]);
       for(let i=m;i<n;i++){E(10+r()*(this.L-8),0,{m:r.i(3),amp:.3})}
       if(s.start==='on'&&this.e[0]){this.e[0].x=this.e[0].x0=.1;this.e[0].m=0}
       if(n<=FAIR.jump)for(const e of this.e){const jh=Math.min(J,5);for(let i=-2;i<=2;i++)this.stars.push({x:e.x0+i*air*vs*.17,y:.5+jh*(1-(i/2.4)**2)*.95,on:1})}
       this.goal(this.L,0)}
     if(V==='fly'){this.v0=4.4*clamp(s.hv,.12,7);const m=Math.min(n,FAIR.fly),sp=this.sp=4.6+(s.os-1)*1.5;this.L=10+Math.max(5,m||5)*sp*(s.far===12?12:1)+3;if(s.far===0)this.L=Math.max(22,this.L*.6);h.y=this.vh*.5;let ly=.5;
-      for(let i=0;i<m;i++){let y=r();if(Math.abs(y-ly)<.2)y=(y+.4)%1;ly=y;const x=10+(i+.5)*(this.L-12)/m;E(x,.9+y*(this.vh-2),{m:r.i(3),amp:.5});const gy=y>.5?.25+r()*.15:.65+r()*.15;for(let j=-1;j<=1;j++)this.stars.push({x:x+j*.8,y:this.vh*gy+(1-Math.abs(j))*.2,on:1})}
+      for(let i=0;i<m;i++){let y=r();if(Math.abs(y-ly)<.2)y=(y+.4)%1;if(i%3===(m>2?1:0))y=-.62/(this.vh-2);else if(i%6===3)y=1;ly=y;const x=10+(i+.5)*(this.L-12)/m;E(x,.9+y*(this.vh-2),{m:r.i(3),amp:.5});const gy=y>.5?.25+r()*.15:.65+r()*.15;for(let j=-1;j<=1;j++)this.stars.push({x:x+j*.8,y:this.vh*gy+(1-Math.abs(j))*.2,on:1})}
       for(let i=m;i<n;i++)E(8+r()*(this.L-6),r()*this.vh,{m:r.i(3),amp:.4});
       if(s.start==='on'&&this.e[0]){this.e[0].x=this.e[0].x0=.1;this.e[0].y0=h.y;this.e[0].m=0}
       this.goal(this.L,this.vh*.4)}
@@ -195,19 +197,19 @@ class Sim{
   step(dt=1/60){const s=this.s,h=this.h,I=this.in,V=this.V;this.t+=dt;h.px=h.x;h.py=h.y;h.pz=h.z;for(const e of this.e){e.px=e.x;e.py=e.y;e.pz=e.z}
     if(I.tap){this.st.taps++;this.idle=0}else if(!I.d&&!I.ax&&!I.ay)this.idle+=dt;else this.idle=0;
     if(this.won){this.wonT+=dt;h.vy-=this.grav*dt;if(V!=='push'&&V!=='race'&&V!=='fly'){h.y+=h.vy*dt;const f=0;if(h.y<=f&&s.floor!=='none'){h.y=f;h.vy=6.2;this.say('hop',h.x,h.y)}}I.tap=0;return}
-    if(h.inv>0&&h.b<=0)h.inv-=dt;if(h.b>0)h.b-=dt;
+    if(h.inv>0&&h.b<=0)h.inv-=dt;if(h.b>0){h.b-=dt;h.be=h.b<=0?1:0}else h.be=0;
     this['go_'+V](dt);I.tap=0;
     if(h.y>this.st.top){this.st.top=h.y}
   }
   go_sit(dt){const h=this.h;if(this.in.tap)this.say('blink',h.x,h.y)}
   goalTouch(d){const s=this.s,h=this.h,g=this.g;if(!g)return;const R=.62*Math.max(.5,Math.min(3,g.s||1));
-    const near=Math.abs(h.x-g.x)<R+this.heroR&&Math.abs((h.y+.4*h.s)-(g.y+.5))<R+.35+this.heroR;if(!near){g.in=0;return}
+    const near=Math.abs(h.x-g.x)<R+this.heroR&&Math.abs((h.y+.4*h.s)-(g.y+.5))<R+.35+this.heroR;if(!near&&!(this.V==='jump'&&s.goalAt==='ok'&&!s.gh&&s.need!==-1&&h.x>=g.x&&h.x<g.x+2&&h.y<Math.min(this.vh-1,6.5))){g.in=0;return}
     if(s.gh){if(h.inv<=0){this.bonk({s:1});h.back=5}return}
     if(s.need===-1){if(!g.in){this.say('nothing',g.x,g.y+1)}g.in=1;return}
     this.win()}
   go_jump(dt){const s=this.s,h=this.h,I=this.in,g=this.grav;
     if(I.tap)h.buf=.13;else h.buf-=dt;
-    if(h.b>0){h.vy-=g*dt;h.y+=h.vy*dt;const f=this.floorAt(h.x);if(h.y<0&&s.floor!=='none'){h.y=Math.max(h.y,f===null?-3:0);if(f!==null)h.vy=0}h.a-=dt*10;
+    if(h.b>0||h.be){h.vy-=g*dt;h.y+=h.vy*dt;const f=this.floorAt(h.x);if(h.y<0&&s.floor!=='none'){h.y=Math.max(h.y,f===null?-3:0);if(f!==null)h.vy=0}h.a-=dt*10;
       if(h.b<=0){// back up to a safe spot before what hit it
         const sx=h.hx!==undefined?h.hx:h.x;let nx=Math.max(0,sx-(h.back||3.6));h.back=0;if(s.start==='on')nx=0;let c=0;while(c++<40&&(this.floorAt(nx)===null||this.e.some(e=>e.on&&Math.abs(e.x-nx)<e.r+1.1&&s.start!=='on'&&s.n<=FAIR.jump)))nx=Math.max(-2,nx-.4);h.x=nx;h.y=Math.max(0,this.floorAt(nx)||0);h.vy=0;h.a=0;h.gr=1;h.inv=s.start==='on'?.12:.55;h.hx=undefined;this.say('back',h.x,h.y)}
       this.movers(dt);return}
@@ -215,16 +217,16 @@ class Sim{
     let v=this.v0*(this.wind?1+.22*Math.sin(this.t*.9):1);if(s.goalAt!=='ok'&&this.g&&h.x>this.L+3&&s.goalAt!=='nose')v=0;if(s.sky==='snow'&&h.gr)v*=1.12;
     h.vx=v;h.x+=v*dt;
     const was=h.y,f=this.floorAt(h.x);
-    if(h.gr){h.coy=.09;h.vy=0}else h.coy-=dt;
+    if(h.gr){h.coy=.09;h.vy=0;h.lx=h.x}else h.coy-=dt;
     if(h.buf>0&&(h.gr||h.coy>0)&&s.floor!=='glue'){h.vy=jumpSpeed(s);h.gr=0;h.coy=0;h.buf=0;h.hold=1;this.say(s.jump===90?'launch':'jump',h.x,h.y,jumpHigh(s));this.st.moves++;if(s.who==='all')for(const e of this.e)if(e.on&&Math.abs(e.x-h.x)<14){e.vy=Math.sqrt(2*g*Math.min(jumpHigh(s),40));e.cp=1}}
     else if(h.buf>0&&s.floor==='glue'){h.buf=0;this.say('stuck',h.x,h.y);this.st.moves++}
     if(!I.d&&h.hold&&h.vy>0&&jumpHigh(s)<9){h.vy*=Math.pow(.02,dt*2.6);if(h.vy<3)h.hold=0}
     if(!h.gr||f===null||s.floor==='none'){h.vy-=g*dt;h.y+=h.vy*dt;h.gr=0}
     if(s.floor==='none'){if(h.y<-7){h.y=this.vh+3;h.vy=Math.max(h.vy,-13);this.st.falls++;this.st.laugh+=.25;this.say('loop',h.x,h.y,this.st.falls)}}
     else if(f!==null&&h.y<=f&&was>=f-.45){if(!h.gr){const hard=-h.vy;h.gr=1;h.y=f;this.say('land',h.x,h.y,hard);if(hard>40)this.st.laugh++;if(tw(s,'bounce')&&hard>3){h.vy=Math.min(5.2,hard*.42)*Math.sqrt(gravOf(s));h.gr=0;h.coy=.12}}h.y=h.gr?f:Math.max(h.y,f)}
-    else if(h.y<-4.5&&s.floor!=='none'){h.hx=h.x;h.inv=0;this.st.falls++;this.bonk(null);h.y=-1;h.vy=11;h.back=4.4}
+    else if(h.y<-4.5&&s.floor!=='none'){h.hx=h.lx===undefined?h.x:h.lx;h.inv=0;this.st.falls++;this.bonk(null);h.y=-1;h.vy=11;h.back=3.2}
     this.movers(dt);
-    if(h.inv<=0||s.touch!=='ouch')for(const e of this.e){if(!e.on)continue;const dx=e.x-h.x;if(dx>6||dx<-3)continue;const dy=(e.y+.42*e.s)-(h.y+.46*h.s),R=e.r+this.heroR,d=dx*dx+dy*dy;if(d<R*R){h.hx=e.x0<h.x-1?h.x:Math.min(h.x,e.x);this.hit(e);if(h.b>0)break}else if(!e.nr&&dx<0&&d<(R+.35)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}
+    if(h.inv<=0||s.touch!=='ouch')for(const e of this.e){if(!e.on)continue;const dx=e.x-h.x;if(dx>6||dx<-3)continue;const dy=(e.y+.42*e.s)-(h.y+.46*h.s),R=e.r+this.heroR,d=dx*dx+dy*dy;if(d<R*R){h.hx=e.x0<h.x-1?h.x:Math.min(h.x,e.x);this.hit(e);if(h.b>0||h.be)break}else if(!e.nr&&dx<0&&d<(R+.35)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}
     this.pick();this.goalTouch();
     this.prog=clamp(h.x/this.L,0,1);if(s.goal==='none'||s.need===-1){if(h.x>this.L+6){this.st.laps++;const k=this.L+6;h.x-=k;h.px-=k;for(const e of this.e)e.on=1,e.nr=0;for(const q of this.stars)q.on=1;this.say('lap',h.x,h.y,this.st.laps)}}}
   pick(){const h=this.h;for(const q of this.stars)if(q.on&&Math.abs(q.x-h.x)<.62&&Math.abs(q.y-(h.y+.5))<.72){q.on=0;this.say('star',q.x,q.y,this.sk=(this.t-(this.sl||0)<1?(this.sk||0)+1:0));this.sl=this.t;if(tw(this.s,'grow')&&this.h.s<this.s.hs*1.7)this.h.s*=1.03}}
@@ -233,7 +235,7 @@ class Sim{
         else if(e.m===1)e.y=Math.max(0,Math.sin(p))*e.amp*sl*b;else if(e.m===2)e.x=e.x0+Math.sin(p*.6)*e.amp*sl*b;
         if(tw(s,'chase')&&s.start!=='on'&&s.ov>.2&&h.x<e.x&&e.x-h.x<11)e.x0-=Math.min(1.1*s.ov,3)*dt,e.x=e.x0+(e.m===2?Math.sin(p*.6)*e.amp:0)}
       else if(this.V==='fly'){if(s.who==='all'){e.y=clamp(e.y0+(h.y-this.vh*.5),0,this.vh)}else if(e.m===1)e.y=e.y0+Math.sin(p)*e.amp*sl*b;else e.y=e.y0+Math.sin(p*.7)*.14;if(tw(s,'chase')&&s.start!=='on'&&e.x-h.x<8&&e.x>h.x)e.y0+=clamp(h.y-e.y0,-1,1)*.5*Math.min(2,s.ov)*dt}}}
-  go_fly(dt){const s=this.s,h=this.h,I=this.in;if(h.b>0){h.a-=dt*9;h.x-=5.2*dt;h.y+=(this.vh*.5-h.y)*dt;if(h.b<=0){h.a=0;h.inv=.9;if(s.start==='on'){h.x=0;h.y=this.vh*.5;h.inv=.12}h.x=Math.max(0,h.x);h.vy=0;this.say('back',h.x,h.y)}this.movers(dt);return}
+  go_fly(dt){const s=this.s,h=this.h,I=this.in;if(h.b>0||h.be){h.a-=dt*9;h.x-=5.2*dt;if(this.idle<1.5)h.y+=(this.vh*.5-h.y)*dt;if(h.b<=0){h.a=0;h.inv=.3;if(s.start==='on'){h.x=0;h.y=this.vh*.5;h.inv=.12}h.x=Math.max(0,h.x);h.vy=0;this.say('back',h.x,h.y)}this.movers(dt);return}
     let v=this.v0*(this.wind?1+.25*Math.sin(this.t*.9):1);if(this.g&&s.goalAt!=='ok'&&s.goalAt!=='nose'&&h.x>this.L+3)v=0;h.x+=v*dt;
     let ty=null;if(I.y!==null&&I.d)ty=I.y;if(I.ay)ty=h.y+I.ay*3;else if(I.d&&I.y===null)ty=h.y+3;
     if(I.tap)this.st.moves++;
@@ -242,7 +244,7 @@ class Sim{
     h.y+=h.vy*dt;const top=s.jump===90?1e9:this.vh-.6;if(h.y>top){h.y=top;h.vy=0}
     if(s.floor==='none'){if(h.y<-2){h.y=this.vh+1;this.st.falls++;this.say('loop',h.x,h.y,this.st.falls)}}else if(h.y<.1){h.y=.1;if(h.vy<-4)this.say('land',h.x,h.y,4);h.vy=tw(s,'bounce')?Math.abs(h.vy)*.8:0}
     this.movers(dt);
-    if(h.inv<=0||s.touch!=='ouch')for(const e of this.e){if(!e.on)continue;const dx=e.x-h.x;if(dx>4||dx<-3)continue;const dy=e.y-h.y,R=(e.r+this.heroR)*.94,d=dx*dx+dy*dy;if(d<R*R){this.hit(e);if(h.b>0)break}else if(!e.nr&&dx<0&&d<(R+.35)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}
+    if(h.inv<=0||s.touch!=='ouch')for(const e of this.e){if(!e.on)continue;const dx=e.x-h.x;if(dx>4||dx<-3)continue;const dy=e.y-h.y,R=(e.r+this.heroR)*.94,d=dx*dx+dy*dy;if(d<R*R){this.hit(e);if(h.b>0||h.be)break}else if(!e.nr&&dx<0&&d<(R+.35)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}
     for(const q of this.stars)if(q.on&&Math.abs(q.x-h.x)<.6&&Math.abs(q.y-h.y)<.65){q.on=0;this.say('star',q.x,q.y,this.sk=(this.t-(this.sl||0)<1.6?(this.sk||0)+1:0));this.sl=this.t}
     {const g=this.g;if(g){const R=.8*Math.max(.6,Math.min(3,g.s));if(Math.abs(h.x-g.x)<R&&Math.abs(h.y-g.y)<(s.goalAt==='ok'||s.goalAt==='nose'?99:1.3)){if(s.gh){if(h.inv<=0)this.bonk({s:1})}else if(s.need===-1){if(!g.in)this.say('nothing',g.x,g.y+1);g.in=1}else this.win()}else g.in=0}}
     this.prog=clamp(h.x/this.L,0,1);if((s.goal==='none'||s.need===-1)&&h.x>this.L+6){this.st.laps++;const k=this.L+6;h.x-=k;h.px-=k;for(const e of this.e)e.on=1,e.nr=0;for(const q of this.stars)q.on=1;this.say('lap',h.x,h.y,this.st.laps)}}
@@ -258,7 +260,7 @@ class Sim{
       if(s.who==='all')e.x=clamp(e.x+(h.x-h.px),-this.fw-1,this.fw+1);
       if(e.y<=0){e.y=0;e.land=.01;e.vy=5.5;e.vx=(this.r()-.5)*5;this.say('thud',e.x,0,e.s)}}
     if(this.e.length>60||this.e.length&&!this.e[0].on)this.e=this.e.filter(e=>e.on)}
-  go_dodge(dt){const s=this.s,h=this.h;if(h.b>0){h.a-=dt*9;h.vy-=G0*dt;h.y=Math.max(0,h.y+h.vy*dt);if(h.b<=0){h.a=0;h.y=0;h.vy=0;h.vx=0;h.gr=1;this.say('back',h.x,h.y)}}else this.walk(dt,8.5);
+  go_dodge(dt){const s=this.s,h=this.h;if(h.b>0||h.be){h.a-=dt*9;h.vy-=G0*dt;h.y=Math.max(0,h.y+h.vy*dt);if(h.b<=0){h.a=0;h.y=0;h.vy=0;h.vx=0;h.gr=1;this.say('back',h.x,h.y)}}else this.walk(dt,8.5);
     this.pt+=dt;while(this.qi<this.q.length&&this.q[this.qi].t<=this.t){const o=this.q[this.qi++];const x=o.aim?clamp(h.x+(this.r()-.5)*1.6,-this.fw,this.fw):o.x;this.drop({x,v:o.v})}
     this.fall(dt);if(this.qi>=this.q.length&&(this.pt<this.T-1||s.need===-1||s.goal==='none')&&this.q.length&&this.t>this.q[this.q.length-1].t+.6){// bonked: the shower goes on until the time is up
       const t0=this.t;this.q=this.q.map((o,i)=>({...o,t:t0+.4+i*(this.T-2)/this.q.length,x:(this.r()*2-1)*this.fw,aim:this.r()<.45}));this.qi=0}
@@ -271,12 +273,12 @@ class Sim{
           else if(s.touch==='bounce'){e.land=.01;e.vy=9;e.vx=(this.r()-.5)*8;this.say('boing',e.x,e.y)}else if(s.touch==='ouch'){if(h.inv<=0){e.on=0;this.bonk(e);this.tail.length=0;this.pts=0}}else{e.on=0;this.say('pop',e.x,e.y)}}}
       else if(d<R*R){if(s.touch==='ouch'){if(h.inv<=0){e.land=.01;e.vy=6;e.vx=(e.x>=h.x?1:-1)*4;this.bonk(e)}}else if(s.touch==='bounce'){e.land=.01;e.vy=9;e.vx=(e.x>=h.x?1:-1)*5;this.st.bounces++;this.st.laugh+=.2;this.say('boing',e.x,e.y)}else this.hit(e)}
       else if(!e.nr&&e.y<h.y+.3&&d<(R+.4)**2){e.nr=1;this.st.near++;this.say('near',h.x,h.y)}}}
-  go_catch(dt){const s=this.s,h=this.h;if(h.b>0){h.a-=dt*9;h.vy-=G0*dt;h.y=Math.max(0,h.y+h.vy*dt);if(h.b<=0){h.a=0;h.y=0;h.vy=0;h.vx=0;h.gr=1;this.say('back',h.x,h.y)}}else this.walk(dt,8.5);
+  go_catch(dt){const s=this.s,h=this.h;if(h.b>0||h.be){h.a-=dt*9;h.vy-=G0*dt;h.y=Math.max(0,h.y+h.vy*dt);if(h.b<=0){h.a=0;h.y=0;h.vy=0;h.vx=0;h.gr=1;this.say('back',h.x,h.y)}}else this.walk(dt,8.5);
     this.next-=dt;let c=0;while(this.next<=0&&c++<12&&s.obj!=='none'&&s.n>0){this.next+=this.gap;this.cn=(this.cn||0)+1;const bad=s.n<60&&this.cn%4===0;const px=this.lx||0;let x=clamp(px+(this.r()*2-1)*this.fw*1.1,-this.fw,this.fw);if(s.n>60)x=(this.r()*2-1)*this.fw;if(!bad)this.lx=x;this.drop({x,v:.85+this.r()*.3,bad,k:bad?this.bad:0})}if(c>=12)this.next=0;
     this.fall(dt);this.touchFall();this.prog=clamp(this.pts/Math.min(this.need,s.need<0?20:this.need),0,1);if(this.pts>=this.need)this.win()}
   go_push(dt){const s=this.s,h=this.h,I=this.in,aw=this.aw/2,ah=this.ah/2;let ax=I.ax,ay=I.ay;if(I.d&&I.x!==null){const dx=I.x-h.x,dy=I.y-h.y,l=Math.hypot(dx,dy);if(l>.08){const k=Math.min(1,l*2);ax=dx/l*k;ay=dy/l*k}}const l=Math.hypot(ax,ay);if(l>1){ax/=l;ay/=l}
     const sp=5.4*s.hv,slip=s.place==='ice'||s.sky==='snow'?3.2:11;
-    if(h.b>0){h.a-=dt*9;h.x-=(h.bx||0)*4*dt;h.y-=(h.by||0)*4*dt;if(h.b<=0){h.a=0;this.say('back',h.x,h.y)}}else{const wx=this.wind?Math.sin(this.t*.8)*1.2:0;h.vx+=(ax*sp+wx-h.vx)*Math.min(1,dt*slip);h.vy+=(ay*sp-h.vy)*Math.min(1,dt*slip);h.x+=h.vx*dt;h.y+=h.vy*dt;if(l>.2)this.st.moves+=dt}
+    if(h.b>0||h.be){h.a-=dt*9;h.x-=(h.bx||0)*4*dt;h.y-=(h.by||0)*4*dt;if(h.b<=0){h.a=0;this.say('back',h.x,h.y)}}else{const wx=this.wind?Math.sin(this.t*.8)*1.2:0;h.vx+=(ax*sp+wx-h.vx)*Math.min(1,dt*slip);h.vy+=(ay*sp-h.vy)*Math.min(1,dt*slip);h.x+=h.vx*dt;h.y+=h.vy*dt;if(l>.2)this.st.moves+=dt}
     const hr=this.heroR+.06;if(s.walls||1){h.x=clamp(h.x,-aw+Math.min(hr,aw-.2),aw-Math.min(hr,aw-.2));h.y=clamp(h.y,-ah+Math.min(hr,ah-.2),ah-Math.min(hr,ah-.2))}
     const E=this.e,N=E.length,G=this.G;let left=0;
     for(let i=0;i<N;i++){const e=E[i];if(e.hit>0)e.hit-=dt;if(!e.on)continue;if(e.in){e.in+=dt;e.x+=(G.x-e.x)*dt*6;e.y+=(G.y-e.y)*dt*6;if(e.in>.5)e.on=0;continue}if(e.fall){e.fall+=dt;e.x+=e.vx*dt;e.y+=e.vy*dt;if(e.fall>.8){e.on=0;this.st.lost++;this.say('gone',e.x,e.y)}continue}left++;
@@ -291,16 +293,16 @@ class Sim{
       const gd=Math.hypot(e.x-G.x,e.y-G.y);if(e.r<=G.r*.8&&gd<G.r-.25){e.in=.01;this.pts++;this.say('point',G.x,G.y,this.pts);if(tw(s,'grow'))h.s=Math.min(h.s*1.08,1.9*s.hs)}}
     this.prog=clamp(this.pts/Math.max(1,this.need),0,1);if(this.need>0&&this.pts>=this.need&&s.need!==-1)this.win()}
   go_race(dt){const s=this.s,h=this.h,I=this.in,rd=this.road;let ax=I.ax;if(I.d&&I.x!==null)ax=clamp((I.x-h.x)*3,-1,1);
-    if(h.b>0){h.a-=dt*12;if(h.b<=0){h.a=0;this.say('back',h.x,0)}}
-    const boost=h.boost>0?1.55:1;if(h.boost>0)h.boost-=dt;const vm=this.v0*boost*(h.b>0?.25:1)*(Math.abs(h.x)>rd?.6:1)*(this.wind?1+.12*Math.sin(this.t):1);h.vx+=(vm-h.vx)*Math.min(1,dt*(h.b>0?8:1.9));const slip=s.place==='ice'||s.sky==='snow'?4:10;
-    h.lv=(h.lv||0)+(ax*5.2*Math.min(1.6,Math.max(.6,s.hv))-(h.lv||0))*Math.min(1,dt*slip);const cu=this.curveAt(h.z);h.x=clamp(h.x+h.lv*dt-cu*.75*Math.min(1,h.vx/21)*dt,-rd-.7,rd+.7);if(Math.abs(ax)>.2)this.st.moves+=dt;h.z+=h.vx*dt;
-    let ahead=0;for(const e of this.e){if(e.hit>0)e.hit-=dt;if(!e.on)continue;const acc=Math.min(1,this.t/1.2);if(s.start!=='on'||1)e.z+=e.v*acc*dt*(e.hit>0?.6:1);e.next-=dt;if(e.next<0){e.next=1.2+this.r()*2.4;e.lane=(this.r.i(5)-2)*.72}if(tw(s,'chase')&&e.z>h.z&&e.z-h.z<26)e.lane=clamp(h.x,-1.6,1.6);if(s.who==='all')e.x=clamp(e.x+(h.x-h.px),-rd,rd);else e.x+=(e.lane-e.x)*Math.min(1,dt*1.2*Math.min(3,s.ov));e.y=Math.abs(Math.sin(this.t*7*Math.min(2,s.ov)+e.ph))*.12;
+    if(h.b>0||h.be){h.a-=dt*12;if(h.b<=0){h.a=0;this.say('back',h.x,0)}}
+    const boost=h.boost>0?1.55:1;if(h.boost>0)h.boost-=dt;const vm=this.v0*boost*(h.b>0?.25:1)*(Math.abs(h.x)>rd?.45:1)*(this.idle>3?.5:1)*(this.wind?1+.12*Math.sin(this.t):1);h.vx+=(vm-h.vx)*Math.min(1,dt*(h.b>0?8:1.9));const slip=s.place==='ice'||s.sky==='snow'?4:10;
+    h.lv=(h.lv||0)+(ax*5.2*Math.min(1.6,Math.max(.6,s.hv))-(h.lv||0))*Math.min(1,dt*slip);const cu=this.curveAt(h.z);h.x=clamp(h.x+h.lv*dt-cu*1.7*Math.min(1,h.vx/21)*dt,-rd-.7,rd+.7);if(Math.abs(ax)>.2)this.st.moves+=dt;h.z+=h.vx*dt;
+    let ahead=0;for(const e of this.e){if(e.hit>0)e.hit-=dt;if(!e.on)continue;const acc=Math.min(1,this.t/1.2);if(s.start!=='on'||1)e.z+=e.v*acc*dt*(e.hit>0?.6:1);e.next-=dt;if(e.next<0){e.next=1.2+this.r()*2.4;e.lane=(this.r.i(5)-2)*.72}if(tw(s,'chase')&&e.z>h.z+11&&e.z-h.z<26)e.lane=clamp(h.x,-1.6,1.6);if(s.who==='all')e.x=clamp(e.x+(h.x-h.px),-rd,rd);else e.x+=(e.lane-e.x)*Math.min(1,dt*1.2*Math.min(3,s.ov));e.y=Math.abs(Math.sin(this.t*7*Math.min(2,s.ov)+e.ph))*.12;
       if(e.z>h.z)ahead++;const dz=e.z-h.z;if(Math.abs(dz)<.9+e.r&&Math.abs(e.x-h.x)<(e.r+this.heroR)*.95&&e.hit<=0){if(s.touch==='ouch'){if(h.inv<=0){this.bonk(e);h.vy=0;h.vx*=.25;h.inv=1.4;e.hit=1;e.lane=h.x>e.x?-1.44:1.44}}else if(s.touch==='bounce'){e.hit=.8;e.z+=5;h.boost=.5;this.st.bounces++;this.st.laugh+=.4;this.say('boing',e.x,0)}else this.hit(e)}
       else if(!e.nr&&dz<0&&dz>-1.5&&Math.abs(e.x-h.x)<(e.r+this.heroR)*1.5){e.nr=1;this.st.near++;this.say('near',h.x,0)}}
     this.ahead=ahead;for(const q of this.pads)if(q.on&&Math.abs(q.z-h.z)<1.4&&Math.abs(q.x-h.x)<.62){q.on=0;h.boost=1.3;this.say('boost',h.x,0)}
     this.prog=clamp(h.z/this.L,0,1);const g=this.g;if(g&&h.z>=(s.goalAt==='nose'?14:this.L)&&!g.in){g.in=1;if(s.gh){h.inv=0;this.bonk({s:1});h.z-=30;g.in=0}else if(s.goalAt==='sky'||s.goalAt==='under'||s.need===-1){this.say('nothing',h.x,2);}else if(ahead===0||s.touch!=='ouch'||s.goalAt==='nose'){this.win();return}else{this.lose=1;this.st.bonks++;this.st.at.push(1);this.say('second',h.x,1,ahead);this.again()}}
     if(h.z>this.L+45){this.st.laps++;h.z=0;h.pz=0;if(g)g.in=0;for(const q of this.pads)q.on=1;this.say('lap',h.x,0,this.st.laps)}}
-  again(){const h=this.h;h.z=0;h.pz=0;h.vx=0;h.x=0;h.inv=1;h.boost=0;if(this.g)this.g.in=0;this.e.forEach((e,i)=>{e.z=(i<14?9+i*9.5:5+i)+3;e.on=1;e.nr=0});for(const q of this.pads)q.on=1;this.t0=this.t}
+  again(){const h=this.h;h.z=0;h.pz=0;h.vx=0;h.x=0;h.inv=1;h.boost=0;if(this.g)this.g.in=0;this.e.forEach((e,i)=>{e.z=(i<14?9+i*9.5:5+i)+3;e.on=1;e.nr=0;e.v*=.93});for(const q of this.pads)q.on=1;this.t0=this.t}
   // the window changed shape while playing: keep going in the new shape
   refit(vw,vh){const V=this.V,h=this.h;if(V==='fly'){const k=vh/this.vh;h.y*=k;for(const e of this.e){e.y*=k;e.y0*=k}for(const q of this.stars)q.y*=k;if(this.g&&this.g.y<this.vh)this.g.y*=k}
     this.vw=vw;this.vh=vh;if(V==='dodge'||V==='catch'){this.fw=Math.min(vw/2-.6,6);h.x=clamp(h.x,-this.fw,this.fw);for(const e of this.e)e.y=Math.min(e.y,vh+2)}
@@ -310,16 +312,17 @@ class Sim{
 
 /* ---------- players that are not human ---------- */
 // slow = reaction time, slip = chance of a mistimed move, wob = aim error
-const PLAYERS={best:{slow:0,slip:0,wob:0},friend:{slow:.05,slip:.07,wob:.12},brother:{slow:.2,slip:.26,wob:.4}};
+const PLAYERS={best:{slow:0,slip:0,wob:0},friend:{slow:.06,slip:.12,wob:.2},brother:{slow:.22,slip:.34,wob:.55}};
 class Bot{
   constructor(sim,p){this.m=sim;this.p=p;this.r=rng(sim.s.seed*97+5+p.slip*1000|0);this.w=0;this.hold=0;this.tx=0;this.ty=sim.vh*.5;this.wait=0;this.pl=null}
   drive(dt){const m=this.m,I=m.in,h=m.h,s=m.s;I.tap=0;if(m.won){I.d=0;return}this['b_'+m.V](dt,m,I,h,s)}
   b_sit(){}
   b_jump(dt,m,I,h,s){if(this.wait>0){this.wait-=dt;if(this.wait<=0){I.tap=1;I.d=1;this.hold=this.nh}return}
     if(this.hold>0){this.hold-=dt;I.d=1;if(this.hold<=0)I.d=0;return}I.d=0;this.w-=dt;if(this.w>0||!(h.gr||h.coy>0||tw(s,'bounce'))||h.b>0)return;this.w=.05;
-    const look=1.3,run=(hold,T)=>{const c=m.fork(20);let i=0;c.in.tap=hold>0?1:0;const n=T*60;while(i<n){c.in.d=i<hold*60?1:0;c.step(1/60);if(c.h.b>0||c.won)return c.won?9:i/60;i++}return 9};
-    const a=run(0,.6);if(a>=.6)return;const tries=jumpHigh(s)<9?[.5,.16,.3]:[.1];let best=-1,bh=.5;const air=Math.min(2.4,2*Math.sqrt(2*Math.min(9,jumpHigh(s))/m.grav));for(const q of tries){const v=run(q,air+.35);if(v>best){best=v;bh=q}if(v>=9)break}
-    if(best>=9||a<.12){this.nh=Math.max(.05,bh);let d=this.p.slow*this.r();if(this.r()<this.p.slip)d+=.09+this.r()*.16;if(d<=.016){I.tap=1;I.d=1;this.hold=this.nh}else this.wait=d}}
+    const no=c=>c.h.b>0||(c.h.y<-.3&&s.floor!=='none'),go=(m0,hold,T)=>{const c=m0.fork(20);let i=0;c.in.tap=hold>0?1:0;const n=T*60;while(i<n){c.in.d=i<hold*60?1:0;c.step(1/60);i++;if(c.won)return 9;if(no(c))return i/60;
+      if(hold>0&&i>4&&c.h.gr){if(m0!==m)return 9;const f=go(c,0,.35);if(f>=.35)return 9;for(const q of[.3,.08])if(go(c,q,T)>=9)return 8;return i/60+f}}return 9};
+    const a=go(m,0,.6);if(a>=.6)return;const tries=jumpHigh(s)<9?[.5,.16,.3,.04]:[.1];let best=-1,bh=.5;const air=Math.min(2.4,2*Math.sqrt(2*Math.min(9,jumpHigh(s))/m.grav));for(const q of tries){const v=go(m,q,air+.35);if(v>best){best=v;bh=q}if(v>=9)break}
+    if(best>=9||best>=8&&a<.3||a<.12){this.nh=Math.max(.05,bh);let d=this.p.slow*this.r();if(this.r()<this.p.slip)d+=.12+this.r()*.5;if(d<=.016){I.tap=1;I.d=1;this.hold=this.nh}else this.wait=d}}
   b_walk(tx,I,h){const d=tx-h.x;I.d=0;I.x=null;I.ax=Math.abs(d)<.12?0:clamp(d*2.4,-1,1)}
   b_dodge(dt,m,I,h,s){this.w-=dt;if(this.w<=0){this.w=.1+this.p.slow*1.6*this.r();const f=m.fw;let best=1e9,bx=h.x;for(let i=0;i<=16;i++){const x=-f+2*f*i/16;let c=Math.abs(x-h.x)*.22+Math.abs(x)*.05;if(m.g)c=Math.abs(x-m.g.x)*3;for(const e of m.e){if(!e.on||e.land)continue;const v=4.4*e.v*s.ov,t0=(e.y-1.1*h.s)/v,t1=(e.y+.8*e.s)/v;if(t1<0||t0>1.6)continue;const R=e.r+m.heroR+.22;const reach=Math.sign(x-h.x)*Math.min(Math.abs(x-h.x),7.6*s.hv*Math.max(0,t0));const at=h.x+reach;if(Math.abs(at-e.x)<R)c+=30/(1+Math.max(0,t0));if(Math.abs(x-e.x)<R)c+=8;const lo=Math.min(h.x,x),hi=Math.max(h.x,x);if(e.x>lo-R&&e.x<hi+R&&t0<Math.abs(e.x-h.x)/(7.6*s.hv)+.12&&t1>Math.abs(e.x-h.x)/(7.6*s.hv)-.12)c+=12}
       if(c<best){best=c;bx=x}}this.tx=bx+(this.r()-.5)*2*this.p.wob+(this.r()<this.p.slip*.5?(this.r()-.5)*3:0)}this.b_walk(this.tx,I,h)}
@@ -349,4 +352,10 @@ function judge(who,r,s){const st=r.st,V=s.verb,laugh=st.laugh+(s.n>=100?2:0)+(s.
   else{o.m=who==='brother'?'good':st.near>=4||st.moves>9?'good':'easy';o.again=o.m==='good'?1:0}
   return o}
 
-if(typeof module!=='undefined')module.exports={judge,THINGS,VERBS,PLACES,STYLES,SKIES,TWISTS,NAMES,FIELDS,STICK,FAIR,NSTD,makeSpec,plain,problems,ways,clearFix,applyWay,encode,decode,codeText,textCode,sane,Sim,Bot,PLAYERS,playthrough,rng,tw,setTw,jumpHigh};
+/* ---------- a name for a finished game: always the same few for the same game ---------- */
+const TITLES={jump:['H Over O','Hop, H, Hop!','The Great X Jump','H Jumps Again','Mind the O'],dodge:['Look Out, H!','It\u2019s Raining O','Not the O!','H Says No Thanks'],catch:['Catch That X!','H Loves O','Hungry H','All the O'],fly:['H Can Fly','Up Goes H','A Sky Full of O','Fly, H, Fly!'],push:['Push the O','H Tidies Up','In You Go, O','H and the O'],race:['H Is Late','Beat the O','Go, H, Go!','The Big X Race'],sit:['H Sits']};
+function titles(s,w=[]){const cap=t=>String(t||'').replace(/(^|[\s-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()),nm=(id,i)=>id==='box'&&w[i]&&w[i]!=='?'?w[i]:id==='mine'?'hero':id==='brother'?'brother':id==='vacuum'?'vacuum':id==='clock'?'clock':NAMES[id],H=cap(nm(s.hero,0)),none=s.obj==='none',X=cap(none?'nothing':nm(s.obj,1)),O=none?'Nothing':s.obj==='box'?X:s.n===1?X:cap(PLURAL[s.obj]||nm(s.obj,1)+'s'),fill=t=>t.replace(/\b[HOX]\b/g,k=>k==='H'?H:k==='O'?O:X);
+  const l=[];if(s.n>=100&&!none)l.push(s.n+' '+O);if(s.jump===90)l.push(H+' in Orbit');if(s.hs>3)l.push('Giant '+H);if(s.hs<.3)l.push('Tiny '+H);if(s.place!=='none')l.push(H+' '+cap(PLACE_SAY[s.place]).replace(/\b(On|In|At|The|A)\b/g,m=>m.toLowerCase()));
+  return[...new Set([...l,...TITLES[s.verb].map(fill)])]}
+
+if(typeof module!=='undefined')module.exports={titles,judge,THINGS,VERBS,PLACES,STYLES,SKIES,TWISTS,NAMES,FIELDS,STICK,FAIR,NSTD,makeSpec,plain,problems,ways,clearFix,applyWay,encode,decode,codeText,textCode,sane,Sim,Bot,PLAYERS,playthrough,rng,tw,setTw,jumpHigh};
