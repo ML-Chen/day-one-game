@@ -1,1 +1,14 @@
-{}
+{
+ "abel_burn": {
+  "file": "abel_burn.mp3"
+ },
+ "abel_exact": {
+  "file": "abel_exact.mp3"
+ },
+ "june_nut": {
+  "file": "june_nut.mp3"
+ },
+ "teo_stop": {
+  "file": "teo_stop.mp3"
+ }
+}

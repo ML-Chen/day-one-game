@@ -17,7 +17,7 @@ export function buildSet(){const S=new Shape(),H=new Shape(),Gl=new Shape();cons
   const tile=(x,y,z,w,h,ry,c)=>addN(chip(w,h).paint(jit(c,.18),.09).at(x,y,z,0,ry,0));
   // ---------- counter: thick wood strips, black hob, marble slab for plating
   {const n=13,z0=-.42,z1=.62,w=(z1-z0)/n;for(let i=0;i<n;i++)for(let k=-3;k<3;k++){const x0=k*.62+(i%2)*.31,z=z0+w*(i+.5);if(x0>1.9)continue;const g=grid(.619,w-.0012,8,1);g.map((x,y,zz)=>[x,y,zz]);const u0=r()*.4,v0=r()*.8;for(let q=0;q<g.u.length;q+=2){g.u[q]=u0+g.u[q]*.58;g.u[q+1]=v0+g.u[q+1]*.18;}tex(g,'walnut',jit(0x7d6c63,.30),.36);addN(g.at(x0+.31,0,z));}
-   B(3.9,.05,.02,0,-.026,.628,0x4a2a1a,.35,0,0,.008);B(3.8,.86,.02,0,-.49,.60,teal,.4);
+   B(3.9,.05,.02,0,-.026,.628,0x4a2a1a,.35,0,0,.008);B(3.8,.86,.02,0,-.49,.60,teal,.4);for(let i=0;i<11;i++){B(.30,.40,.02,-1.6+i*.32,-.34,.613,i%2?0x137f7c:0x18908a,.35,0,0,.012);add(sphere(.014,8,6).paint(brass,.2,1).at(-1.6+i*.32,-.20,.634));}for(let j=0;j<4;j++)for(let i=0;i<12;i++)B(.298,.02,.298,-1.65+i*.3,-.93,.78+j*.3,(i+j)%2?0xb3402c:0xe8d3a8,.5,0,0,.004);
    // hob
    B(.76,.012,.40,0,.002,-.2,0x17181c,.18,.2,0,.005);for(const e of[-1,1]){B(.012,.018,.41,e*.386,.004,-.2,brass,.25,1);B(.784,.018,.012,0,.004,-.2+e*.205,brass,.25,1);}
    for(const x of[-.18,.18]){add(lathe([[.052,.008],[.056,.014,1],[.040,.016],[.036,.012]],24).paint(0x2a2b30,.4,.6).at(x,0,-.2));add(lathe([[0,.018],[.028,.018],[.032,.012]],20).paint(brass,.3,1).at(x,0,-.2));for(let k=0;k<4;k++){const a=k*TAU/4+.785;add(rbox(.11,.012,.011,.003).paint(0x22232a,.45,.5).at(x+Math.cos(a)*.085,.024,-.2+Math.sin(a)*.085,0,-a,0));}add(torus(.128,.0055,36,6).paint(0x22232a,.45,.5).at(x,.022,-.2,Math.PI/2));}

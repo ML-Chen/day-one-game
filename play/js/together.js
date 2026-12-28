@@ -39,7 +39,7 @@ const CSS = `
 .tg-aw{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}.tg-aw div{background:#fff;border-radius:24px;padding:14px 16px;display:grid;justify-items:center;gap:8px;min-width:108px;box-shadow:0 5px 0 #33214f22;font-size:24px;font-weight:900}.tg-aw .tg-f{width:72px;height:72px}.tg-aw .n{display:flex;align-items:center;gap:6px}
 .tg-tab{text-align:center}.tg-tab .ask{display:flex;align-items:center;justify-content:center;gap:12px;font-size:30px;font-weight:900}.tg-tab .num{min-width:240px;background:#33214f0f;border-radius:22px;padding:4px 14px;margin:10px 0 14px}.tg-tab .fs{display:flex;gap:18px;justify-content:center;min-height:62px}.tg-tab .tg-f{overflow:visible;width:56px;height:56px;opacity:.55}.tg-tab .tg-f svg{border-radius:50%}.tg-tab .tg-f.yes{opacity:1}.tg-tab .tg-f.yes:after{content:"";position:absolute;right:-9px;bottom:-7px;width:30px;height:30px;background:center/contain no-repeat var(--ok)}.tg-tab .btn[disabled]{opacity:.5}
 body:has(#say:not([hidden])) .tg-bar{top:calc(214px + var(--sat))}
-@media (max-height:480px){.tg-bar,.tg-card{top:calc(10px + var(--sat));width:auto}.tg-bar{width:min(330px,40vw);height:50px}.tg-bar i{top:23px}.tg-bar .way,.tg-bar>img,.tg-bar button{top:3px}.tg-card{padding:6px 12px}.tg-card>img{width:40px;height:40px}.tg-card .tg-f{width:40px;height:40px}.tg-card button,.tg-card button.no{width:48px;height:48px}.tg-card button img{width:30px;height:30px}body:has(#say:not([hidden])) .tg-bar{top:calc(10px + var(--sat))}}
+@media (max-height:480px){.tg-bar,.tg-card{top:calc(10px + var(--sat));width:auto}.tg-bar{width:min(330px,40vw);height:50px}.tg-bar i{top:23px}.tg-bar .way,.tg-bar>img,.tg-bar button{top:3px}.tg-card{padding:6px 10px;gap:8px;font-size:20px}.tg-card>img{width:36px;height:36px}.tg-card .tg-f{width:36px;height:36px}.tg-card .fs{gap:0;padding:0 6px}.tg-card .fs .tg-f+.tg-f{margin-left:-6px}body.touch .tg-card{top:auto;bottom:calc(14px + var(--sab));left:calc(50% - 20px)}.tg-card button,.tg-card button.no{width:48px;height:48px}.tg-card button img{width:30px;height:30px}body:has(#say:not([hidden])) .tg-bar{top:calc(10px + var(--sat))}}
 @media (max-width:420px){.tg-card{gap:8px;padding:10px;font-size:22px}.tg-card>img{width:42px;height:42px}.tg-card .tg-f{width:40px;height:40px}}`;
 
 const FRIEND = { skin: 4, hair: 5, hairColor: 0, color: 2, hat: 1 };      // the same child who looks for pigeons with you
@@ -84,6 +84,7 @@ export async function createTogether(ctx) {
   // somebody comes late, was asleep for a while, or the host changed.
   const views = new Map();            // order id -> {o: from the host, seat, od: the café's own order, …}
   let job = null;                     // my own part in the shift: {joined, paid, last, away, gone}
+  let owed = null;                    // the pay of a shift that ended while this page was loading itself again
 
   function begin() {
     const c = cafe();
@@ -155,7 +156,10 @@ export async function createTogether(ctx) {
       v.o = o; refresh(v);
     }
     // After a reload in the middle of a shift: simply carry on.
-    if (!job && coop.shift.mine && s.st !== 'pay' && !race && free() && !c.busy) begin().joined = true;
+    if (!job && (owed || coop.shift.mine && s.st !== 'pay') && !race && free() && !c.busy) {
+      begin().joined = true;
+      if (owed) { payday(owed); owed = null; } else if (s.st === 'check') forty(); else if (s.st === 'flood') job.flood = flood(s.num);
+    }
     if (!job) return;
     if (coop.shift.mine) { job.joined = true; job.last = s; job.gone = 0; }
     else if (!job.joined || job.paid || net.status === 'connecting' || ++job.gone < 25) { /* wait a little */ }
@@ -352,7 +356,7 @@ export async function createTogether(ctx) {
     });
     coop.on('check', () => { if (job && !job.paid) { if (!job.checked) forty(); else tablet(); } });
     coop.on('flood', d => { if (job && !job.paid) job.flood = flood(d.num); });
-    coop.on('pay', d => { if (job) payday(d); });
+    coop.on('pay', d => { if (job) payday(d); else owed = d; });
     coop.on('raceCount', async d => {
       if (!d.mine) return;
       if (!race) {

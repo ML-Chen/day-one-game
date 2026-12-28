@@ -1,11 +1,11 @@
 // Day One: start here. Every part of the game is its own file; a part that is missing or fails is skipped, and the game still starts.
 import * as THREE from 'three';import {onProgress,lerp,clamp,ss} from './assets.js';import {U,mat,glowMat} from './shade.js';import * as nav from './nav.js';import {initInput,readInput,endFrame,I} from './input.js';import {P,cam,spawn,movePlayer,moveCamera,setZone} from './player.js';
-import * as World from './world.js';import * as People from './people.js';import * as Marks from './marks.js';import {Governor,LEVELS,START,pixelRatio} from './quality.js';import {S,save} from './save.js';import * as UI from './ui.js';import * as Snd from './snd.js';import * as Shadow from './shadow.js';import * as Actors from './actors.js';
+import * as World from './world.js';import * as People from './people.js';import * as Marks from './marks.js';import {Governor,LEVELS,START,pixelRatio} from './quality.js';import {S,save} from './save.js';import * as UI from './ui.js';import * as Snd from './snd.js';import * as Shadow from './shadow.js';import * as Actors from './actors.js';import {watch,cameBack} from './rescue.js';import {guardBack} from './back.js';
 const $=s=>document.querySelector(s),q=new URLSearchParams(location.search),off=(q.get('off')||'').split(',');
 const G=window.__g={P,cam,I,S,U,THREE,World,nav,People,Marks,UI,Snd,mods:{},log:[],updates:[]};
 const note=(n,e)=>{console.warn('skipped '+n+': '+(e?.stack||e));G.log.push('skipped '+n);};
 // plug('name', './file.js', m => object with update / setQuality) — never stops the game
-export async function plug(name,file,make){if(off.includes(name))return null;try{const m=await import(file),o=await make(m);if(o){o._n=name;o._bad=0;G.mods[name]=o;try{o.setQuality?.(DETAIL);}catch(e){note(name+'.setQuality',e);}}return o;}catch(e){note(name,e);return null;}}
+export async function plug(name,file,make){if(off.includes(name))return null;try{const m=await import(file).catch(async e=>{/* one more try with a new address, because some browsers remember a failed download */await new Promise(r=>setTimeout(r,1500));return import(file+'?again');}),o=await make(m);if(o){o._n=name;o._bad=0;G.mods[name]=o;try{o.setQuality?.(DETAIL);}catch(e){note(name+'.setQuality',e);}}return o;}catch(e){note(name,e);return null;}}
 // Things to do: {x,z,r,icon,label,fn,when?,pri?}. The nearest one in reach becomes the big button.
 const acts=G.acts=new Set();G.act=o=>{acts.add(o);o.remove=()=>acts.delete(o);return o;};
 function pickAct(){if(P.lock||UI.ui.panelOpen||G.photo){UI.act(null);return;}let b=null,bd=1e9;for(const a of acts){if((a.place||'city')!==P.place)continue;const d=Math.hypot(a.x-P.x,a.z-P.z);if(d>a.r)continue;if(a.when&&!a.when())continue;const f=d<.4?1:((a.x-P.x)*Math.sin(P.ry)+(a.z-P.z)*Math.cos(P.ry))/d,s=d-(typeof a.pri==='function'?a.pri():a.pri||0)-f*.5;if(s<bd){bd=s;b=a;}}UI.act(b?{icon:typeof b.icon==='function'?b.icon():b.icon,label:typeof b.label==='function'?b.label():b.label,fn:b.fn}:null);}
@@ -53,9 +53,9 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
     Shadow.flushBlobs();if(G.norender)return;renderer.info.reset();try{Shadow.renderShadow(renderer,G.room||scene);}catch(e){if(!G.shBad){G.shBad=1;note('shadow',e);}Shadow.setShadowSize(0);}const sc=G.room||scene;if(glow?.render)glow.render(sc,camera);else renderer.render(sc,camera);if(G.afterRender){const f=G.afterRender;G.afterRender=null;try{f(renderer.domElement);}catch(e){note('picture',e);}}if(Marks.over.children.length&&!G.photo){renderer.setRenderTarget(null);renderer.autoClear=false;renderer.render(Marks.over,camera);renderer.autoClear=true;}};G.frame=frame;
   const oldTick=dt=>Snd.tickSound(dt,{water:clamp((P.x-420)/200),night:World.world.night||0,out:P.place==='city'}),soundTick=dt=>{try{Snd.mod().update(dt,{x:P.x,z:P.z,speed:P.sp,hour,camYaw:cam.yaw,place:P.place,indoors:P.place!=='city'&&P.place!=='roof'&&P.place!=='pool',water:clamp((P.x-420)/200),surface:P.place==='roof'||P.place==='pool'?'wood':nav.isRoad(P.x,P.z)?'asphalt':undefined,street:G.mods.street,activity:G.activity||null,float:!!G.mods.pool?.floating});}catch(e){if(!G.sndBad){G.sndBad=1;note('sound',e);}}};
   const loop=t=>{const ms=t-last;last=t;if(!document.hidden)gov.feed(ms,t);try{frame(clamp(ms/1000,.001,.05));}catch(e){if((loop.bad=(loop.bad||0)+1)<4)note('frame',e);}if(!G.stop)requestAnimationFrame(loop);};
-  G.ready=true;if(!q.has('manual'))requestAnimationFrame(t=>{last=t;loop(t);});else frame(.016);
+  watch(renderer,G);G.ready=true;if(!q.has('manual'))requestAnimationFrame(t=>{last=t;loop(t);});else frame(.016);
   // everything below may arrive a little later
-  await plug('opening','./opening.js',m=>m.createOpening(ctx));await plug('friends','./friends.js',m=>m.createFriends(ctx));if(G.intro){if(G.mods.friends)G.mods.friends.open();else G.started();}
+  await plug('opening','./opening.js',m=>m.createOpening(ctx));await plug('friends','./friends.js',m=>m.createFriends(ctx));G.guard=guardBack(G,UI,Snd);if(G.intro){const f=G.mods.friends;if(!f)G.started();else if(cameBack()&&S.picked)f.resume();else f.open();}
   // nearest things first: a child can start the shift while the rest of the city is still on its way
   const crowdP=plug('crowd','./crowd.js',async m=>{const c=await m.loadCrowd({THREE,scene,base:'people/'});Actors.useCrowd(c);G.crowd=ctx.crowd=c;const u=c.update.bind(c);c.update=dt=>u(dt,camera);return c;});
   Actors.crowdComing(crowdP);await plug('cafe','./cafe.js',m=>m.createCafe(ctx));G.near=true;await crowdP;
@@ -69,4 +69,4 @@ async function boot(){await World.loadWorld(scene,renderer);await nav.loadNav(Wo
   await plug('pool','./pool.js',m=>m.createPool(ctx));
   World.loadFar().then(()=>{G.far=true;}).catch(e=>{G.far=true;note('far',e);});World.loadSkies().catch(e=>note('skies',e));
   G.all=true;}
-boot().catch(e=>{console.error(e.stack||e);window.__fail=String(e.stack||e);const l=$('#load');if(l)l.innerHTML='<div class="card" style="text-align:center"><p>Oops. Let\'s try again.</p><button class="btn" onclick="location.reload()">Again</button></div>';});
+boot().catch(e=>{console.error(e.stack||e);window.__fail=String(e.stack||e);window.__oops?.();});

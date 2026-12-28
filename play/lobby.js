@@ -3,6 +3,8 @@
 //
 //   const lobby = createLobby({net, onPlay({mode, look}) {…}, hairs: 8});   hairs: how many (or which) hair styles the 3D models have
 //   lobby.open()     the first screen
+//   lobby.resume()   after the game had to load itself again: back to the friends without any card, while the child plays on.
+//                    Resolves to true (back in the city) or false (nothing to go back to, or no way there)
 //   lobby.invite()   from a button in the game
 //   lobby.style()    only the character maker; ends with onPlay({mode: 'look', look})
 //   lobby.hud        a small button that shows who is in the city; put it anywhere
@@ -284,6 +286,7 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 16 } = {}) {
   });
   net.on('status', ({ status, reason }) => {
     drawHud();
+    if (quiet) { if (['together', 'waiting', 'alone'].includes(status)) quiet(status !== 'alone'); return; }
     if (status === 'waiting' && screen === 'opening') return void inviting();
     if (status === 'asking' && (screen === 'calling' || screen === 'end-slow')) { clearTimeout(slowTimer); calling(true); }
     else if (status === 'connecting' && screen === 'asking') { calling(false); clearTimeout(slowTimer); slowTimer = setTimeout(() => { if (screen === 'calling') ended('slow'); }, SLOW_MS); }
@@ -314,10 +317,27 @@ export function createLobby({ net, onPlay, look: startLook, hairs = 16 } = {}) {
     }
     home();
   }
+  let quiet = null;                                 // set while resume() looks for the friends
+  async function resume(ms = 20000) {
+    playing = true;
+    await checked;
+    if (!together || net.status !== 'alone' || !net.mayResume()) return false;
+    return new Promise(res => {
+      const end = ok => {
+        if (quiet !== end) return;
+        quiet = null; clearTimeout(t);
+        if (!ok && net.status !== 'alone') net.leave();
+        if (screen === 'invite') ok ? inviting() : withFriends();        // the child opened the card meanwhile
+        res(ok);
+      };
+      const t = setTimeout(end, ms, false); quiet = end;
+      net.resume(look).then(ok => { if (!ok) end(false); }, () => end(false));
+    });
+  }
   function invite() {
     if (!together) return home();
     if (net.status === 'alone') return withFriends();
     if (net.isHost) { inviting(); net.inviteCode().then(c => { if (c) { code = c; if (screen === 'invite') inviting(); } }); } else inviting();
   }
-  return { open, invite, style, close: hide, hud, look, get isOpen() { return box.open; } };
+  return { open, resume, invite, style, close: hide, hud, look, get isOpen() { return box.open; } };
 }

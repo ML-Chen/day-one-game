@@ -34,6 +34,8 @@ export const EVENTS = {
   emote: { kind: EMOTES, rate: 3 },
   cheer: { rate: 3 },
   fireworks: { rate: 1 },
+  // Pets of friends (js/petfriends.js). color is only a short id: look it up in a list of your own.
+  pet: { kind: ['none', 'mutt', 'fluffy', 'cat', 'rabbit', 'snake', 'lizard', 'parrot', 'fish'], color: 'id', seed: [0, 9999], act: ['here', 'happy', 'love', 'ball'], x: [-1e4, 1e4], z: [-1e4, 1e4], rate: 4 },
   // The next three belong to coop.js.
   pigeon: { id: [0, 99] },
   cafe: { op: ['join', 'leave', 'hold', 'give', 'num', 'ok', 'bag'], order: [0, 9999], item: 'id', item2: 'id', n: [0, 9999], rate: 8 },

@@ -78,6 +78,31 @@ await test('the invitation stays for as long as there are customers, even with a
   await until('the last customer', async () => { const s = await A.evaluate(() => { const s = __g.together.coop.shift.state; return [s?.k, s?.st]; }); check(s[1] === 'serve', 'the shift was over too soon'); check(await B.$('.tg-card [data-a=yes]'), 'the card vanished at customer ' + s[0]); return s[0] >= 8; }, 60000);
   await B.click('.tg-card [data-a=yes]'); await until('both at work, with three more customers', async () => (await all([A, B], () => !!__g.together.job?.joined && __g.together.coop.shift.total === 11 && __g.together.coop.shift.state.k > 8)).every(Boolean), 15000);
 });
+/** What a phone does after its screen was locked: it takes the graphics memory away, and the page loads itself again. */
+const loseMemory = async p => {
+  await p.evaluate(() => { __g.S.picked = true; window.old = true; __g.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); });
+  await p.waitForFunction(() => !window.old && window.__g?.together, null, { timeout: 90000, polling: 250 }); await p.evaluate(robot);
+};
+await test('a phone loses its picture in the middle of a shift: first the guest, then the host', async () => {
+  const [A, B] = await start(2); const state = p => p.evaluate(() => { const c = __g.together.coop.shift, n = __g.mods.friends.net; return { st: c.state?.st, n: c.state?.n, k: c.state?.k, team: c.state?.team.length, mine: !!c.mine, job: !!__g.together.job?.joined, slot: n.slot, id: n.selfId, host: n.isHost, friends: n.members.length, card: !!document.querySelector('dialog.lo-root[open]'), intro: !!__g.intro }; });
+  await all([A, B], () => { window.speed = 2.5; __g.S.shifts = 1; }); await A.evaluate(() => __g.together.work()); await B.waitForSelector('.tg-card [data-a=yes]', { timeout: 15000 }); await B.click('.tg-card [data-a=yes]');
+  await until('both at work', async () => (await all([A, B], () => !!__g.together.job?.joined)).every(Boolean), 15000);
+  for (const [p, other, name] of [[B, A, 'the guest'], [A, B, 'the host']]) {
+    const before = await state(p); await p.bringToFront(); const t = Date.now(); await loseMemory(p); const loaded = Date.now(); await p.evaluate(() => { window.speed = 2.5; });
+    await until(name + ' is back', async () => { const s = await state(p); check(!s.card, 'a card covers the game'); return s.friends === 1 && s.job; }, 25000);
+    const now = await state(p), o = await state(other); console.log(`        ${name}: game loaded again after ${((loaded - t) / 1000).toFixed(1)} s, back at work ${((Date.now() - loaded) / 1000).toFixed(1)} s later; host before ${before.host}, now ${now.host}`);
+    check(now.id === before.id && now.slot === before.slot, 'came back as somebody else'); check(now.n === before.n && now.mine && now.team === 2, 'not the same shift: ' + JSON.stringify([before, now])); check(!now.intro, 'the start screen is back');
+    check(now.host !== o.host && o.friends === 1 && o.job, 'the other one lost something: ' + JSON.stringify(o));
+  }
+  await all([A, B], () => { window.speed = 6; }); const table = () => all([A, B], () => __g.together.coop.shift.state?.st === 'check' && __g.UI.ui.panelOpen && !!document.querySelector('.tg-tab'));
+  await until('everybody is served, and both look at the order', async () => (await table()).every(Boolean), 90000);
+  await B.bringToFront(); await loseMemory(B); await until('the guest is back at the order', async () => (await table()).every(Boolean) && (await state(B)).friends === 1, 25000);
+  await sleep(1500); await B.evaluate(() => { __g.S.picked = true; window.old = true; __g.renderer.getContext().getExtension('WEBGL_lose_context').loseContext(); });
+  for (let i = 0; i < 60 && await A.evaluate(() => __g.together.coop.shift.state?.st) === 'check'; i++) { await A.evaluate(() => { __g.together.coop.shift.number(12); }); await sleep(500); }
+  check(await A.evaluate(() => __g.together.coop.shift.state?.st) === 'pay', 'A could not finish without B'); await B.waitForFunction(() => !window.old && window.__g?.together, null, { timeout: 90000, polling: 250 });
+  await B.waitForSelector('#panel .pay .sum', { timeout: 40000 }); await sleep(3000); console.log(`        the guest lost the picture at the last moment and still gets ${await B.textContent('#panel .pay .sum')}`);
+  await until('the guest is free again', async () => { await B.evaluate(() => document.querySelector('#panel .btn')?.click()); return !await B.evaluate(() => !!__g.together.job || !!__g.busy); }, 20000);
+});
 await test('halfway: both devices show the same guests, and whoever walks away is paid for that half', async () => {
   const ps = await start(2), [A, B] = ps; await A.evaluate(() => { __g.S.shifts = 1; __g.together.work(); }); await B.waitForSelector('.tg-card [data-a=yes]', { timeout: 15000 }); await B.click('.tg-card [data-a=yes]');
   // Who sits where, and what do they want? A seat that both devices show with an order must hold the same guest with the same order.

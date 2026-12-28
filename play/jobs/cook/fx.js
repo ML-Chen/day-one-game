@@ -1,6 +1,6 @@
 // Steam, flames, sparks, drops, hearts: all soft pictures in one draw call.
 import * as THREE from 'three';import {V,lin,clamp,lerp,TAU} from './geo.js';import {G} from './mat.js';
-const N=300,P=[];let g,aP,aC,aT,mesh;export const T={puff:0,star:1,ring:2,drop:3,glow:4,flame:5,heart:6,note:7,dot:8,zz:9,shard:10};
+const N=300,P=[];let g,aP,aC,aT;export let mesh;export const T={puff:0,star:1,ring:2,drop:3,glow:4,flame:5,heart:6,note:7,dot:8,zz:9,shard:10};
 export function initFx(scene){g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));g.setIndex([0,1,2,0,2,3]);const A=n=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);a.setUsage(THREE.DynamicDrawUsage);g.setAttribute(n,a);return a;};aP=A('iP');aC=A('iC');aT=A('iT');
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{uTime:G.uTime},
    vertexShader:`attribute vec4 iP,iC,iT;varying vec2 vU;varying vec4 vC,vT;void main(){vU=position.xy;vC=iC;vT=iT;vec4 c=viewMatrix*vec4(iP.xyz,1.);float a=iT.y;vec2 q=position.xy*iP.w*vec2(1.,iT.w);q=vec2(q.x*cos(a)-q.y*sin(a),q.x*sin(a)+q.y*cos(a));c.xy+=q;gl_Position=projectionMatrix*c;}`,

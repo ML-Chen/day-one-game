@@ -9,9 +9,10 @@ The game is still being built. In the current version, you can:
 - Explore the streets of Lower Manhattan, based on real city maps, and ride a carousel by the river.
 - Work a shift at Sal's bagel shop, or try being a cook, consultant, hairstylist, or swim coach.
 - Build your own small games on a laptop.
-- Buy clothes at a thrift store and adopt a pet.
-- Photograph ten kinds of pigeons, and unlock a rooftop, a kitchen, and a pier shed.
-- Play with up to three friends, each on their own device.
+- Swim, jump off the board, and go down the slide at the pool.
+- Buy clothes at a thrift store. Adopt a pet, play fetch with it, and give it a bath.
+- Photograph ten kinds of pigeons, find 18 surprises, and unlock a rooftop, a kitchen, and a pier shed.
+- Play with up to three friends, each on their own device. You can share a shift at Sal's or race to the bridge.
 
 ## What's here
 

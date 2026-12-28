@@ -33,6 +33,8 @@ await test('JSON: free text, HTML, prototype tricks, depth and size are refused'
 await test('events: only known types, fields and ranges', () => {
   const c = (t, d) => w.checkEvent(w.EVENTS, t, d);
   check(c('emote', { kind: 'wave', text: 'hi', extra: 5 }) && Object.keys(c('emote', { kind: 'wave', text: 'hi' })).length === 1, 'extra field kept');
+  check(c('pet', { kind: 'cat', color: 'grey', seed: 7, act: 'ball', x: 1.5, z: -2 }) && c('pet', { kind: 'none', act: 'here' }), 'a pet was refused');
+  for (const d of [{ act: 'here' }, { kind: 'dragon' }, { kind: 'cat', act: 'bite' }, { kind: 'cat', color: '<b>' }, { kind: 'cat', seed: -1 }, { kind: 'cat', x: NaN }]) check(!c('pet', d), 'let through: ' + JSON.stringify(d));
   for (const [t, d] of [['emote', { kind: 'rude' }], ['emote', {}], ['toString', {}], ['__proto__', {}], ['chat', { text: 'hi' }], ['race', { op: 'finish', ms: Infinity }], ['race', { op: 'finish', ms: '5' }], ['ball', { x: 1e9 }], ['pigeon', { id: '<b>' }], ['pigeon', { id: 1e9 }], ['cafe', { op: 'give', item: '<b>' }], ['cafe', [1]], ['cafe', 'take']]) check(c(t, d) === null, 'passed: ' + t);
 });
 await test('base64 both ways', () => { for (let n = 0; n < 40; n++) { const u = crypto.getRandomValues(new Uint8Array(n)); check(String(fromB64(toB64(u))) === String(u), 'n=' + n); } check(fromB64('a') === null && fromB64('<b>') === null, 'bad input'); });

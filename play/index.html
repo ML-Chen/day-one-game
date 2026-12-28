@@ -2,6 +2,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#2a1d4a"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23f2bd6b' stroke='%2333214f' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%2333214f'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./style.css">
+<script>
+// If the game cannot start (no connection, or a browser without the needed graphics), say so instead of loading forever.
+(function(){var old=!(window.HTMLScriptElement&&HTMLScriptElement.supports&&HTMLScriptElement.supports('importmap')&&window.DecompressionStream&&window.WebGL2RenderingContext);
+window.__oops=function(){var l=document.getElementById('load');if(!l||l.className==='out'||l.oops)return;l.oops=1;l.innerHTML='<div class="card" style="text-align:center"><p style="font-size:24px;font-weight:900;margin:6px 0 18px"></p><button class="btn">Again</button></div>';l.querySelector('p').textContent=old?'Please update this browser first.':'Oops. Let\u2019s try again.';l.querySelector('button').onclick=function(){location.reload();};};
+addEventListener('error',function(e){var t=e.target;if(window.__g&&__g.ready)return;if(t&&t.tagName==='SCRIPT'||e.error)setTimeout(window.__oops,50);},true);if(old)addEventListener('load',function(){setTimeout(function(){if(!(window.__g&&__g.ready))window.__oops();},4000);});})();
+</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head><body><canvas id="c" aria-label="Game view"></canvas>
 <div id="hud" hidden>
