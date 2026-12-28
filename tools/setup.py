@@ -31,4 +31,4 @@ for f in ('city.bin', 'ground.bin'):
     with gzip.open(f'data/{f}.gz') as a, open(f'data/{f}', 'wb') as b: shutil.copyfileobj(a, b)
 bake = [sys.executable, os.path.join(ROOT, 'tools/skybake.py')]
 subprocess.run(bake + 'dawn day gold dusk night'.split(), cwd=ROOT)
-for w in ('open gold -10 48 -1 44 3200 8', 'roof gold -11 48 -1 44 2800 15', 'pigeon day 74 48 -1 44 2800 6'): subprocess.run(bake + ['win'] + w.split(), cwd=ROOT)
+for w in ('open gold -10 48 -1 44 3200 8', 'roof gold -11 48 -1 44 2800 15', 'pigeon day 74 48 -1 44 2800 6', 'bagel dawn 169 48 -1 44 2800 12', 'wed gold 26 48 -1 44 2800 23'): subprocess.run(bake + ['win'] + w.split(), cwd=ROOT)

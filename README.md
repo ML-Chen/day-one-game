@@ -36,13 +36,18 @@ node shot.mjs ny_open ../opening.png 1280 720
 
 The last command draws the opening scene and saves it as `opening.png`. It takes about 30 seconds on a computer without a graphics card.
 
-The character files are not in the repository yet, because their licenses are still being checked. Until they are added, scenes with people only work with the older character style: add `who=cast` as the last argument.
-
 ## Credits
 
 - **Manhattan buildings, streets, and trees:** NYC Open Data, and map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License.
 - **Textures, photo skies, and furniture:** [Poly Haven](https://polyhaven.com), public domain (CC0).
+- **People:** built from parts of seven sample avatars by pixiv for VRoid, public domain (CC0). See `game/models/CREDITS-people.md`.
 - **3D engine:** three.js, MIT License.
 - **Voices:** made with the open VoxCPM2 model. They are computer-made, and a Mandarin speaker has not checked them yet.
 
-The project does not have a license of its own yet, so for now it is not open source.
+## Website
+
+GitHub Actions is set up to put the game on GitHub Pages. It is skipped while this repository is private. After the repository is public, choose **Settings > Pages > Source: GitHub Actions**, then run the **Website** workflow once.
+
+## License
+
+The code and original art are available under the [MIT License](LICENSE). The city data in `game/data/` is based on OpenStreetMap and stays under the Open Database License. Models and textures from other people keep their own licenses.

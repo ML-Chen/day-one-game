@@ -47,8 +47,8 @@ export async function build(ctx){const {THREE,scene,q}=ctx;const V=(x,y,z)=>new 
     const pl=CAST.player();at(pl,N('px',-.40),N('pz',.15),N('pry',1.57));if(C.WHO==='cast'||q.back)railLean(pl,.15);else{ // half turned to us, one arm on the rail, thumb in the backpack strap
       pl.position.x=N('px',-.36);pl.rotation.y=N('pry',.72);pose(pl,'stand');const J=pl.userData.joints;J.spine.rotation.z=-.07;J.chest.rotation.z=-.03;
       reachW(pl,'L',L2W(.02,1.225,N('hz',.32)),{pole:[.6,-.5,-.8],fingers:[.25,-.12,1],palm:[0,-1,0],hand:'relaxed'});reach(pl,'R',[-.085,.02,.155],{pole:[-1,-.7,-.2],fingers:[.5,.75,-.1],palm:[.1,-.1,-1],hand:'grip'});}
-    lookAtPoint(pl,L2W(N('lx',3),N('ly',2.1),N('lz',4.2)),N('ls',.85));
-    {const k=new THREE.SpotLight(0xffc08a,N('key',C.WHO==='cast'?9:11),7,.5,.7,1.6);k.position.set(-1.2,2.7,2.6);k.target.position.set(-.35,1.25,.15);P.G.add(k,k.target);const r=new THREE.PointLight(0x8a7cff,N('rim',1.2),4,1.8);r.position.set(1.2,1.9,-.9);P.G.add(r);}
+    lookAtPoint(pl,L2W(N('lx',2.2),N('ly',1.62),N('lz',C.WHO==='cast'?4.2:6.5)),N('ls',.85));
+    {const k=new THREE.SpotLight(0xffc08a,N('key',C.WHO==='cast'?9:19),7,.5,.7,1.6);k.position.set(-1.2,2.7,2.6);k.target.position.set(-.35,1.25,.15);P.G.add(k,k.target);const r=new THREE.PointLight(0x8a7cff,N('rim',1.2),4,1.8);r.position.set(1.2,1.9,-.9);P.G.add(r);}
     // travellers and locals along the rail
     const el=randomPerson(41,{age:.9});at(el,-.45,-9.3,1.7);railLean(el,-9.3,.42,1.6);
     const c1=makePerson({lod:1,height:1.72,build:.4,skin:0xf0c6a0,seed:31,hair:{style:'short',color:0x17120f},top:{type:'sweater',color:0xe58f7a},bottom:{color:0x3d5470}}),c2=makePerson({lod:1,height:1.62,build:.25,fem:1,skin:0xf0c6a0,seed:32,hair:{style:'long',color:0x1d1614},top:{type:'dress',color:0xf2efe6},face:{mouth:'grin'}});at(c1,-1.42,-5.9,3.0);pose(c1,'phone');at(c2,-.98,-8.4,.05);pose(c2,'wave');

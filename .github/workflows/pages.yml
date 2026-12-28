@@ -1,0 +1,41 @@
+# Puts the playable game on GitHub Pages.
+# The job is skipped while the repository is private, so it uses no Actions minutes until then.
+# To turn it on: make the repository public, then choose Settings > Pages > Source: GitHub Actions.
+name: Website
+on:
+  push:
+    branches: [main]
+    paths: ['play/**', 'homework/*.html', 'storyboard/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Collect the website files
+        run: |
+          mkdir -p site/homework
+          cp homework/*.html site/homework/
+          cp -r storyboard site/storyboard
+          if [ -f play/index.html ]; then cp -r play site/play; start=play; else start=storyboard; fi
+          rm -rf site/play/test-net
+          echo "<!doctype html><html lang=\"en\"><meta charset=\"utf-8\"><title>Day One</title><meta http-equiv=\"refresh\" content=\"0; url=$start/\"><a href=\"$start/\">Open Day One</a></html>" > site/index.html
+          touch site/.nojekyll
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5

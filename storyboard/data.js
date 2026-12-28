@@ -14,6 +14,12 @@ const FRAMES = [
  {img:'cafe', big:1, t:'Your first job, at Sal’s café', alt:'Sal stands outside a small café on an old stone street with a price board for bagels and coffee',
   b:[{w:'Sal',s:'The robot makes a perfect coffee. I make a five-dollar mistake. People pay nine.',x:36,y:6}],
   p:'You’re paid $17 an hour, New York’s minimum wage in 2027. A robot can make the coffee, but some customers pay extra for one made by a person.'},
+ {img:'store', t:'Clothes for the first day of anything', alt:'A teenager tries on a jacket in front of a mirror in a crowded thrift store',
+  b:[{w:'Shopkeeper',s:'That coat has been to more job interviews than you have.',x:4,y:5}],
+  p:'You buy clothes with money you earned, from a thrift store to a fancy boutique, and you can try everything on first. A job interview, a swim meet, and a wedding each call for something different.'},
+ {img:'pets', t:'Talking your parents into a pet', alt:'A kid kneels in an animal shelter while a scruffy dog licks their face',
+  b:[],
+  p:'You can adopt a dog, cat, rabbit, snake, lizard, bird, or fish. First you have to convince your parents, and then you have to do the real work: walks, hay, a heat lamp, or a clean tank.'},
  {img:'bagels', t:'You asked for 40 bagels and got 400', alt:'A mountain of bagels blocks a dentist’s door while delivery robots line up with more',
   b:[{w:'Sal’s baker',s:'Four hundred bagels. To one dentist. Do you know what a dentist does with four hundred bagels?',x:4,y:5,a:'baker_1'}],
   p:'You signed the order without checking it. Mistakes happen in the real city, so now you have to get rid of 400 bagels before noon. Pigeons offer to help.'},
@@ -44,7 +50,7 @@ const FRAMES = [
 ];
 const FAMILY = [
  {img:'wedding', big:1, t:'A wedding on the pier', alt:'A couple under a flower arch by the Brooklyn Bridge at sunset, with friends cheering and a pigeon on the arch',
-  b:[{w:'Biscuit',s:'I was asked to bring the rings. I brought twelve, in case.',x:4,y:6}],
+  b:[{w:'Your little cousin',s:'I only dropped the rings once.',x:4,y:6}],
   p:'The guests are the people you helped in earlier years, so every player’s wedding has a different crowd.'},
  {img:'shoes', t:'You’re late, and your toddler won’t wear shoes', alt:'A parent dressed for work kneels by the door as a toddler runs off with one shoe', b:[],
   p:'You can bargain, race, or let the toddler pick the shoes. The choice follows you to work, where you give a speech wearing one dinosaur sticker.'},
@@ -89,6 +95,14 @@ const SPORTS = [
  ['Soccer on the pier','The ball goes in the river sooner or later. A ferry captain throws it back.'],
  ['Running along the Hudson','Your phone counts the miles, and a small dog joins you every time.'],
  ['Table tennis in Shanghai','An eighty-year-old beats you 11 to 0 and then teaches you how she did it.'],
+];
+const FRIENDS = [
+ 'Everyone walks around the same city, so you can explore, swim, or chase pigeons together.',
+ 'At Sal’s, players split the work: one takes orders, one carries, and one checks the bagels. More players bring more customers.',
+ 'Swim meets and runs along the river become races between friends.',
+ 'Everyone keeps their own money, home, pets, and story. Friends visit as guests.',
+ 'If one player leaves, the others keep playing.',
+ 'There is no typing, voice chat, or names. Players wave, cheer, shrug, and point.',
 ];
 const PRICES = [['Subway ride','$3',3],['Coffee made by the robot','$5',5],['Coffee made by Sal','$9',9],['One hour of work at the café','$17',17],['Monthly rent for a studio apartment in Manhattan','$3,525',3525]];
 const CLUES = [

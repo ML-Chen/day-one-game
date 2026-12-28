@@ -81,7 +81,7 @@ def bake(W,H,P,L,out,a0=-np.pi,a1=np.pi,e0=-np.pi/2,e1=np.pi/2):
                 # high wisps, stretched like brush strokes
                 if P[6]>0:
                     q=1/(dy+.10);u,w=dx*q,dz*q;uu=u*.72+w*.69;ww=-u*.69+w*.72;wp=fbm(uu*.5,ww*.5,1.,90,3)
-                    n=fbm(uu*.55+wp*1.6,ww*2.6+wp*2.2,3.,91,6);a=ss(.53,.82,n)*.8*P[6]*ss(.08,.36,dy)*(1-.85*np.exp(-(ang/.10)**2))
+                    n=fbm(uu*.55+wp*1.6,ww*2.6+wp*2.2,3.,91,6);a=ss(.53,.82,n)*.8*P[6]*ss(.08,.36,dy)
                     lit=.62+.55*near
                     for k in range(3): c[k]+=(L[5,k]*lit-c[k])*a*.8
                 # three cumulus banks, far to near
@@ -133,9 +133,9 @@ PRE={
 def cloudset(seed,cover=1.0,sunaz=90*D):
     R=np.random.default_rng(seed);C=[]
     def one(a,b,w,h,lay):
-        sm=(1,.72,.50)[lay];n=int((34+90*w/.5)*(1,1.5,2.4)[lay]);lob=R.uniform(0,6.28,3)
+        sm=(1,.72,.50)[lay];n=int((34+90*w/.5)*(1,1.5,2.4)[lay]);nl=2+int(w*5);lu=np.linspace(-.72,.72,nl)+R.uniform(-.14,.14,nl);lh=R.uniform(.42,1.,nl);lh[R.integers(nl)]=1.;lw=R.uniform(.24,.44,nl)
         for i in range(n):
-            u=np.clip(R.normal(0,.46),-1,1);env=max(0,1-abs(u)**1.9)*(.66+.34*np.sin(u*5+lob[0])*np.cos(u*9+lob[1]))
+            u=np.clip(R.normal(0,.46),-1,1);env=max(.10*(1-u*u),float(np.max(lh*np.sqrt(np.maximum(0,1-((u-lu)/lw)**2)))))
             v=R.random()**.8;t=h*env;r=(.13+.15*R.random())*sm*h*(1.12-.55*v)*(.55+.6*env)+.004;e=b+r*.35+v*max(0,t-r*.8);x=a+u*w*.5;z=R.random()*r*.9*(1.2-v)
             C.append((x,e,r,z,b,lay))
             for k in range(9+3*lay):
@@ -145,8 +145,9 @@ def cloudset(seed,cover=1.0,sunaz=90*D):
     for lay,(num,b0,b1,w0,w1,h0,h1) in enumerate([(26,.030,.055,.16,.40,.030,.075),(12,.075,.12,.34,.70,.13,.26),(6,.16,.24,.60,1.0,.26,.44)]):
         for i in range(int(num*cover)):
             a=(i+R.uniform(-.32,.32))*2*np.pi/int(num*cover)-np.pi
-            if lay==2 and abs(np.angle(np.exp(1j*(a-sunaz))))<.20: continue # keep the sun itself open
-            one(a,R.uniform(b0,b1),R.uniform(w0,w1),R.uniform(h0,h1),lay)
+            b,w,h=R.uniform(b0,b1),R.uniform(w0,w1),R.uniform(h0,h1)
+            if lay and abs(np.angle(np.exp(1j*(a-sunaz))))<w*.5+.05: continue # big clouds leave a gap for the sun; low far ones may pass in front of it
+            one(a,b,w,h,lay)
     return np.array(C)
 @njit(cache=True,fastmath=True)
 def raster(C,lay,W,H,a0,a1,e0,e1,hb,bb):
@@ -195,11 +196,67 @@ def shade(out,hb,bb,P,L,W,H,a0,a1,e0,e1,lay):
                 shd=(L[6,k]+(L[7,k]-L[6,k])*(.5+.5*ny))*(.80+.32*hh)
                 v=shd+(L[5,k]*(1+.45*near)-shd)*li+L[4,k]*rim*near*P[4]*1.1+L[4,k]*near*near*(1-hh)*.16*P[4]
                 g=L[2,k]+(L[3,k]-L[2,k])*near;v=v+(g*1.02-v)*hz;out[y,x,k]=out[y,x,k]+(v-out[y,x,k])*A
+@njit(cache=True,fastmath=True)
+def smp(b,y,x):
+    H,W=b.shape;x=min(W-1.001,max(0.,x));y=min(H-1.001,max(0.,y));i=int(y);j=int(x);u=x-j;v=y-i
+    return (b[i,j]*(1-u)+b[i,j+1]*u)*(1-v)+(b[i+1,j]*(1-u)+b[i+1,j+1]*u)*v
+@njit(cache=True,fastmath=True)
+def bil(x,y,z,s): # billowy noise, round lumps with soft creases
+    a=.5;r=0.;t=0.
+    for i in range(4):
+        r+=a*(1-abs(2*vn(x,y,z,s+i)-1));t+=a;a*=.52;x=x*2.07+3.1;y=y*2.07+1.7;z=z*2.07+5.3
+    return r/t
+@njit(parallel=True,cache=True,fastmath=True)
+def vol(hb,bb,P,L,W,H,a0,a1,e0,e1,lay,Tb,Cb): # marches through soft cloud bodies; light fades and scatters inside them
+    sx=(a1-a0)/W;sy=(e1-e0)/H;sa,se=P[0],P[1];sd=np.array([np.cos(se)*np.cos(sa),np.sin(se),np.cos(se)*np.sin(sa)]);sc=(.020,.048,.085)[lay];f=(46.,21.,12.5)[lay];hz_=(.52,.24,.08)[lay];N=20
+    for y in prange(H):
+        e=e1-(y+.5)*sy
+        if e<.002: continue
+        ce=np.cos(e);dy=np.sin(e)
+        for x in range(W):
+            h=hb[y,x]
+            if h<=.0004: continue
+            ph=a0+(x+.5)*sx;ax,az=np.cos(ph),np.sin(ph);b=bb[y,x];dt=ax*ce*sd[0]+dy*sd[1]+az*ce*sd[2];ang=np.arccos(min(1.0,max(-1.0,dt)));near=ss(1.9,.10,ang)
+            da=np.arctan2(np.sin(sa-ph),np.cos(sa-ph));lx=np.sin(da)*.95;ly=np.sin(se)*1.2+.40;lz=-np.cos(da)*.55+.10;ll=1/np.sqrt(lx*lx+ly*ly+lz*lz);lx*=ll;ly*=ll;lz*=ll
+            zm=h*1.05;dz=2*zm/N;T=1.;c0=0.;c1=0.;up=0.
+            px=ax*f;pw=az*f;bot=ss(b-.012-.02*lay,b+.03+.05*lay,e+.05*sc/.085*(vn(px*1.3,e*f,pw*1.3,9)-.5))
+            for i in range(N):
+                z=zm-(i+.5)*dz;base=min(1.,(h-abs(z))/(sc*.95))*bot
+                if base<=0: continue
+                n=bil(px+z*f*.5,e*f*1.05,pw+z*f,40+lay);r=base-(1-n)*1.30*(1.12-.58*base)
+                if r<=0: continue
+                r=min(1.,r*2.3);tau=0.;st=0.
+                for k in range(5):
+                    st+=sc*(.10,.22,.40,.75,1.3)[k];q=smp(hb,y-ly*st/sy,x+lx*st/sx)-abs(z+lz*st)
+                    if q>0: tau+=min(1.,q/sc)*(.12,.18,.32,.58,.9)[k]
+                tau=tau*.75+r*.18
+                lit=.66*np.exp(-tau*3.6)+.34*np.exp(-tau*.85);a=1-np.exp(-r*dz/sc*7.5)
+                fw=1+near*near*1.9*np.exp(-tau*1.6) # silver lining toward the sun
+                c0+=T*a*lit*fw;c1+=T*a*(.62+.38*min(1.,max(0.,(e-b)/(sc*3.2))))*(1-.35*lit);up+=T*a;T*=1-a
+                if T<.012: T=0.;break
+            if up<=0: continue
+            hz=hz_+(1-hz_)*ss(.13,.0,e)*.62
+            for k in range(3):
+                shd=L[6,k]*.45+L[7,k]*.55;v=c0*L[5,k]*1.04*(1+.22*near)+c1*shd*.80+c0*L[4,k]*near*near*.30*P[4]
+                g=(L[2,k]+(L[3,k]-L[2,k])*near)*1.02*up;Cb[y,x,k]=v+(g-v)*hz
+            Tb[y,x]=T if up>0 else 1.
+def blur(a,r):
+    k=np.exp(-.5*(np.arange(-3*r,3*r+1)/r)**2) if r>0 else np.ones(1);k/=k.sum()
+    for ax in(0,1): a=np.apply_along_axis(lambda v:np.convolve(np.pad(v,len(k)//2,'edge'),k,'valid'),ax,a)
+    return a
 SEED={'dawn':11,'day':5,'gold':8,'dusk':21,'night':3}
 def paint(w,h,pre,a0=-np.pi,a1=np.pi,e0=-np.pi/2,e1=np.pi/2,seed=None):
     P,L=PRE[pre];im=np.zeros((h,w,3));P=np.array(P,float);L=np.array(L);bake(w,h,P,L,im,a0,a1,e0,e1);C=cloudset(seed or SEED[pre])
+    q=max(1,round((a1-a0)/w<.0009 and 2 or 1));cw,ch=w//q,h//q;sx=(a1-a0)/cw
     for lay in range(3):
-        hb=np.zeros((h,w),np.float32);bb=np.zeros((h,w),np.float32);raster(C,lay,w,h,a0,a1,e0,e1,hb,bb);shade(im,hb,bb,P,L,w,h,a0,a1,e0,e1,lay)
+        hb=np.zeros((ch,cw),np.float32);bb=np.zeros((ch,cw),np.float32);raster(C,lay,cw,ch,a0,a1,e0,e1,hb,bb)
+        r=max(1,int((.0024,.0055,.0095)[lay]/sx));m=blur((hb>0).astype(np.float64),r);bs=blur(bb.astype(np.float64),r)/np.maximum(m,1e-3);hs=blur(hb.astype(np.float64),r)*1.05
+        Tb=np.ones((ch,cw));Cb=np.zeros((ch,cw,3));vol(hs,bs,P,L,cw,ch,a0,a1,e0,e1,lay,Tb,Cb)
+        if q>1:
+            import PIL.Image as I
+            up=lambda c:np.asarray(I.fromarray(c.astype(np.float32)).resize((w,h),I.BICUBIC),dtype=np.float64)
+            Tb=np.clip(up(Tb),0,1);Cb=np.maximum(0,np.stack([up(Cb[...,k]) for k in range(3)],-1))
+        im=im*Tb[...,None]+Cb
     return im
 if __name__=='__main__':
     out='game/hdr';import json

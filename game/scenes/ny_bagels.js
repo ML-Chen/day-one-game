@@ -2,7 +2,7 @@
 import {loadCity} from '/lib/city.js';import * as C from '/lib/people.js';import * as N from '/lib/nyset.js';import * as P from '/lib/props.js';import {pigeon} from '/lib/pigeon.js';import {romance,birds,petals} from '/lib/romance.js';
 export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
  const cam=(q.p||'538,1.45,359').split(',').map(Number),l=(q.l||'470,9.5,414').split(',').map(Number);
- await romance(ctx,q.rom||'dawn',{sunAz:+(q.az||150),win:q.win||null,size:38,target:[525,0,370],el:+(q.el||30)});
+ await romance(ctx,q.rom||'dawn',{sunAz:+(q.az||62),win:q.win||'bagel',size:38,target:[525,0,370],el:+(q.el||27)});
  await loadCity(ctx,{night:.15,lit:.4});const st=N.stage(scene,cam,l),{at,put}=st;const G=.15;
  const pile=P.bagelPile(400,{seed:3,radius:1.35});pile.scale.set(1.75,2.5,1.75);put(pile,5.0,.1,0,.4);const top=(pile.userData.height||.8)*2.5;
  const king=pigeon({res:90});put(king,5.0,.1,top-.05,Math.PI*.8);

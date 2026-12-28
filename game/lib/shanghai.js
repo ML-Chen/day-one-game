@@ -257,7 +257,7 @@ uniform sampler2D tR;uniform mat4 rvp;uniform vec3 rcam;varying vec3 vWP;float w
   .replace('#include <color_fragment>',`#include <color_fragment>
 {vec2 p=vWP.xz;float n=fb(p*.85+4.);float m=${mask};float lum=dot(diffuseColor.rgb,vec3(.33));wetK=smoothstep(.50,.62,n+m);poolK=smoothstep(.60,.655,n+m+(.18-lum)*.12);diffuseColor.rgb*=mix(1.,.42,wetK)*(.82+.36*fb(p*.5+20.));diffuseColor.rgb*=mix(vec3(1.),vec3(1.04,1.,.93),.8);}`)
   .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-roughnessFactor=mix(max(roughnessFactor,.55),.22,wetK*.8);roughnessFactor=mix(roughnessFactor,.06,poolK);`)
+roughnessFactor=mix(max(roughnessFactor,.55),.22,wetK*.8);roughnessFactor=mix(roughnessFactor,.24,poolK);`)
   .replace('#include <opaque_fragment>',`{vec3 V=normalize(vWP-rcam);vec2 r=(vec2(vn(vWP.xz*9.),vn(vWP.xz*9.+31.))-.5)*mix(.035,.006,poolK);vec3 n=normalize(vec3(r.x,1.,r.y));vec3 acc=vec3(0.);for(int i=0;i<6;i++){float a=float(i)*2.4;vec3 nn=normalize(n+vec3(cos(a),0.,sin(a))*mix(.03,.004,poolK)*sqrt(float(i)/6.));vec3 d=reflect(V,nn);d.y=abs(d.y)+.001;vec4 c=rvp*vec4(d,0.);acc+=min(texture2D(tR,clamp(c.xy/c.w*.5+.5,.002,.998)).rgb,vec3(12.));}acc/=6.;float F=.03+.97*pow(1.-max(dot(n,-V),0.),4.);outgoingLight=mix(outgoingLight,acc,F*max(poolK,wetK*.45));}
 #include <opaque_fragment>`);};return mat;}
 // grey brick with red courses, soot, lime wash remnants. red=1 swaps the scheme
@@ -265,7 +265,7 @@ export function laneBrick(map,{red=0,bands=[[3.0,3.22],[4.05,4.3],[6.55,6.8]],wa
   s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>\nvarying vec3 vWP;${NOISE}`).replace('#include <color_fragment>',`#include <color_fragment>
 {vec3 k=diffuseColor.rgb;float l=dot(k,vec3(.4,.4,.2));float r=${red.toFixed(1)};${bands.map(b=>`r=mix(r,${(1-red).toFixed(1)},step(${b[0].toFixed(2)},vWP.y)*step(vWP.y,${b[1].toFixed(2)}));`).join('')}
 vec3 gr=pow(vec3(l*1.5),vec3(1.25))*vec3(.90,.96,1.)*.62;vec3 rd=mix(vec3(l),k,.72)*vec3(.80,.62,.58);k=mix(gr,rd,r);vec2 q=vec2(vWP.z+vWP.x,vWP.y);float g=fb(q*vec2(.9,.35)+3.);float st=fb(q*vec2(3.5,.25)+11.);
-k*=mix(1.,.55,smoothstep(.45,.75,g)*.8);k*=mix(1.,.72,smoothstep(.5,.75,st));k*=mix(.55,1.,smoothstep(0.,.9,vWP.y+.35*(g-.5)));float ws=smoothstep(.62-.3*${wash.toFixed(2)},.66-.3*${wash.toFixed(2)},fb(q*.7+31.))*${wash>0?'1.':'0.'};k=mix(k,vec3(.52,.49,.43)*(.6+.5*g),ws*.85);float moss=smoothstep(.7,.0,vWP.y)*smoothstep(.45,.65,fb(q*3.));k=mix(k,vec3(.10,.13,.05),moss*.5);diffuseColor.rgb=k;}`)
+k*=mix(1.,.55,smoothstep(.45,.75,g)*.8);k*=mix(1.,.72,smoothstep(.5,.75,st));k*=mix(.55,1.,smoothstep(0.,.9,vWP.y+.35*(g-.5)));float ws=smoothstep(.50-.3*${wash.toFixed(2)},.80-.3*${wash.toFixed(2)},fb(q*.7+31.)+.10*(fb(q*7.)-.5)+.12*(l-.3))*${wash>0?'1.':'0.'};k=mix(k,vec3(.52,.49,.43)*(.6+.5*g),ws*.6);float moss=smoothstep(.7,.0,vWP.y)*smoothstep(.45,.65,fb(q*3.));k=mix(k,vec3(.10,.13,.05),moss*.5);diffuseColor.rgb=k;}`)
  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.72);');};return map;}
 const cvs=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');f(x,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=16;return t;};
 export const canvasTex=cvs;

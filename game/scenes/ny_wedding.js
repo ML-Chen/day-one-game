@@ -1,8 +1,8 @@
 // Optional grown-up path: a small wedding on the pier, everyone the player ever helped in the crowd.
 import {loadCity,brooklynBridge} from '/lib/city.js';import * as C from '/lib/people.js';import * as N from '/lib/nyset.js';import * as P from '/lib/props.js';import {pigeon} from '/lib/pigeon.js';import {romance,birds,petals,motes} from '/lib/romance.js';
 export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
- const cam=(q.p||'1112,6.35,764').split(',').map(Number),l=(q.l||'838,62,318').split(',').map(Number),dy=cam[1]-1.6;
- await romance(ctx,q.rom||'gold',{sunAz:+(q.az||302),win:q.win||null,size:300,res:8192,target:[1040,0,640],el:14});
+ const cam=(q.p||'1108.6,6.2,758.4').split(',').map(Number),l=(q.l||'838,62,318').split(',').map(Number),dy=cam[1]-1.6;
+ await romance(ctx,q.rom||'gold',{sunAz:+(q.az||302),win:q.win||'wed',size:300,res:8192,target:[1040,0,640],el:14});
  await loadCity(ctx,{night:.5,lit:.36});scene.add(brooklynBridge());await N.water(ctx,{ds:4,ws:8,color:0x1b3f6b,sun:0xffa860,res:1400});const st=N.stage(scene,cam,l),{at,put}=st;
  const deck=new THREE.Group(),wd=await ctx.pbr('wood_floor_deck',1,{metalness:0,color:0xb8ab9a});for(const t of[wd.map,wd.normalMap,wd.roughnessMap])t.repeat.set(6,4);wd.roughnessMap=wd.metalnessMap=null;wd.roughness=.82;N.add(deck,new THREE.BoxGeometry(34,.3,18),wd,0,-.15,6.6);const R=N.M(0xf4f1ea,.35);for(let x=-16;x<=16;x+=1.6)N.add(deck,new THREE.CylinderGeometry(.034,.038,1.0,14),R,x,.5,15.3);for(const y of[.25,.5,.75])N.add(deck,new THREE.CylinderGeometry(.012,.012,34,8),R,0,y,15.3,0,0,Math.PI/2);N.add(deck,N.rb(34,.06,.13,.025),N.M(0xb98246,.45),0,1.02,15.3);
  const cp=new THREE.Mesh(new THREE.PlaneGeometry(1.7,13).rotateX(-Math.PI/2),N.M(0xfbf3e8,.9));cp.position.set(0,.012,5.6);cp.receiveShadow=true;deck.add(cp);put(deck,0,0,dy);
@@ -13,7 +13,8 @@ export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
  const a1=C.CAST.playerAdult?C.CAST.playerAdult({outfit:'wedding'}):C.CAST.player({height:1.74,top:{type:'suit',color:0xf3ead8,color2:0xffffff,tie:false},bottom:{type:'pants',color:0xf3ead8},accessories:[],biscuit:false,shoes:{type:'dress',color:0x6b4a34}}),a2=C.CAST.partner?C.CAST.partner({outfit:'wedding'}):C.CAST.friend({height:1.68,top:{type:'dress',color:0xffffff},accessories:[]});
  C.pose(a1,'hold');put(a1,8.75,-.42,dy,-Math.PI*.5+.35-Math.PI*0);C.pose(a2,'hold');put(a2,8.75,.42,dy,Math.PI*.5-.35);a1.rotation.y=st.face-Math.PI*.5+.45;a2.rotation.y=st.face+Math.PI*.5-.45;
  const who=['sal','neighbor','captain','teacher','doorman','dentist','auntieFang','nurse','lawyer','doctor'];let k=0;for(const row of[0,1,2])for(const s of[-1,1])for(const j of[0,1]){const n=who[k%who.length],p=k<who.length&&C.CAST[n]?C.CAST[n]():C.randomPerson(200+k*13);k++;C.pose(p,['cheer','stand','cheer','wave','stand','cheer'][k%6]);put(p,4.6+row*1.35,s*(1.45+j*.85+row*.12),dy,-s*.32);}
- const rb=P.deliveryBot({color:0xf6c7d2});put(rb,6.6,.0,dy,Math.PI);const cat=P.cat({color:'tuxedo',pose:'sit'});put(cat,5.4,-.75,dy,.4);
+ {const kd=(C.CAST.kidSibling||C.CAST.kid||C.CAST.friend)({outfit:'wedding'});C.pose(kd,'hold');put(kd,6.9,.0,dy,0);const cu=N.rb(.24,.07,.2,.03);const m=new THREE.Mesh(cu,N.M(0xf7d7de,.8));put(m,7.17,0,dy+.70,0);m.castShadow=true;for(const s of[-.035,.035]){const r=new THREE.Mesh(new THREE.TorusGeometry(.022,.005,10,28).rotateX(Math.PI/2),N.M(0xffc94a,.2,{metalness:1}));put(r,7.17,s,dy+.745,0);}}
+ const cat=P.cat({color:'tuxedo',pose:'sit'});put(cat,5.4,-.75,dy,.4);
  for(let i=0;i<4;i++)N.bulbs(scene,at(3+i*3.2,-7.5,dy+3.9),at(4.2+i*3.2,7.5,dy+3.9),{n:26,sag:.8,I:5});for(const[a,b]of[[3,-7.5],[3,7.5],[14.5,-7.5],[14.5,7.5]]){const pl=new THREE.Mesh(new THREE.CylinderGeometry(.04,.05,4,12),N.M(0xf4f1ea,.5));pl.position.copy(at(a,b,dy+2));scene.add(pl);}
  petals(scene,cam,[l[0],cam[1]+6,l[2]],{n:320,near:2,far:17,size:.05});birds(scene,at(40,-14,26),{n:16,span:1.3,spread:[34,12,22],dir:st.face-1.2,color:0xffeee2});
  const camera=new THREE.PerspectiveCamera(+(q.f||46),1,.1,14000);camera.position.set(...cam);camera.lookAt(...l);ctx.look.aoRadius=.8;if(q.ex)ctx.look.exposure=+q.ex;return {camera};}

@@ -4,8 +4,8 @@ const PLAY='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3l12 7-12 7z
 const btn=(a,w)=>a?`<button class="play" data-a="${a}" aria-label="Play ${w}">${PLAY}</button>`:'';
 const frame=f=>`<figure class="${f.big?'big':''}" id="f-${f.img}"><div class="pic ${f.b.length?'has':''}"><img src="img/${f.img}.jpg" alt="${f.alt}" loading="lazy" width="1600" height="900">${f.b.map(b=>`<div class="say" style="left:${b.x}%;top:${b.y}%">${btn(b.a,b.w)}<span><b>${b.w}</b><span${b.zh?' lang="zh-CN"':''}>${b.s}</span></span></div>`).join('')}</div><figcaption><h3>${f.t}</h3><p>${f.p}</p></figcaption></figure>`;
 $('#frames').innerHTML=FRAMES.map(frame).join('');$('#fam').innerHTML=FAMILY.map(frame).join('');
-document.querySelectorAll('figure img').forEach(i=>i.onerror=()=>i.closest('figure').remove()); // scenes still being built are left out
-$('nav').innerHTML=[['story','Storyboard'],['day','A day'],['homework','Homework games'],['sports','Sports'],['chinese','Chinese'],['jobs','Jobs'],['chores','Taxes and visas'],['money','Money'],['family','Family'],['world','2032 to 2040'],['look','Graphics'],['cities','Cities'],['build','Build plan']].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('');
+document.querySelectorAll('figure img').forEach(i=>i.onerror=()=>i.closest('.pic').remove()); // a scene still being built shows its text only
+$('nav').innerHTML=[['story','Storyboard'],['day','A day'],['homework','Homework games'],['sports','Sports'],['friends','Multiplayer'],['chinese','Chinese'],['jobs','Jobs'],['chores','Taxes and visas'],['money','Money'],['family','Family'],['world','2032 to 2040'],['look','Graphics'],['cities','Cities'],['build','Build plan']].map(([i,t])=>`<a href="#${i}">${t}</a>`).join('');
 $('#loop').innerHTML=LOOP.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
 $('#toys').innerHTML=TOYS.map(t=>`<div class="toy"><div class="box"><img src="img/toy_${t.f}.jpg" alt="" loading="lazy"><button class="go" data-f="${t.f}" aria-label="Play ${t.t}"><span>Play</span></button></div><h3>${t.t}</h3><p>${t.p}</p></div>`).join('');
 $('#drill').innerHTML=DRILL.map(d=>`<div class="line ${d.w==='You'?'repeat':''}">${btn(d.a,d.w)||'<span class="no"></span>'}<span><b>${d.w==='You'?'You repeat':d.w}</b>${d.zh?`<span lang="zh-CN">${d.zh}</span>`:''}${d.en}</span></div>`).join('');
@@ -13,7 +13,7 @@ const row=r=>'<tr>'+r.map(c=>`<td>${c}</td>`).join('')+'</tr>';
 $('#jobrows').innerHTML=JOBS.map(row).join('');$('#tiers').innerHTML=TIERS.map(row).join('');$('#cityrows').innerHTML=CITIES.map(row).join('');
 $('#prices').innerHTML=PRICES.map(([a,b])=>`<div class="price"><span>${a}</span><b>${b}</b></div>`).join('');
 $('#sportlist').innerHTML=SPORTS.map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
-$('#clues').innerHTML=CLUES.map(c=>`<li>${c}</li>`).join('');$('#open').innerHTML=OPEN.map(c=>`<li>${c}</li>`).join('');
+$('#friendlist').innerHTML=FRIENDS.map(c=>`<li>${c}</li>`).join('');$('#clues').innerHTML=CLUES.map(c=>`<li>${c}</li>`).join('');$('#open').innerHTML=OPEN.map(c=>`<li>${c}</li>`).join('');
 // one sound at a time
 let au=null,cur=null;const stop=()=>{if(au){au.pause();au=null}if(cur){cur.innerHTML=PLAY;cur=null}};
 document.addEventListener('click',e=>{const b=e.target.closest('.play');if(!b)return;const same=b===cur;stop();if(same)return;cur=b;b.innerHTML=STOP;au=new Audio(`audio/${b.dataset.a}.mp3`);au.onended=au.onerror=stop;au.play().catch(stop)});

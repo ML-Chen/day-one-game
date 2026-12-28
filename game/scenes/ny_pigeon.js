@@ -2,7 +2,7 @@ import {loadCity,brooklynBridge} from '/lib/city.js';import {pigeon} from '/lib/
 export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
  await romance(ctx,q.rom||'day',{sunAz:+(q.az||245),win:'pigeon',size:75,res:4096,target:[655,0,305],el:+(q.el||38)});
  const pp0=(q.pp||'661,0,313').split(',').map(Number);await loadCity(ctx,{night:0,noTrees:[[pp0[0],pp0[2],17],[(pp0[0]+692)/2,(pp0[2]+349)/2,16]]});
- const P=pigeon({buckle:+(q.b||.85),shock:1,res:190});P.scale.setScalar(+(q.s||58));const pp=(q.pp||'661,0,313').split(',').map(Number);P.position.set(pp[0],.05,pp[2]);P.rotation.y=+(q.pr||.55);scene.add(P);
+ const P=pigeon({buckle:+(q.b||.85),shock:1,res:190});P.scale.setScalar(+(q.s||58));const pp=(q.pp||'661,0,313').split(',').map(Number);P.position.set(pp[0],.05,pp[2]);P.rotation.y=+(q.pr||1.2);scene.add(P);
  const cam=(q.p||'692,1.7,349').split(',').map(Number),l=(q.l||'655,9.2,307').split(',').map(Number);
  // people: spread in the plaza in front of the camera, some run, some film, some cheer
  const dir=new THREE.Vector3(l[0]-cam[0],0,l[2]-cam[2]).normalize(),side=new THREE.Vector3(-dir.z,0,dir.x),at=(d,s)=>new THREE.Vector3(cam[0],0,cam[2]).addScaledVector(dir,d).addScaledVector(side,s);

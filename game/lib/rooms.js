@@ -46,7 +46,7 @@ export class Rig{
     if(this.sun){this.sunL=dl(this.sunRes);this.sunL.shadow.normalBias=.012;}
     this.skyL=[];if(this.sky)for(let i=0;i<(this.sky.k??2);i++)this.skyL.push(dl(this.skyRes));
     this.ambL=[];if(this.amb)for(let i=0;i<(this.amb.k??2);i++){const l=dl(this.skyRes);l.shadow.camera.userData.amb=true;this.ambL.push(l);}
-    this.lampL=this.lamps.map(L=>{const l=sl(L.res||1024,L.angle??1);l.penumbra=L.penumbra??1;l.shadow.normalBias=.012;return l;});
+    this.lampL=this.lamps.map(L=>{const l=sl(L.res||1024,L.angle??1);l.penumbra=L.penumbra??1;l.decay=L.decay??2;if(L.map)l.map=L.map;l.shadow.normalBias=.012;return l;});
     this.vplL=[];for(let i=0;i<this.vpl;i++)this.vplL.push(sl(512,1.38));
     this.ray=new THREE.Raycaster();this.r=rng(7);this.nVpl=0;
   }
@@ -170,6 +170,17 @@ export function books(n,seed,{h=.24,colors=[0xb5533c,0x3c6e8f,0xe0b050,0x4d7a53,
 export function paperStack(n,m,w=.21,d=.297,seed=3){const r=rng(seed),g=new THREE.Group();for(let i=0;i<n;i++){const p=box(w,.0012,d,m,(r()-.5)*.012,.0006+i*.0014,(r()-.5)*.012,(r()-.5)*.1);g.add(p);}return g;}
 // Soft cloth lump (laundry, blanket): a sphere-ish or sheet surface displaced by folds
 export function clothSheet(w,d,fn,m,{sx=60,sz=60}={}){const g=new THREE.PlaneGeometry(w,d,sx,sz).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const q=fn(p.getX(i)/w+.5,p.getZ(i)/d+.5,p.getX(i),p.getZ(i));p.setXYZ(i,q[0],q[1],q[2]);}g.computeVertexNormals();const o=mesh(g,m);m.side=2;return o;}
+
+// ---------- swim kit: wraps a cap and goggles around any head by casting rays at it
+export function swimKit(person,{cap=0x1f6b45,stripe=0xf2c14a,lens=0x2b8f9c,goggles='up'}={}){const J=person.userData.joints;if(!J?.head)return;person.updateMatrixWorld(true);const hs=[];person.traverse(o=>{if(o.isMesh)hs.push(o);});const inv=J.head.matrixWorld.clone().invert(),sc=J.head.getWorldScale(new THREE.Vector3()).x,C=V(0,.118,-.004),ray=new THREE.Raycaster();
+  const surf=(d,off)=>{const D=d.clone().normalize(),o=C.clone().addScaledVector(D,.32).applyMatrix4(J.head.matrixWorld),dir=D.clone().transformDirection(J.head.matrixWorld).negate();ray.set(o,dir);ray.far=.32*sc;const h=ray.intersectObjects(hs,false)[0];const p=h?h.point.clone().applyMatrix4(inv):C.clone().addScaledVector(D,.105);const l=Math.min(.16,Math.max(.085,p.clone().sub(C).length()));return C.clone().addScaledVector(D,l+off);};
+  const nu=56,nv=18,tilt=-.36,pos=[],col=[],idx=[],c1=new THREE.Color(cap),c2=new THREE.Color(stripe),ax=V(0,Math.cos(tilt),Math.sin(tilt));const q=new THREE.Quaternion().setFromUnitVectors(V(0,1,0),ax);const grid=[];
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const t=j/nv*1.50,a=i/nu*Math.PI*2;grid.push(surf(V(Math.sin(t)*Math.sin(a),Math.cos(t),Math.sin(t)*Math.cos(a)).applyQuaternion(q),.0045));}
+  for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const k=j*(nu+1)+i,g=grid[k].clone();if(j>0&&j<nv){const a=grid[k-nu-1],b=grid[k+nu+1],c=grid[j*(nu+1)+(i+nu-1)%nu],d=grid[j*(nu+1)+(i+1)%nu];g.multiplyScalar(2).add(a).add(b).add(c).add(d).multiplyScalar(1/6);}pos.push(g.x,g.y,g.z);const c=(Math.abs(g.x)<.011||(Math.abs(g.x)>.018&&Math.abs(g.x)<.023))?c2:c1;col.push(c.r,c.g,c.b);if(j<nv&&i<nu)idx.push(k,k+nu+1,k+1,k+1,k+nu+1,k+nu+2);}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('color',new THREE.Float32BufferAttribute(col,3));G.setIndex(idx);G.computeVertexNormals();const add=o=>{o.castShadow=o.receiveShadow=true;J.head.add(o);return o;};add(new THREE.Mesh(G,new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.32,clearcoat:.5,clearcoatRoughness:.25,side:2})));
+  const el=goggles==='up'?.80:.02,band=[];const lm=new THREE.MeshPhysicalMaterial({color:lens,roughness:.06,metalness:.35,clearcoat:1}),rm=mat(0x16181b,.45);for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,e=el*Math.cos(a)*(Math.cos(a)>0?1:.35);band.push(surf(V(Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)),.008));}add(tube(band,.0042,rm,80,8,true));
+  for(const k of[-1,1]){const d=V(k*Math.sin(.30)*Math.cos(el),Math.sin(el),Math.cos(.30)*Math.cos(el)),p=surf(d,.012),g=new THREE.Group();g.position.copy(p);g.quaternion.setFromUnitVectors(V(0,0,1),d.clone().normalize());g.add(sph(1,rm,0,0,0,[.031,.0215,.013],24),sph(1,lm,0,0,.006,[.025,.0165,.0115],24));J.head.add(sh(g));}
+  add(between(surf(V(-.05,Math.tan(el),1),.014),surf(V(.05,Math.tan(el),1),.014),.003,rm));}
 
 // ---------- models ----------
 const GL=new GLTFLoader(),mcache={};
