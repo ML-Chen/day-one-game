@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Day One shots</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/","@pixiv/three-vrm":"/node_modules/@pixiv/three-vrm/lib/three-vrm.module.min.js"}}</script>
+</head><body><script type="module">
+import {start} from '/lib/engine.js';
+const q=Object.fromEntries(new URLSearchParams(location.search));
+try{ const m=await import(`/scenes/${q.scene}.js`); await start(m,q); window.__ready=true; }
+catch(e){ console.error('FAIL',e.stack||e); window.__fail=String(e.stack||e); }
+</script></body></html>

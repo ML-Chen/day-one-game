@@ -1,0 +1,10 @@
+// people-only studio. q.who2=comma list, q.f=close for head shots
+import * as A from '/lib/anime.js';
+export async function build(ctx){const {THREE,scene,q}=ctx;await A.ready(ctx);
+ await ctx.setSky(q.sky||'kloofendal_48d_partly_cloudy_puresky',{sunAz:+(q.az||145),shadowSize:+(q.ss||4),shadowRes:4096,sunIntensity:+(q.sun||4),envIntensity:+(q.env||1),background:false,target:[0,.8,0]});scene.background=new THREE.Color(0x9fb3c6);
+ const g=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0xb9c0c8,roughness:1}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
+ const names=(q.c||'player,friend,sal').split(','),poses=(q.po||'').split(','),cols=+(q.cols||names.length),gap=+(q.gap||.95),rowd=+(q.rowd||1.1);const cw=q.close?+(q.close):0;
+ names.forEach((n,i)=>{const p=/^\d+$/.test(n)?A.randomPerson(+n):A.CAST[n]();const r=Math.floor(i/cols),k=i%cols;A.pose(p,poses[i]||poses[0]||'stand',1,.12+i*.07);p.position.set((k-(Math.min(cols,names.length)-1)/2)*gap,q.stack?(Math.ceil(names.length/cols)-1-r)*2:0,q.stack?0:-r*rowd);if(q.ry)p.rotation.y=+q.ry;if(cw){const R=Math.ceil(names.length/cols)-1-r;p.position.y=-(p.userData.opts.height*.915)+R*.44;p.position.z=-R*.5}scene.add(p);if(q.look)A.lookAtPoint(p,new THREE.Vector3(...q.look.split(',').map(Number)))});
+ if(cw)g.position.y=-3;if(q.stack)for(let r=1;r<Math.ceil(names.length/cols);r++){const w=new THREE.Mesh(new THREE.BoxGeometry(12,.04,1.2),g.material);w.position.y=r*2-.02;w.receiveShadow=true;scene.add(w)}
+ const camera=new THREE.PerspectiveCamera(+(q.fov||24),1,.05,200);const w=(Math.min(cols,names.length)-1)*gap+(cw?.42:1.0),asp=ctx.W/ctx.H,f=Math.tan((+(q.fov||24))*Math.PI/360);const RR=Math.ceil(names.length/cols);const hN=cw?.46*RR:+(q.hh||2.05);const d=Math.max(hN/2/f,w/2/f/asp);const y=cw?(RR-1)*.22:+(q.y||.90);camera.position.set(+(q.cx||0),y+(cw?0:+(q.dy||.15)),d);camera.lookAt(0,y,0);
+ const L=ctx.look;L.aoRadius=.12;L.ao=.6;L.exposure=+(q.ex||.9);L.fog.density=0;L.bloom=0;return {camera};}

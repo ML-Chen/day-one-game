@@ -1,0 +1,20 @@
+// The rooftop the player's first key opens. Golden hour over the real skyline.
+import {loadCity} from '/lib/city.js';import * as C from '/lib/people.js';import * as N from '/lib/nyset.js';import {pigeon} from '/lib/pigeon.js';import {romance,birds,petals,motes} from '/lib/romance.js';import * as G from '/lib/green.js';
+export async function build(ctx){const {THREE,scene,q}=ctx;await C.ready(ctx);
+ const cam=(q.p||'428,95.3,64').split(',').map(Number),l=(q.l||'-100,146,42').split(',').map(Number),dy=cam[1]-1.9;
+ await romance(ctx,q.rom||'gold',{sunAz:+(q.az||283),win:'roof',size:330,res:8192,target:[250,20,60],el:+(q.el||13)});
+ await loadCity(ctx,{night:.22,lit:.3});const st=N.stage(scene,cam,l),{at,put}=st;const g=new THREE.Group();
+ const br=await ctx.pbr('red_brick_03',1,{metalness:0});for(const t of[br.map,br.normalMap,br.roughnessMap])t.repeat.set(8,.55);const dk=await ctx.pbr('wood_floor_deck',1,{metalness:0,color:0xffe6c8});for(const t of[dk.map,dk.normalMap,dk.roughnessMap])t.repeat.set(6,3);
+ dk.roughnessMap=dk.metalnessMap=null;dk.roughness=.82;N.add(g,new THREE.BoxGeometry(30,.4,15),dk,0,-.2,4.2);N.add(g,new THREE.BoxGeometry(30,1.0,.34),br,0,.5,11.6);N.add(g,N.rb(30.2,.09,.46,.02),N.M(0xcfc6b6,.7),0,1.04,11.6);
+ // water tank close on the right
+ const tk=new THREE.Group(),wd=N.M(0x8a5a36,.8),st2=N.M(0x3a3230,.7,{metalness:.3});for(let i=0;i<44;i++){const a=i/44*6.283,s=N.add(tk,new THREE.BoxGeometry(.262,3.3,.05),N.M(new THREE.Color().setHSL(.065,.42,.27+.07*Math.sin(i*7.3)*Math.cos(i*2.1)),.85),Math.sin(a)*1.8,3.95,Math.cos(a)*1.8);s.rotation.y=a;}N.add(tk,new THREE.CylinderGeometry(1.79,1.79,3.2,44),N.M(0x4b3020,.9),0,3.95,0);for(const y of[2.6,3.3,4.0,4.7,5.3])N.add(tk,new THREE.TorusGeometry(1.835,.02,8,90),st2,0,y,0,Math.PI/2);N.add(tk,new THREE.ConeGeometry(2.05,1.15,44),N.M(0x5c4a40,.75),0,6.17,0);for(const x of[-1.2,1.2])for(const z of[-1.2,1.2])N.add(tk,new THREE.BoxGeometry(.15,2.3,.15),st2,x,1.15,z);N.add(tk,new THREE.BoxGeometry(3.4,.14,3.4),wd,0,2.27,0);for(const s of[-1,1]){N.add(tk,new THREE.BoxGeometry(.06,3.1,.06),st2,0,1.2,1.2*s,0,0,.85);N.add(tk,new THREE.BoxGeometry(.06,3.1,.06),st2,0,1.2,1.2*s,0,0,-.85);}g.add(tk);tk.position.set(-6.6,0,9.3); // stage group: +x is screen left after facing, see put()
+ st.put(g,0,0,dy);
+ const me=C.CAST.player();C.pose(me,q.po||'stand');put(me,+(q.md||3.9),+(q.ms||-1.2),dy,.12);C.lookAtPoint(me,new THREE.Vector3(-300,120,-150));const fr=C.CAST.friend();C.pose(fr,'point');put(fr,+(q.md||3.9)+.2,+(q.ms||-1.2)+1.05,dy,-.25);C.lookAtPoint(fr,new THREE.Vector3(-354,300,-244));
+ const nb=C.CAST.neighbor&&C.CAST.neighbor();if(nb){C.pose(nb,'sit');const ch=N.chair(0xc8553d);put(ch,7.4,-3.9,dy,2.0);put(nb,7.4,-3.9,dy,2.0);}
+ for(const[b,r]of[[-3.1,1.9],[-2.7,-1.6],[.9,.4],[2.2,-2.2]])put(pigeon({res:80}),11.55,b,dy+1.085,r);
+ for(let i=0;i<8;i++){const w=G.windowBox(1.55,{seed:i+2});w.position.y=0;put(w,11.36,-8.4+i*1.72+(i>3?1.9:0),dy+.80,Math.PI);}
+ {const v=G.ivy(3.4,1.05,{seed:4});put(v,11.40,2.9,dy+.05,Math.PI);}
+ petals(scene,cam,l,{n:70,near:2,far:14,size:.04});motes(scene,cam,l,{n:70});birds(scene,at(60,16,dy+22),{n:22,span:1.1,spread:[40,12,24],dir:st.face-1,color:0xffe9dc});
+ for(let i=0;i<9;i++){const pot=new THREE.Group();N.add(pot,new THREE.CylinderGeometry(.2,.15,.32,28),N.M(0xb8623e,.85),0,.16,0);const r=N.rng(i+3);for(let k=0;k<46;k++){const a=r()*6.28,h=.25+r()*.5,le=N.add(pot,new THREE.SphereGeometry(.06+r()*.04,8,6),N.M(new THREE.Color().setHSL(.27+r()*.06,.5,.22+r()*.14),.8),Math.cos(a)*(.06+r()*.19),.3+h*.75,Math.sin(a)*(.06+r()*.19));le.scale.set(1,.45,1.5);le.rotation.set(r()*2,r()*6,r()*2);}for(let k=0;k<(i%2?7:3);k++){const a=r()*6.28;N.add(pot,new THREE.SphereGeometry(.05,12,10),N.M(i%2?0xd8412c:0xf2b632,.5),Math.cos(a)*.2,.45+r()*.35,Math.sin(a)*.2);}put(pot,10.9,-7.5+i*.72+(i>4?4.4:0),dy,i);}
+ for(let i=0;i<3;i++)N.bulbs(scene,at(3+i*3.6,-9,dy+3.5),at(4+i*3.2,6.6,dy+3.9),{n:22,sag:.75,I:4});
+ const camera=new THREE.PerspectiveCamera(+(q.f||50),1,.1,9000);camera.position.set(...cam);camera.lookAt(...l);const L=ctx.look;L.aoRadius=2.2;if(q.ex)L.exposure=+q.ex;return {camera};}

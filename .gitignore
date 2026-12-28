@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+game/tex/
+game/hdr/
+game/models/*/
+game/data/city.bin
+game/data/ground.bin

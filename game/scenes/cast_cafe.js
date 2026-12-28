@@ -1,0 +1,5 @@
+import * as P from '/lib/props.js';import * as C from '/lib/cast.js';
+export async function build(ctx){const {THREE,scene,q}=ctx;await ctx.setSky('qwantani_sunrise_puresky',{shadowSize:5,sunDir:[-.6,.7,.7],background:false,sunIntensity:2.4,envIntensity:.75});scene.background=new THREE.Color(0xc9b8a4);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshStandardMaterial({color:0x8a7f74,roughness:.9}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);ctx.look.fog.density=0;ctx.look.aoRadius=.06;ctx.look.exposure=.85;
+const put=(o,x,y,z,ry=0)=>{o.position.set(x,y,z);o.rotation.y=ry;scene.add(o);return o};put(P.table({type:'wood',w:1.7,d:.85}),0,0,0);const y=.745;put(P.laptop(),-.05,y,.02,.15);put(P.bagelPile(40),-.52,y,-.05);put(P.coffeeCup({type:'ceramic'}),.27,y,.20,-.4);put(P.coffeeCup(),.42,y,.05);put(P.paperBag({text:"SAL'S\nBAGELS",bagels:3}),.60,y,-.15,-.3);put(P.phone(),.24,y,.32,.3);put(P.bagel('everything'),-.32,y,.28);put(P.bagel('plain'),-.18,y,.33);put(P.tablet(),.62,y,.22,-.3);
+const cam=new THREE.PerspectiveCamera(30,1,.02,300);cam.position.set(.15,1.42,1.75);cam.lookAt(0,.80,0);return {camera:cam};}

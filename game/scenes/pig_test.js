@@ -1,0 +1,3 @@
+import {pigeon} from '/lib/pigeon.js';
+export async function build(ctx){const {THREE,scene,q}=ctx;await ctx.setSky('kloofendal_48d_partly_cloudy_puresky',{sunAz:140,shadowSize:.6,sunIntensity:4});const g=new THREE.Mesh(new THREE.PlaneGeometry(6,6),await ctx.pbr('concrete_floor_02',4,{metalness:0}));g.rotation.x=-Math.PI/2;g.receiveShadow=true;scene.add(g);
+ const a=pigeon({});a.position.x=-.17;a.rotation.y=-.6;const b=pigeon({buckle:.9,shock:1});b.position.x=.17;b.rotation.y=.35;scene.add(a,b);const camera=new THREE.PerspectiveCamera(30,1,.01,50);camera.position.set(0,.25,1.15);camera.lookAt(0,.16,0);ctx.look.aoRadius=.03;ctx.look.exposure=.95;ctx.look.fog.density=0;return {camera};}
