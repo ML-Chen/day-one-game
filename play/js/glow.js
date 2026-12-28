@@ -1,0 +1,54 @@
+// Everything that happens to the picture after the scene is drawn: soft glow around bright things, sun beams between the buildings, film curve, vignette.
+//   const glow=createGlow({renderer}); each frame glow.render(scene, camera) instead of renderer.render(scene, camera); glow.setQuality(0..5); glow.setSize() after a size change.
+// Cost at full quality, in picture-sized passes: scene resolve 1, beams 1/16 (16 reads), blur 1/16 (5), glow chain about 0.17 (4 to 8 reads), final pass 1 (3 reads).
+import * as THREE from 'three';import {U,FILM,CODEC} from './shade.js';
+const STEPS=[{aa:0,fx:1,n:3,beam:0},{aa:0,fx:1,n:4,beam:0},{aa:2,fx:0,n:4,beam:0},{aa:4,fx:0,n:5,beam:8},{aa:4,fx:0,n:5,beam:12},{aa:4,fx:0,n:5,beam:16}];
+let R=null,Q=4,q=STEPS[4],main=null,down=[],up=[],beam=null,W=0,H=0,ok=false,T=THREE.HalfFloatType,M={},broken=false;
+export const look={bloom:.05,beam:1,vig:.20,on:true};
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3));const tri=new THREE.Mesh(geo);tri.frustumCulled=false;const stage=new THREE.Scene();stage.add(tri);
+const VS=`varying vec2 v;void main(){v=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}`;
+const pass=(frag,uniforms)=>new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms,vertexShader:VS,defines:T===THREE.HalfFloatType?{}:{BYTE:1},fragmentShader:`precision highp float;varying vec2 v;${CODEC}
+#ifdef BYTE
+#define PUT(x) enc(x)
+#define GET(x) dec(x)
+#else
+#define PUT(x) (x)
+#define GET(x) (x)
+#endif
+${frag}`});
+export function initGlow(renderer){R=renderer;const e=R.extensions;T=e.has('EXT_color_buffer_float')||e.has('EXT_color_buffer_half_float')?THREE.HalfFloatType:THREE.UnsignedByteType;const px=()=>({value:new THREE.Vector2()}),t=()=>({value:null});
+  // 1: quarter size picture of the bright parts only
+  M.bright=pass(`uniform sampler2D t;uniform vec2 px;uniform float ex;void main(){vec3 s=vec3(0.);float w=0.,a=1.;for(int i=0;i<4;i++){vec4 c=texture2D(t,v+(vec2(float(i&1),float(i>>1))*2.-1.)*px);vec3 x=min(dec(c.rgb)*ex,vec3(9.));float l=max(max(x.r,x.g),x.b);x*=smoothstep(.95,2.1,l)*mix(.42,1.,step(.012,c.a));float k=1./(1.+l*.6);s+=x*k;w+=k;a=min(a,c.a);}gl_FragColor=vec4(PUT(s/w),a);}`,{t:t(),px:px(),ex:U.uExp});
+  M.down=pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 s=GET(texture2D(t,v).rgb)*2.;for(int i=0;i<4;i++)s+=GET(texture2D(t,v+(vec2(float(i&1),float(i>>1))*2.-1.)*px).rgb);gl_FragColor=vec4(PUT(s/6.),1.);}`,{t:t(),px:px()});
+  M.up=pass(`uniform sampler2D t,b;uniform vec2 px;uniform float k;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++){vec2 d=vec2(float(i&1),float(i>>1))*2.-1.;s+=GET(texture2D(t,v+d*px).rgb)*2.;s+=GET(texture2D(t,v+vec2(d.x+d.y,d.x-d.y)*px).rgb);}gl_FragColor=vec4(PUT(GET(texture2D(b,v).rgb)+s/12.*k),1.);}`,{t:t(),b:t(),px:px(),k:{value:1.15}});
+  // 2: sun beams. Walk from the eye along every line of sight and ask the city shadow map how much of the air is in the sun.
+  M.beam=pass(`uniform sampler2D t,uShH;uniform vec4 uShR;uniform float uShF,n;uniform vec3 uSun,uSunD,uSunC,eye;uniform mat4 inv;
+void main(){float a=texture2D(t,v).a;float D=a<.012?420.:min(60./a-60.,420.);vec4 q=inv*vec4(v*2.-1.,1.,1.);vec3 d=normalize(q.xyz/q.w-eye);float j=ign(gl_FragCoord.xy),s=0.,w=0.;
+ for(int i=0;i<16;i++){if(float(i)>=n)break;float x=(float(i)+j)/n;float r=D*x*x;vec3 p=eye+d*r;float dw=D*2.*x/n;vec4 h=texture2D(uShH,(p.xz-uShR.xy)*uShR.z);float y=mix(h.r,h.g,uShF);s+=dw*exp(-max(p.y,0.)*.016-r*.0035)*smoothstep(-2.5,2.5,p.y-y);}
+ float k=exp(-max(eye.y-3.,0.)*.022),mu=dot(d,uSunD),ph=.05+.22*pow(max(mu*.5+.5,0.),4.)+1.0*pow(max(mu,0.),12.);gl_FragColor=vec4(PUT(uSunC*(s*.00055*ph*k)),1.);}`,{t:t(),uShH:U.uShH,uShR:U.uShR,uShF:U.uShF,uSun:U.uSun,uSunD:U.uSunD,uSunC:U.uSunC,eye:{value:new THREE.Vector3()},inv:{value:new THREE.Matrix4()},n:{value:12}});
+  M.soft=pass(`uniform sampler2D t;uniform vec2 px;void main(){vec3 s=vec3(0.);for(int i=0;i<4;i++)for(int k=0;k<2;k++){vec2 d=(vec2(float(i&1),float(i>>1))*2.-1.)*(k==0?.75:2.2);s+=GET(texture2D(t,v+d*px).rgb);}gl_FragColor=vec4(PUT(s/8.),1.);}`,{t:t(),px:px()});
+  // 3: put it together
+  M.end=pass(`uniform sampler2D t,g,b;uniform vec2 px;uniform float uExp,uSat,uBloom,uBeam,uVig,fx;uniform vec3 uShT,uHiT;${FILM}
+vec3 src(vec2 p){return dec(texture2D(t,p).rgb);}
+void main(){vec3 c=texture2D(t,v).rgb;
+ if(fx>.5){ // smooth stair steps when the scene was drawn without antialiasing
+  const vec3 L=vec3(.3,.59,.11);float m=dot(c,L),a=dot(texture2D(t,v+px*vec2(-1.,-1.)).rgb,L),b1=dot(texture2D(t,v+px*vec2(1.,-1.)).rgb,L),c1=dot(texture2D(t,v+px*vec2(-1.,1.)).rgb,L),d1=dot(texture2D(t,v+px).rgb,L);float lo=min(m,min(min(a,b1),min(c1,d1))),hi=max(m,max(max(a,b1),max(c1,d1)));
+  if(hi-lo>.05){vec2 d=vec2(-((a+b1)-(c1+d1)),(a+c1)-(b1+d1));float r=max((a+b1+c1+d1)*.03125,.0078);d=clamp(d/(min(abs(d.x),abs(d.y))+r),-8.,8.)*px;vec3 A=.5*(texture2D(t,v+d*(1./3.-.5)).rgb+texture2D(t,v+d*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(t,v-d*.5).rgb+texture2D(t,v+d*.5).rgb);float lb=dot(B,L);c=lb<lo||lb>hi?A:B;}}
+ c=dec(c)+GET(texture2D(b,v).rgb)*uBeam;vec3 s=filmic(c+GET(texture2D(g,v).rgb)*uBloom/max(uExp,.1),uExp,uSat,uShT,uHiT);
+ vec2 w=v-.5;s*=1.-uVig*smoothstep(.12,.62,dot(w,w)*1.5);gl_FragColor=vec4(s+(ign(gl_FragCoord.xy+7.)-.5)/255.,1.);}`,{t:t(),g:t(),b:t(),px:px(),uExp:U.uExp,uSat:U.uSat,uShT:U.uShT,uHiT:U.uHiT,uBloom:{value:.07},uBeam:{value:1},uVig:{value:.2},fx:{value:0}});
+  ok=true;}
+export function createGlow({renderer}){initGlow(renderer);return{render,setSize,setQuality,look,off(){look.on=false;}};}
+const tgt=(w,h,o={})=>new THREE.WebGLRenderTarget(Math.max(1,w),Math.max(1,h),{type:T,depthBuffer:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:false,...o});
+function free(){for(const t of[main,beam,...down,...up])t?.dispose();main=beam=null;down=[];up=[];}
+function make(w,h){free();W=w;H=h;main=tgt(w,h,{type:THREE.UnsignedByteType,depthBuffer:true,samples:q.aa,resolveDepthBuffer:false,resolveStencilBuffer:false});let a=w>>2,b=h>>2;for(let i=0;i<q.n;i++){down.push(tgt(a,b));if(i<q.n-1)up.push(tgt(a,b));a>>=1;b>>=1;}if(q.beam)beam=[0,1].map(()=>tgt(w>>2,h>>2)),beam.dispose=()=>beam.forEach(t=>t.dispose());}
+export function setQuality(d){d=Math.max(0,Math.min(5,Math.round(d)));if(d===Q&&main)return;Q=d;q=STEPS[d];free();}
+export function setSize(){free();} // the size is read from the renderer at the next frame
+function run(m,to,from,extra){const u=m.uniforms;if(from){u.t.value=from.texture;u.px&&u.px.value.set(1/from.width,1/from.height);}if(extra)for(const k in extra)u[k].value=extra[k];tri.material=m;R.setRenderTarget(to);R.render(stage,cam);}
+const S=new THREE.Vector2(),dark=()=>dark.t??=(()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1);t.needsUpdate=true;return t;})();
+export function render(scene,camera){if(!ok||broken||!look.on){U.uPost.value=0;R.setRenderTarget(null);R.render(scene,camera);return;}
+  R.getDrawingBufferSize(S);if(!main||S.x!==W||S.y!==H)make(S.x,S.y);const ac=R.autoClear;U.uPost.value=1;R.setRenderTarget(main);R.render(scene,camera);
+  if(!make.checked){make.checked=true;const g=R.getContext();R.setRenderTarget(main);if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE){broken=true;return render(scene,camera);}}
+  R.autoClear=false;run(M.bright,down[0],main);for(let i=1;i<down.length;i++)run(M.down,down[i],down[i-1]);let last=down[down.length-1];for(let i=down.length-2;i>=0;i--){run(M.up,up[i],last,{b:down[i].texture});last=up[i];}
+  const beams=q.beam&&look.beam>0&&U.uFog.value.x>0&&U.uSunC.value.x>.02;
+  if(beams){const u=M.beam.uniforms;u.eye.value.setFromMatrixPosition(camera.matrixWorld);u.inv.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);u.n.value=q.beam;run(M.beam,beam[0],down[0]);run(M.soft,beam[1],beam[0]);}
+  run(M.end,null,main,{g:last.texture,b:beams?beam[1].texture:dark(),uBloom:look.bloom,uBeam:look.beam,uVig:look.vig,fx:q.fx});R.autoClear=ac;}

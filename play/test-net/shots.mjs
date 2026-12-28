@@ -5,11 +5,13 @@ const open = async (o, hash = '') => { const c = o.ctx ?? await b.newContext({ v
 const shot = (p, n) => p.screenshot({ path: `${dir}/${n}.png` });
 const fits = async (p, n) => { const o = await p.evaluate(() => { const d = document.querySelector('dialog'); return [d.scrollWidth - d.clientWidth, d.scrollHeight - d.clientHeight, [...d.querySelectorAll('button,label')].filter(e => { const r = e.getBoundingClientRect(); return r.width < 40 || r.height < 40; }).length]; }); console.log(n, 'overflow x', o[0], 'y', o[1], 'small targets', o[2]); };
 const a = await open({}); await shot(a, 'home-phone'); await fits(a, 'home');
+for (const k of ['skin', 'hairColor', 'color', 'hat']) { await a.click(`[data-tab=${k}]`); await sleep(300); await shot(a, 'home-' + k); await fits(a, 'home ' + k); }
+for (let i = 0; i < 3; i++) { await a.click('[data-act=dice]'); await sleep(450); await shot(a, 'dice-' + i); }
 await a.click('[data-act=with]'); await sleep(200); await shot(a, 'with-phone'); await fits(a, 'with');
 await a.click('[data-act=make]'); await sleep(500); await shot(a, 'invite-phone'); await fits(a, 'invite');
 const code = await a.evaluate(() => net.inviteCode());
 const g = await open({ ctx: a.context() });
-await g.evaluate(() => { document.querySelector('[name=lo-c][value="6"]').click(); document.querySelector('[name=lo-h][value="7"]').click(); });
+await g.evaluate(() => { for (const [k, v] of [['skin', 6], ['hair', 1], ['hairColor', 0], ['color', 6], ['hat', 7]]) { document.querySelector(`[data-tab=${k}]`).click(); document.querySelector(`[name=lo-part][value="${v}"]`).click(); } });
 await g.click('[data-act=with]'); await g.click('[data-act=keys]');
 for (const n of code.slice(0, 4)) await g.click(`.lo-keys [data-i="${n}"]`);
 await sleep(200); await shot(g, 'keys-phone'); await fits(g, 'keys');

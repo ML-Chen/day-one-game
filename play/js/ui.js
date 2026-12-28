@@ -1,6 +1,6 @@
 // Buttons, the one-line speech card, toasts and panels. Pictures first, at most one short line of text.
 import {img,svgURL} from './icons.js';import {S,save} from './save.js';import {I,toggleRun,onRun,releaseAll} from './input.js';import {sfx,say,setMute,setMusic,stopVoice} from './snd.js';import {P} from './player.js';
-const $=s=>document.querySelector(s);export const el={};export const ui={actCb:null,panelOpen:false,onAlbum:null,onCompass:null,onLost:null,onTaste:null,onEmote:null,onLook:null,onInvite:null};
+const $=s=>document.querySelector(s);export const el={};export const ui={rate:1,actCb:null,panelOpen:false,onAlbum:null,onCompass:null,onLost:null,onTaste:null,onEmote:null,onLook:null,onInvite:null};
 const usd=v=>'$'+(Math.round(v*100)/100).toFixed(2);export {usd};
 const faces=new Map();export const setFace=(n,url)=>faces.set(n,url);const face=n=>faces.has(n)?`<img class="face" src="${faces.get(n)}" alt="">`:img(n||'talk',62);
 export function initUI(){for(const k of['hud','money','goal','prompt','say','toasts','panel','start','view','flash','emotes','bAct','bRun','bJump','bEmote','bGear','bAlbum','bCompass'])el[k]=$('#'+k);
@@ -20,7 +20,7 @@ let gk='';export function goal(icon,text){const k=(icon||'')+'|'+(text||'');if(k
 let ak='';export function act(a){ui.actCb=a?.fn||null;const k=a?a.icon+a.label:'';if(k===ak)return;ak=k;el.prompt.hidden=el.bAct.hidden=!a;if(a){el.prompt.innerHTML=img(a.icon)+`<span>${a.label}</span><kbd>E</kbd>`;el.bAct.innerHTML=img(a.icon);el.bAct.setAttribute('aria-label',a.label);}}
 // Speech: picture of who talks, one short line, and the recorded voice if there is one.
 let st=0;const q=[];export function talk(who,text,clip,secs){return new Promise(r=>{q.push({who,text,clip,secs,r});if(q.length===1)nextLine();});}
-async function nextLine(){const l=q[0];if(!l)return;el.say.hidden=true;void el.say.offsetWidth;el.say.innerHTML=face(l.who)+`<span></span>`;el.say.lastElementChild.textContent=l.text;el.say.hidden=false;sfx('pop');const d=await Promise.race([say(l.clip),new Promise(r=>setTimeout(()=>r(0),700))]);clearTimeout(st);st=setTimeout(()=>{el.say.hidden=true;q.shift();l.r();if(q.length)nextLine();},Math.max(d*1000+350,(l.secs||1.4+l.text.length*.055)*1000));}
+async function nextLine(){const l=q[0];if(!l)return;el.say.hidden=true;void el.say.offsetWidth;el.say.innerHTML=face(l.who)+`<span></span>`;el.say.lastElementChild.textContent=l.text;el.say.hidden=false;sfx('pop');const d=await Promise.race([say(l.clip),new Promise(r=>setTimeout(()=>r(0),700/ui.rate))]);clearTimeout(st);st=setTimeout(()=>{el.say.hidden=true;q.shift();l.r();if(q.length)nextLine();},Math.max(d*1000+350,(l.secs||1.4+l.text.length*.055)*1000)/ui.rate);}
 export function hush(){clearTimeout(st);while(q.length)q.shift().r();el.say.hidden=true;stopVoice();}export const talking=()=>q.length>0;
 export function toast(icon,text){const d=document.createElement('div');d.className='toast';d.innerHTML=img(icon)+'<span></span>';d.lastElementChild.textContent=text;el.toasts.append(d);while(el.toasts.children.length>2)el.toasts.firstChild.remove();setTimeout(()=>d.remove(),2700);}
 export function flash(dark){el.flash.classList.toggle('dark',!!dark);el.flash.classList.remove('go');void el.flash.offsetWidth;el.flash.classList.add('go');}

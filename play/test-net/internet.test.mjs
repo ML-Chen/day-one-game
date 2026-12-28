@@ -20,7 +20,7 @@ await test('link, over public Nostr relays', async () => {
 });
 await test('picture code, over public Nostr relays', async () => {
   if (!A) { A = await mk(); await A.evaluate(() => net.host({ color: 0, hat: 0 })); }
-  const C = await mk(), code = await A.evaluate(() => net.inviteCode()), t = Date.now();   // typed in at once, before the relays have all answered
+  const C = await mk(), code = await until('a code', () => A.evaluate(() => net.inviteCode()), 15000), t = Date.now();   // typed in at once, before the relays have all answered
   await C.evaluate(c => void net.joinCode(c, { color: 2, hat: 2 }), code);
   const k = await until('knock', () => A.evaluate(() => knocks[0]), 15000).catch(async e => { throw Error(`${e.message}; guest: ${JSON.stringify(await C.evaluate(() => [net.status, net.reason]))}, host sees ${JSON.stringify(await A.evaluate(() => net.members.map(m => [m.slot, m.away])))}`); }), t1 = Date.now();
   await A.evaluate(id => net.answerKnock(id, true), k.id); await until('together', () => C.evaluate(() => net.status === 'together'), 25000);

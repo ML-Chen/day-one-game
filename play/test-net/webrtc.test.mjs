@@ -5,7 +5,7 @@ import { relays } from './standin.mjs';
 const web = await serve(), relay = await relays(), b = await browser(), errors = [];
 let ctx = await b.newContext();
 const conf = { relays: relay.config, iceServers: [] };
-const page = async (extra = {}) => { const p = await ctx.newPage(); p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (process.env.LOG) console.log(m.text().slice(0, 300)); }); await p.goto(web.url + '/test-net/page.html'); await p.waitForFunction('window.ready'); await p.evaluate(c => make(c), { ...conf, ...extra }); return p; };
+const page = async (extra = {}, where = ctx) => { const p = await where.newPage(); p.on('pageerror', e => errors.push(String(e))); p.on('console', m => { if (process.env.LOG) console.log(m.text().slice(0, 300)); }); await p.goto(web.url + '/test-net/page.html'); await p.waitForFunction('window.ready'); await p.evaluate(c => make(c), { ...conf, ...extra }); return p; };
 const secretOf = p => p.evaluate(() => net.link().split('=').pop());
 const enter = async (host, look, extra) => { const s = await secretOf(host), p = await page(extra), t0 = Date.now(); await p.evaluate(([s, l]) => void net.join(s, l), [s, look]); await until('joined', () => p.evaluate(() => net.status === 'together'), 20000); p.took = Date.now() - t0; return p; };
 const sees = (p, n) => until(`sees ${n}`, () => p.evaluate(n => net.members.length === n && net.peers().length === n, n), 15000);
@@ -97,6 +97,20 @@ await test('phone locks its screen for 20 s and loses every connection: it rejoi
   await nap; const t0 = Date.now();
   await until('all three together', async () => { const v = await Promise.all([A, B, C].map(p => p.evaluate(() => [net.isHost, net.members.length]))); return v[0][0] && !v[1][0] && !v[2][0] && v.every(x => x[1] === 2); }, 30000);
   return `back ${((Date.now() - t0) / 1000).toFixed(1)} s after waking up`;
+});
+await test('three guests crash without a goodbye: friends can join again right away', async () => {
+  await ctx.close(); ctx = await b.newContext(); const crash = await b.newContext();
+  A = await page(); await A.evaluate(() => net.host({ color: 0, hat: 0 })); await A.evaluate(() => walk(0));
+  const s = await A.evaluate(() => net.link().split('=').pop());
+  for (let i = 1; i < 4; i++) { const p = await page({}, crash); await p.evaluate(([s, i]) => void net.join(s, { color: i, hat: i }), [s, i]); await until('in', () => p.evaluate(() => net.status === 'together')); }
+  const no = await A.evaluate(() => net.inviteCode()); await crash.close(); const t0 = Date.now();
+  await until('shown asleep', () => A.evaluate(() => net.members.filter(m => m.away).length === 3), 15000); const t1 = Date.now();
+  const code = await until('a new code', () => A.evaluate(() => net.inviteCode()), 3000);
+  B = await page(); await B.evaluate(c => void net.joinCode(c, { color: 5, hat: 5 }), code);
+  const k = await until('knock', () => A.evaluate(() => knocks[0]), 8000); await A.evaluate(id => net.answerKnock(id, true), k.id);
+  await until('in', () => B.evaluate(() => net.status === 'together'));
+  check(no == null, 'a full city still gave out a code');
+  return `sleeping after ${t1 - t0} ms, new friend in after ${Date.now() - t0} ms`;
 });
 await test('no page errors', () => check(!errors.length, errors.join('\n')));
 await b.close(); web.close(); relay.close(); finish();

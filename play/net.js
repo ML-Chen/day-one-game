@@ -37,6 +37,7 @@ const BEAT_MS = 1000;                // "I am here" message
 const HOST_SILENT_MS = 5000;         // after this long without a word, the host counts as gone
 const LINE_GRACE_MS = 12000;         // a dropped line keeps its place in the city this long
 const SILENT_MS = 60000;             // a sleeping phone keeps its place this long
+const QUIET_MS = 8000;               // ... but after this long, a newcomer may have the place if the city is full
 const CODE_MS = 10 * 60 * 1000;      // a picture code lives 10 minutes
 const SHARED_TOTAL = 12000;
 const SECRET = /^[A-Za-z0-9_-]{22}$/;
@@ -68,6 +69,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const roster = new Map();          // id -> {slot, order}: members, decided by the host
   const actors = new Map();          // id -> {smooth, view, buckets}
   const downAt = new Map();          // id -> when we last lost the line to them
+  const sleepers = new Set();        // players the host has not heard from for a while
   const banned = new Set(), tickets = new Set(), passed = new Set(), dirty = new Set();
   const known = new Set();           // host: people already let in once; they may come back without a new yes
   const replaced = new Set();        // hosts whose place I took while they were away
@@ -86,7 +88,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   const others = () => [...roster.keys()].filter(id => id !== myId);
   const list = () => others().map(id => {
     const l = lines.get(id), a = actors.get(id);
-    return { id, slot: roster.get(id).slot, ...(l?.look ?? cleanLook(a?.view) ?? cleanLook({})), away: !!(l?.away ?? a?.view.away), isHost: id === hostId };
+    return { id, slot: roster.get(id).slot, ...(l?.look ?? cleanLook(a?.view) ?? cleanLook({})), away: !!(l?.away ?? a?.view.away) || id !== myId && quietFor(id, mono()) > QUIET_MS, isHost: id === hostId };
   });
   const announce = (change = {}) => { refresh(); safely(onPeers, list(), { joined: [], left: [], hostChanged: false, ...change }); emit('peers', list()); };
 
@@ -396,6 +398,10 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     if (ro.has(myId)) mySlot = ro.get(myId).slot;
     if (came.length || left.length || hostChanged) announce({ joined: came, left, hostChanged });
   }
+  /** How long a player has not been heard from. */
+  const quietFor = (id, now) => { const l = lines.get(id); return now - (l ? l.lastAt : downAt.get(id) ?? now) + (l ? 0 : 5000); };
+  const quietest = () => { const now = mono(); return others().filter(id => quietFor(id, now) > QUIET_MS).sort((a, b) => quietFor(b, now) - quietFor(a, now))[0]; };
+  const full = () => roster.size >= MAX_PLAYERS && !quietest();
   function removeMembers(ids) {
     const ro = new Map(roster);
     for (const id of ids) ro.delete(id);
@@ -408,11 +414,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     if (m.v !== PROTOCOL) return no('version');
     if (banned.has(l.id)) return no('removed');
     if (roster.has(l.id)) return welcome(l.id);
-    if (roster.size >= MAX_PLAYERS) {
-      const ghost = others().find(id => !lines.has(id) && mono() - (downAt.get(id) ?? 0) > 3000);
-      if (!ghost) return no('full');
-      removeMembers([ghost]);
-    }
+    if (full()) return no('full');
     if (locked && !known.has(l.id) && !(isId(m.tk) && tickets.has(m.tk))) {
       tell(l.id, { k: 'wait' });
       if (!pendingLine(l.id)) addKnock('line:' + l.id, l.look, yes => { if (yes) letIn(l.id); else { no('declined'); } });
@@ -423,7 +425,8 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   function letIn(id) {
     if (!lines.has(id) || roster.has(id)) return;
     known.add(id);
-    if (roster.size >= MAX_PLAYERS) return tell(id, { k: 'no', r: 'full' });
+    if (full()) return tell(id, { k: 'no', r: 'full' });
+    if (roster.size >= MAX_PLAYERS) removeMembers([quietest()]);
     const used = new Set([...roster.values()].map(m => m.slot));
     const ro = new Map(roster);
     ro.set(id, { slot: [0, 1, 2, 3].find(s => !used.has(s)), order: nextOrder++ });
@@ -532,6 +535,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
           return now - downAt.get(id) > LINE_GRACE_MS;
         });
         if (gone.length) removeMembers(gone);
+        for (const id of others()) if (quietFor(id, now) > QUIET_MS !== sleepers.has(id)) { sleepers.has(id) ? sleepers.delete(id) : sleepers.add(id); announce(); syncDoor(); }
       } else if (hostGone(now)) {
         // Maybe only my own line broke. If someone else still hears the host, wait for it to heal.
         const heard = hostLeft !== hostId && [...lines.values()].some(l => l.id !== hostId && roster.has(l.id) && l.host === hostId && l.hostAge < 4000 && now - l.beatAt < 2500);
@@ -713,7 +717,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     abort?.abort(); abort = null;
     closeDoor(true); dropKnocks();
     const left = others();
-    lines.clear(); roster.clear(); actors.clear(); downAt.clear(); banned.clear(); known.clear(); replaced.clear(); tickets.clear(); passed.clear(); dirty.clear();
+    lines.clear(); roster.clear(); actors.clear(); downAt.clear(); banned.clear(); known.clear(); sleepers.clear(); replaced.clear(); tickets.clear(); passed.clear(); dirty.clear();
     joined = false; hostId = hostLeft = null; goneSince = unsureUntil = aloneSince = reopenAt = reopenWait = 0; epoch = 0; mySlot = 0; locked = false; ticket = ''; secret = null; noCount = 0; resuming = false; suspectUntil = 0;
     if (left.length) safely(onPeers, [], { joined: [], left, hostChanged: true });
   }
@@ -727,14 +731,14 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
   /** Host: show a picture code. It is replaced after 10 minutes, wrong tries, or two no's. */
   async function inviteCode() {
     wantDoor = true;
-    if (!joined || hostId !== myId || roster.size >= MAX_PLAYERS) return null;
+    if (!joined || hostId !== myId || full()) return null;
     if (door) return door.code;
     return newCode();
   }
   async function newCode() {
     door?.closed(); door = null;
     clearTimeout(codeTimer);
-    if (!wantDoor || !joined || hostId !== myId || roster.size >= MAX_PLAYERS) { emit('code', null); return null; }
+    if (!wantDoor || !joined || hostId !== myId || full()) { emit('code', null); return null; }
     const code = [...crypto.getRandomValues(new Uint8Array(6))].map(n => n & 15), gen = run, d = { code, closed() {}, reachable: () => 0 };
     door = d; noCount = 0;
     codeTimer = setTimeout(newCode, config.codeMs ?? CODE_MS);
@@ -746,9 +750,9 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
         onKnock: (sid, details) => {
           const lk = cleanLook(details?.o);
           if (gen !== run || !lk || knocks.size >= 3) return h.answer(sid, { no: 1 });
-          if (roster.size >= MAX_PLAYERS) return h.answer(sid, { full: 1 });
+          if (full()) return h.answer(sid, { full: 1 });
           addKnock('door:' + sid, lk, yes => {
-            if (yes && roster.size < MAX_PLAYERS) { const tk = randomId(16); tickets.add(tk); h.answer(sid, { secret, tk }); }
+            if (yes && !full()) { const tk = randomId(16); tickets.add(tk); h.answer(sid, { secret, tk }); }
             else h.answer(sid, yes ? { full: 1 } : { no: 1 });
             if (!yes && ++noCount >= 2 && door === d) newCode();
           });
@@ -761,7 +765,7 @@ export function createNet({ onState, onEvent, onPeers, events = {}, config = {} 
     return code;
   }
   function closeDoor(now) { wantDoor = false; clearTimeout(codeTimer); if (door) { door.closed(now); door = null; emit('code', null); } }
-  function syncDoor() { if (joined && hostId === myId) { if (roster.size >= MAX_PLAYERS) { const w = wantDoor; closeDoor(); wantDoor = w; for (const id of [...knocks.keys()]) answerKnock(id, true); } else if (wantDoor && !door) newCode(); } }
+  function syncDoor() { if (joined && hostId === myId) { if (full()) { const w = wantDoor; closeDoor(); wantDoor = w; for (const id of [...knocks.keys()]) answerKnock(id, true); } else if (wantDoor && !door) newCode(); } }
   function addKnock(id, lk, done) {
     knocks.set(id, { done, timer: setTimeout(() => answerKnock(id, false), 115000) });
     emit('knock', { id, ...lk });

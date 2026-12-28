@@ -13,7 +13,7 @@ export function movePlayer(dt,blockers){const i=I;cam.yaw-=i.lx;cam.pitch=clamp(
   else{const n=Math.max(1,Math.ceil(P.sp*dt/.2));q.x=P.x;q.z=P.z;for(let k=0;k<n;k++){q.x+=(nx-P.x)/n;q.z+=(nz-P.z)/n;push(q,.3,P.y);}}
   for(const b of blockers||[]){const dx=q.x-b.x,dz=q.z-b.z,l=Math.hypot(dx,dz);if(l<b.r+.25&&l>1e-3){const k=(b.r+.25-l)*.5;q.x+=dx/l*k;q.z+=dz/l*k;}}
   P.vx=(q.x-P.x)/Math.max(dt,1e-3);P.vz=(q.z-P.z)/Math.max(dt,1e-3);P.x=q.x;P.z=q.z;
-  const g=zone.floor?zone.floor.y:groundY(P.x,P.z);if(i.jump&&!P.air&&!P.lock){P.vy=4.6;P.air=true;P.sit=null;}if(P.air){P.vy-=12.5*dt;P.y+=P.vy*dt;if(P.y<=g){P.y=g;P.air=false;P.vy=0;P.land=.18;}}else P.y=lerp(P.y,g,1-Math.exp(-dt*16));if(P.land>0)P.land-=dt;
+  const g=zone.floor?zone.floor.y:groundY(P.x,P.z);if(i.jump&&!P.air&&!P.lock){P.vy=4.7;P.air=true;P.sit=null;}if(P.air){P.vy-=(P.vy>0?14:19)*dt;P.y+=P.vy*dt;if(P.y<=g){P.y=g;P.air=false;P.vy=0;P.land=.18;}}else P.y=lerp(P.y,g,1-Math.exp(-dt*16));if(P.land>0)P.land-=dt;
   // Never stuck: remember good spots, and go back to the last one if the player is inside something for a moment.
   if(!zone.floor){const fine=ok(P.x,P.z)&&Number.isFinite(P.x+P.z+P.y)&&P.y>-1;goodT+=dt;if(fine){badT=0;if(goodT>.6&&walkDist(P.x,P.z)>.45){goodT=0;good.push([P.x,P.z]);if(good.length>12)good.shift();}}else{badT+=dt;if(badT>.7){const b=good.pop()||[P.x||0,P.z||0],s=safe(b[0],b[1])||{x:-60,z:646};P.x=s.x;P.z=s.z;P.y=groundY(s.x,s.z);P.vy=0;P.air=false;badT=0;}}}
   P.anim=P.emote||(P.air?'jump':P.sit?'sit':P.sp>4.6?'run':P.sp>.25?'walk':P.carry!=='none'?'carry':'idle');if(P.emote&&(P.emoteT-=dt)<=0)P.emote=null;}

@@ -1,0 +1,13 @@
+// Bakes the anime people (game/lib/anime.js) into small game models: one mesh, one picture, 23 bones, three detail levels, a few sampled poses.
+// node tools/guests.mjs <game folder> <meshoptimizer folder> [only,these,names]
+// Output: guests/<name>.bin, <name>.webp, guests.json
+import {createRequire} from 'module';import http from 'http';import fs from 'fs';import path from 'path';import zlib from 'zlib';
+const require=createRequire('/');const pw=require('playwright');const [,,GAME,MO,only]=process.argv,HERE=path.dirname(new URL(import.meta.url).pathname),OUT=path.join(HERE,'../guests');fs.mkdirSync(OUT,{recursive:true});
+const mime={js:'text/javascript',mjs:'text/javascript',html:'text/html',png:'image/png',json:'application/json'};
+const srv=http.createServer((q,s)=>{let u=decodeURIComponent(q.url.split('?')[0]);if(u==='/bake.html'){s.writeHead(200,{'content-type':'text/html'});return s.end(`<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><body></body>`);}
+  const f=u.startsWith('/mo/')?path.join(MO,u.slice(4)):u.startsWith('/tools/')?path.join(HERE,u.slice(7)):path.join(GAME,u);fs.readFile(f,(e,b)=>{if(e){s.writeHead(404);s.end();return}s.writeHead(200,{'content-type':mime[f.split('.').pop()]||'application/octet-stream'});s.end(b)})}).listen(0);
+const b=await pw.chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:400,height:300}});p.on('console',m=>{const t=m.text();if(!/GPU stall|GL Driver/.test(t))console.log('>',t.slice(0,900))});p.on('pageerror',e=>console.log('ERR',e.stack));
+await p.goto(`http://localhost:${srv.address().port}/bake.html`);await p.evaluate(async()=>{window.B=await import('/tools/guests_page.js');await B.init();});
+const names=(await p.evaluate(()=>B.names())).filter(n=>!only||only.split(',').includes(n));const idx=fs.existsSync(OUT+'/guests.json')?JSON.parse(fs.readFileSync(OUT+'/guests.json')):{};let sum=0;
+for(const n of names){const r=await p.evaluate(n=>B.bake(n),n);const raw=Buffer.from(r.bin,'base64'),z=zlib.gzipSync(raw,{level:9}),im=Buffer.from(r.img,'base64');fs.writeFileSync(`${OUT}/${n}.bin`,z);fs.writeFileSync(`${OUT}/${n}.webp`,im);idx[n]=r.head;sum+=z.length+im.length;console.log(n,'from',r.src,'tris to',r.head.lod.map(l=>l[1]/3).join('/'),'verts',r.head.v,'atlas',r.head.atlas,'kB',(z.length/1024).toFixed(0),(im.length/1024).toFixed(0));}
+fs.writeFileSync(OUT+'/guests.json',JSON.stringify(idx));console.log('total kB',(sum/1024).toFixed(0),'index',fs.statSync(OUT+'/guests.json').size);await b.close();srv.close();process.exit(0);

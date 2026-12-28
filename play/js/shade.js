@@ -1,31 +1,55 @@
-// One lighting model for the whole game, cheap enough for phones: sun with city-wide shadows from a height map, sky light, lamp glow, haze, film look.
+// One lighting model for the whole game: a warm key light with city-wide soft shadows, cool sky light, light bounced off sunny walls,
+// lamp and shop light, haze only in the distance, and one film curve. js/glow.js adds bloom, sun beams and the final grade.
 import * as THREE from 'three';
-const v3=(...a)=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.Vector4(...a)}),f=x=>({value:x});
-export const blank=(r=255,g=r,b=r)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,255]),1,1);t.needsUpdate=true;return t;};
-export const U={uSun:v3(.6,.3,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0007,.006,.8,6),
-  uShH:f(blank(0)),uShR:v4(-850,-1050,1/2048,0),uAO:f(blank(200)),uGlow:f(blank(0)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),
-  uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.16),uShT:v3(.93,.94,1.1),uHiT:v3(1.05,1,.94),uTime:f(0),
-  uSkyA:f(blank(120,90,140)),uSkyB:f(blank(120,90,140)),uSkyMix:f(0),uSkyRot:new THREE.Uniform(new THREE.Vector2(0,0)),uSkyK:f(1),uWarm:v3(1,.72,.42)};
-export const HEAD=`
-uniform vec3 uSun,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShT,uHiT,uWarm;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uAO,uGlow,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK;uniform vec2 uSkyRot;
-float citySun(vec3 p){float h=texture2D(uShH,(p.xz-uShR.xy)*uShR.z).r;return smoothstep(-.9,1.1,p.y-h);}
-float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0011,texture2D(uDyn,c.xy+o*uDynPx*1.4).r);}return mix(1.,s*.25,k);}
-float skyOpen(vec3 p){vec2 u=(p.xz-uAoR.xy)*uAoR.zw;float a=(u.x<0.||u.y<0.||u.x>1.||u.y>1.)?.6:texture2D(uAO,u).r;return mix(.22+.78*a,1.,clamp(p.y*.016,0.,1.));}
-vec3 lampLight(vec3 p){vec2 u=(p.xz-uAoR.xy)*uAoR.zw;return (u.x<0.||u.y<0.||u.x>1.||u.y>1.)?vec3(0.):uGlowC*texture2D(uGlow,u).r*max(0.,1.-p.y*.16);}
-vec3 amb(vec3 n){return n.y>0.?mix(uAmbS,uAmbT,n.y):mix(uAmbS,uAmbB,-n.y);}
-vec2 skyUV(vec3 d){float a=atan(d.z,d.x)+uSkyRot.x;return vec2(a*.15915494+.5,acos(clamp(d.y,0.,1.))*.63661977);}
-vec3 skyT(vec3 d,float l){vec2 u=skyUV(d);u.y=min(u.y,.997);vec3 a=textureLod(uSkyA,u,l).rgb;a*=a;if(uSkyMix>0.){vec3 b=textureLod(uSkyB,u,l).rgb;a=mix(a,b*b,uSkyMix);}return a*6.*uSkyK;}
-vec3 haze(vec3 c,vec3 p){vec3 r=p-cameraPosition;float L=length(r);vec3 v=r/max(L,.01);float k=uFog.y*v.y;float od=uFog.x*exp(-uFog.y*max(cameraPosition.y,0.))*(abs(k)<1e-5?L:(1.-exp(-k*L))/k);float f=min(1.-exp(-od),uFog.z);return mix(c,mix(uFogC,uFogS,pow(max(dot(v,uSun),0.),uFog.w)),f);}
-vec3 film(vec3 x){x*=uExp;x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(uShT,uHiT,smoothstep(.05,.6,l));x=max(mix(vec3(l),x,uSat),0.);return pow(x,vec3(1./2.2));}
-vec4 outc(vec3 c,vec3 p,float a){return vec4(film(haze(c,p)),a);}
+const v3=(...a)=>({value:new THREE.Vector3(...a)}),v4=(...a)=>({value:new THREE.Vector4(...a)}),v2=(...a)=>new THREE.Uniform(new THREE.Vector2(...a)),f=x=>({value:x});
+export const blank=(r=255,g=r,b=r,a=255)=>{const t=new THREE.DataTexture(new Uint8Array([r,g,b,a]),1,1);t.needsUpdate=true;return t;};
+// uSun: direction the light comes from (kept steep enough to reach the street). uSunD: where the sun or moon stands in the sky.
+export const U={uSun:v3(.6,.4,-.7),uSunD:v3(.6,.2,-.7),uSunC:v3(5,3,1.7),uAmbT:v3(.7,.6,1),uAmbS:v3(.9,.55,.6),uAmbB:v3(.35,.25,.25),uFogC:v3(.6,.45,.75),uFogS:v3(1.6,.8,.45),uFog:v4(.0004,.004,.8,6),
+  uShH:f(blank(0)),uShF:f(0),uShR:v4(-850,-1050,1/2048,0),uBldH:f(blank(0)),uAO:f(blank(200)),uGlow:f(blank(0)),uWall:f(blank(255)),uAoR:v4(-330,60,1/1160,1/840),uGlowC:v3(1.5,.75,.3),uShop:v3(.5,.3,.12),
+  uDyn:f(blank(255)),uDynM:f(new THREE.Matrix4()),uDynOn:f(0),uDynPx:f(1/1024),uRefl:f(10),uRoom:f(1),uNight:f(.2),uLit:f(.35),uExp:f(1),uSat:f(1.1),uShT:v3(1,1,1),uHiT:v3(1,1,1),uTime:f(0),uPost:f(0),
+  uSkyA:f(blank(120,90,140)),uSkyB:f(blank(120,90,140)),uSkyMix:f(0),uSkyRot:v2(0,0),uSkyEA:v3(.1,1,1),uSkyEB:v3(.1,1,1),uSkyK:f(1),uWarm:v3(1,.70,.38)};
+// The film curve. glow.js uses the same text, so the picture is the same with and without post-processing.
+export const FILM=`
+vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
+vec3 filmic(vec3 x,float ex,float sat,vec3 shT,vec3 hiT){x=max(x*ex,0.);float m=max(max(x.r,x.g),max(x.b,1e-4));vec3 h=x/m*aces(vec3(m));x=mix(aces(x),h,.45);
+ float l=dot(x,vec3(.2126,.7152,.0722));x*=mix(shT,hiT,smoothstep(.04,.6,l));x=max(mix(vec3(l),x,sat),0.);return pow(min(x,1.),vec3(1./2.2));}
 `;
-const kit={};
-// opts: color, map, vertexColors, emissive (colour), glow, spec, leaf, toon, cut, double, extra uniforms
-export function mat(o={}){const m=new THREE.ShaderMaterial({uniforms:{...U,uCol:{value:new THREE.Color(o.color??0xffffff)},uEm:{value:new THREE.Color(o.emissive??0).multiplyScalar(o.glow??1)},uMap:{value:o.map||null},uSpec:{value:new THREE.Vector2(o.spec??.04,o.shine??24)},...(o.uniforms||{})},
+// Colours travel from the scene to glow.js in 8 bits: y = sqrt(x/(1+x)). Works on every device, keeps bright lights bright, and edges stay smooth.
+export const CODEC=`
+vec3 enc(vec3 x){x=max(x,0.);return sqrt(x/(1.+x));}
+vec3 dec(vec3 y){y*=y;return y/max(1.-y,.012);}
+float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+`;
+export const HEAD=`
+uniform vec3 uSun,uSunD,uSunC,uAmbT,uAmbS,uAmbB,uFogC,uFogS,uGlowC,uShop,uShT,uHiT,uWarm,uSkyEA,uSkyEB;uniform vec4 uFog,uShR,uAoR;uniform sampler2D uShH,uBldH,uAO,uGlow,uWall,uDyn,uSkyA,uSkyB;uniform mat4 uDynM;uniform float uShF,uDynOn,uDynPx,uRefl,uRoom,uNight,uLit,uExp,uSat,uTime,uSkyMix,uSkyK,uPost;uniform vec2 uSkyRot;
+${FILM}${CODEC}
+// x: is this point in the sun (0..1); y: how much sunny wall and pavement is around it (0..1)
+vec2 cityLit(vec3 p){vec4 t=texture2D(uShH,(p.xz-uShR.xy)*uShR.z);vec2 h=mix(t.rb,t.ga,uShF);return vec2(smoothstep(-.8,.9,p.y-h.x),h.y);}
+float citySun(vec3 p){return cityLit(p).x;}
+float dynSun(vec3 p){if(uDynOn<.5)return 1.;vec4 q=uDynM*vec4(p,1.);vec3 c=q.xyz*.5+.5;vec2 e=min(c.xy,1.-c.xy);float k=smoothstep(0.,.08,min(e.x,e.y));if(k<=0.||c.z>1.||c.z<0.)return 1.;float s=0.;for(int i=0;i<4;i++){vec2 o=vec2(float(i&1),float(i>>1))-.5;s+=step(c.z-.0011,texture2D(uDyn,c.xy+o*uDynPx*1.4).r);}return mix(1.,s*.25,k);}
+vec2 mapUV(vec3 p){return (p.xz-uAoR.xy)*uAoR.zw;}
+bool offMap(vec2 u){return u.x<0.||u.y<0.||u.x>1.||u.y>1.;}
+float skyOpen(vec3 p){vec2 u=mapUV(p);float a=offMap(u)?.6:texture2D(uAO,u).r;return mix(.30+.70*a,1.,clamp(p.y*.016,0.,1.));}
+vec3 lampLight(vec3 p){vec2 u=mapUV(p);return offMap(u)?vec3(0.):uGlowC*texture2D(uGlow,u).r*max(0.,1.-p.y*.16);}
+float hz1(vec2 n){vec2 s=uSun.xz/max(length(uSun.xz),.01);return dot(n,s);}
+vec3 amb(vec3 n){return n.y>0.?mix(uAmbS,uAmbT,n.y):mix(uAmbS,uAmbB,-n.y);}
+// warm light thrown back by sunny walls and pavement; strongest on faces that look away from the sun
+vec3 bounce(vec3 n,float b){return uSunC*vec3(.165,.118,.085)*b*(.62-.38*hz1(n.xz))*(1.-.45*max(n.y,0.));}
+float skyV(float e,vec3 k){return 1.-(e<k.x?e*k.y:1.-(1.-e)*k.z);}
+vec3 skyT(vec3 d,float l){float a=atan(d.z,d.x)*.15915494+.5,e=1.-acos(clamp(d.y,0.,1.))*.63661977;vec3 c=textureLod(uSkyA,vec2(a+uSkyRot.x,min(skyV(e,uSkyEA),.997)),l).rgb;c*=c;if(uSkyMix>0.){vec3 b=textureLod(uSkyB,vec2(a+uSkyRot.y,min(skyV(e,uSkyEB),.997)),l).rgb;c=mix(c,b*b,uSkyMix);}return c*6.*uSkyK;}
+vec3 haze(vec3 c,vec3 p){vec3 r=p-cameraPosition;float L=length(r);vec3 v=r/max(L,.01);L=max(L-25.,0.);float k=uFog.y*v.y;float od=uFog.x*exp(-uFog.y*max(cameraPosition.y,0.))*(abs(k*L)<1e-3?L:(1.-exp(-k*L))/k);float f=min(1.-exp(-od),uFog.z);return mix(c,mix(uFogC,uFogS,pow(max(dot(v,uSunD),0.),uFog.w)),f);}
+vec3 film(vec3 x){if(uPost>.5)return enc(x)+(ign(gl_FragCoord.xy)-.5)/255.;return filmic(x,uExp,uSat,uShT,uHiT);}
+float distCode(vec3 p){return uPost>.5?clamp(60./(60.+length(p-cameraPosition)),.02,.98):1.;}
+vec4 outc(vec3 c,vec3 p,float a){return vec4(film(haze(c,p)),a);} // see-through surfaces
+vec4 outo(vec3 c,vec3 p){return vec4(film(haze(c,p)),distCode(p));} // solid surfaces: alpha carries the distance for glow.js
+`;
+// opts: color, map, vertexColors, emissive (colour), glow, spec, shine, gloss (0..1 mirror of the sky), leaf, toon, cut, double, extra uniforms; vert, frag, pars, vpars: extra shader text
+export function mat(o={}){const m=new THREE.ShaderMaterial({uniforms:{...U,uCol:{value:new THREE.Color(o.color??0xffffff)},uEm:{value:new THREE.Color(o.emissive??0).multiplyScalar(o.glow??1)},uMap:{value:o.map||null},uSpec:{value:new THREE.Vector3(o.spec??.04,o.shine??24,o.gloss??((o.spec??0)>=.4?.8:0))},...(o.uniforms||{})},
   vertexColors:!!o.vertexColors,side:o.double?THREE.DoubleSide:THREE.FrontSide,transparent:!!o.transparent,depthWrite:o.depthWrite??true,
-  defines:{...(o.map?{MAP:1}:{}),...(o.leaf?{LEAF:1}:{}),...(o.toon?{TOON:1}:{}),...(o.cut?{CUT:o.cut.toFixed(2)}:{}),...(o.sway?{SWAY:1}:{}),...(o.em2?{EM2:1}:{}),...(o.defines||{})},
+  defines:{...(o.map?{MAP:1}:{}),...(o.leaf?{LEAF:1}:{}),...(o.toon?{TOON:1}:{}),...(o.gloss||(o.spec??0)>=.4?{GLOSS:1}:{}),...(o.transparent?{CLEAR:1}:{}),...(o.cut?{CUT:o.cut.toFixed(2)}:{}),...(o.sway?{SWAY:1}:{}),...(o.em2?{EM2:1}:{}),...(o.defines||{})},
   vertexShader:`varying vec3 vP,vN,vC;varying vec2 vU;uniform float uTime;
 #include <skinning_pars_vertex>
+${o.vpars||''}
 void main(){vU=uv;vC=vec3(1.);
 #ifdef USE_COLOR
  vC*=color;
@@ -47,7 +71,7 @@ void main(){vU=uv;vC=vec3(1.);
 #endif
  ${o.vert||''}
  vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-  fragmentShader:`${HEAD}varying vec3 vP,vN,vC;varying vec2 vU;uniform vec3 uCol,uEm;uniform sampler2D uMap;uniform vec2 uSpec;${o.pars||''}
+  fragmentShader:`${HEAD}varying vec3 vP,vN,vC;varying vec2 vU;uniform vec3 uCol,uEm,uSpec;uniform sampler2D uMap;${o.pars||''}
 void main(){vec3 a=uCol*vC;float al=1.;
 #ifdef MAP
  vec4 t=texture2D(uMap,vU);
@@ -61,34 +85,46 @@ void main(){vec3 a=uCol*vC;float al=1.;
  if(!gl_FrontFacing)N=-N;
 #endif
  vec3 V=normalize(cameraPosition-vP);vec3 em=uEm;float sp=uSpec.x;${o.frag||''}
- float nl=dot(N,uSun),sh=1.;
+ float nl=dot(N,uSun);vec2 lt=cityLit(vP+N*.4+vec3(0,.3,0));
 #ifdef SHV
- sh=vSh;
+ float sh=vSh;
 #else
- sh=citySun(vP+N*.4+vec3(0,.3,0))*dynSun(vP+N*.05+uSun*.03);
+ float sh=lt.x*dynSun(vP+N*.05+uSun*.03);
 #endif
 #ifdef TOON
- float d=smoothstep(-.05,.22,nl)*.86+smoothstep(.2,.9,nl)*.24;
+ float d=smoothstep(-.05,.22,nl)*.80+smoothstep(.2,.9,nl)*.22;
 #elif defined(LEAF)
- float d=max(nl,0.)*.55+.32+pow(max(dot(-V,uSun),0.),3.)*.9;
+ float d=max(nl,0.)*.55+.32+pow(max(dot(-V,uSun),0.),3.)*1.1;
 #else
  float d=max(nl,0.);
 #endif
- float o=skyOpen(vP);
+ float o=skyOpen(vP);vec3 lamp=lampLight(vP);
 #ifdef TOON
- vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*1.3*max(o,.5);
+ vec3 am=mix(amb(N),uAmbS,.45);am=mix(am,vec3(dot(am,vec3(.34))),.35)*1.45*max(o,.62)+bounce(N,lt.y)*1.3+uAmbB*.35;
 #else
- vec3 am=amb(N)*o;
+ vec3 am=amb(N)*o+bounce(N,lt.y);
+ // things standing on the street are darker toward their foot
+ am*=1.-.35*exp(-max(vP.y-.12,0.)*3.5)*step(vP.y,3.)*(1.-.6*max(N.y,0.));
 #endif
- vec3 c=a*(uSunC*d*sh+am+lampLight(vP)*(.85+.45*max(N.y,0.)));
+ vec3 c=a*(uSunC*d*sh+am+lamp*(.85+.45*max(N.y,0.)));
 #ifdef TOON
- c+=a*uSunC*.35*pow(1.-max(dot(N,V),0.),3.)*(sh*.7+.1)*smoothstep(-.4,.5,dot(-V,uSun)+.4);
+ {float rim=pow(1.-max(dot(N,V),0.),2.6);c+=(a*.9+.018)*(uSunC*.40*(sh*.75+.12)*smoothstep(-.5,.45,dot(-V,uSun)+.45)+uAmbT*.35+lamp*.5)*rim;}
 #endif
  vec3 h=normalize(V+uSun);c+=uSunC*sp*pow(max(dot(N,h),0.),uSpec.y)*(uSpec.y+2.)*.12*sh*step(0.,nl);
+#ifdef GLOSS
+ {vec3 r=reflect(-V,N);float F=.05+.95*pow(1.-max(dot(N,V),0.),5.);vec3 q=mix(amb(vec3(r.x,0.,r.z))*.5,skyT(vec3(r.x,abs(r.y),r.z),3.),smoothstep(-.05,.45,r.y)*o);c+=q*F*uSpec.z+uSunC*pow(max(dot(r,uSun),0.),220.)*uSpec.z*2.*sh;}
+#endif
 #ifdef EM2
  em+=uWarm*EM2AMT;
 #endif
- c+=em;gl_FragColor=outc(c,vP,al);}`});m.userData.opts=o;return m;}
+ c+=em;
+#ifdef CLEAR
+ gl_FragColor=outc(c,vP,al);
+#else
+ gl_FragColor=outo(c,vP);
+#endif
+}`});m.userData.opts=o;return m;}
+// Things that shine by themselves. k: 1 = lit paper, 3 to 5 = a bulb with a soft halo.
 export const glowMat=(color,k=1)=>new THREE.ShaderMaterial({uniforms:{...U,uCol:{value:new THREE.Color(color).multiplyScalar(k)}},vertexShader:`varying vec3 vP;varying vec3 vC;void main(){vC=vec3(1.);vec4 w=vec4(position,1.);
 #ifdef USE_INSTANCING
  w=instanceMatrix*w;
@@ -96,4 +132,4 @@ export const glowMat=(color,k=1)=>new THREE.ShaderMaterial({uniforms:{...U,uCol:
 #ifdef USE_INSTANCING_COLOR
  vC=instanceColor;
 #endif
- w=modelMatrix*w;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${HEAD}varying vec3 vP,vC;uniform vec3 uCol;void main(){gl_FragColor=outc(uCol*vC,vP,1.);}`});
+ w=modelMatrix*w;vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,fragmentShader:`${HEAD}varying vec3 vP,vC;uniform vec3 uCol;void main(){gl_FragColor=outo(uCol*vC,vP);}`});

@@ -39,3 +39,7 @@ body:not(.touch) #bRun,body:not(.touch) #bJump,body:not(.touch) #bAct{display:no
 @media (max-height:480px){.card{padding:14px 18px;border-radius:22px}.card h2{font-size:24px;margin-bottom:8px}.sm{width:48px;height:48px}.md{width:66px;height:66px}.lg{width:94px;height:94px}#br{width:210px;height:180px}#bJump{right:104px}#bRun{bottom:104px}#bEmote{right:96px;bottom:82px}.pic{padding:12px 20px;font-size:22px}.pay .sum{font-size:40px}.pay{font-size:21px}.num{font-size:50px}.pad button{height:52px;font-size:26px}.pad{gap:8px}#say{font-size:20px;padding:8px 18px 8px 10px}#say img,#say .face{width:48px;height:48px}.touch #say{top:calc(12px + var(--sat));max-width:52vw}}
 @media (max-width:560px){.album{grid-template-columns:repeat(3,1fr)}.pic{min-width:130px;padding:14px}#start .pic{min-width:150px}.big{gap:14px}#goal{font-size:17px}.card{padding:18px 16px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.toast{animation:fade .1s 2.2s forwards}}
+
+.tabl{display:grid;grid-template-columns:auto auto;gap:10px 30px;align-items:center;justify-content:center}.tabl .ask{display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;font-weight:900}.tabl .pad{grid-row:1/3;grid-column:2}.tabl .num{min-width:200px;background:#33214f0f;border-radius:22px;padding:4px 12px}
+@media (max-aspect-ratio:1/1){.tabl{grid-template-columns:auto}.tabl .pad{grid-row:auto;grid-column:auto}}
+@media (max-height:480px){.pad{grid-template-columns:repeat(3,68px);gap:8px}.pad button{height:58px;font-size:28px}}

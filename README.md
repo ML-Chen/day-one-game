@@ -1,5 +1,7 @@
 # Day One
 
+**[Play the current version](https://ml-chen.github.io/day-one-game/)**
+
 Day One is a free 3D life game for kids. You start high school in Lower Manhattan in 2032, and from there you can go to college, work at real jobs, visit Shanghai, and raise a family.
 
 This repository holds the concept: a storyboard page, the 3D scenes behind its pictures, and three small homework games you can play. There is no full game yet.

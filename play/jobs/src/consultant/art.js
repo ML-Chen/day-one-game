@@ -116,11 +116,11 @@ function person(c,p,x,y,t,o={}){const s=(p.h||1)*(o.s||1),w=o.walk?Math.sin(o.wa
  if(p.cane){limb(c,[[Rr[0],Rr[1]-4],[Rr[0]+2,bob-2]],'#9a6a3c',4);}
  c.restore();}
 // Shoulders and head for the video call. Origin at the chin line centre, head radius 1.
-function bust(c,p,m,t,o={}){c.save();c.lineJoin=c.lineCap='round';LW=.085;c.beginPath();c.moveTo(-2.05,2.6);c.bezierCurveTo(-2.0,1.45,-1.2,1.12,-.42,1.02);c.lineTo(.42,1.02);c.bezierCurveTo(1.2,1.12,2.0,1.45,2.05,2.6);c.closePath();ink(c,p.top);
- if(p===WHO.vera){poly(c,[[-.42,1.02],[0,1.9],[.42,1.02]],'#fff');poly(c,[[-.42,1.0],[-.92,1.12],[-.6,1.9],[-.12,2.6],[0,1.95]],'#22335f');poly(c,[[.42,1.0],[.92,1.12],[.6,1.9],[.12,2.6],[0,1.95]],'#22335f');for(let i=-3;i<4;i++)el(c,i*.13,1.2+(.4-Math.abs(i)*.1)*.45,.075,.075,'#fff',0,.045);}
+function bust(c,p,m,t,o={}){c.save();c.lineJoin=c.lineCap='round';LW=.085;c.beginPath();c.moveTo(-2.05,6);c.lineTo(-2.05,2.6);c.bezierCurveTo(-2.0,1.45,-1.2,1.12,-.42,1.02);c.lineTo(.42,1.02);c.bezierCurveTo(1.2,1.12,2.0,1.45,2.05,2.6);c.lineTo(2.05,6);c.closePath();ink(c,p.top);
+ if(p===WHO.vera){poly(c,[[-.42,1.02],[0,1.9],[.42,1.02]],'#fff');poly(c,[[-.42,1.0],[-.92,1.12],[-.6,1.9],[-.12,2.7],[0,6],[.02,2]],'#22335f');poly(c,[[.42,1.0],[.92,1.12],[.6,1.9],[.12,2.6],[0,1.95]],'#22335f');for(let i=-3;i<4;i++)el(c,i*.13,1.2+(.4-Math.abs(i)*.1)*.45,.075,.075,'#fff',0,.045);}
  if(p===WHO.dev){curve(c,[-.6,1.1,0,1.75,.6,1.1],.22,'#168579');line(c,[[-.22,1.55],[-.26,2.1]],.06,'#fff');line(c,[[.22,1.55],[.26,2.1]],.06,'#fff');}
  if(p===WHO.lou){rr(c,-.5,.84,1,.42,.16,'#ff8a3c');}
- if(p===WHO.bo){c.beginPath();c.moveTo(-.85,1.22);c.lineTo(-.7,2.6);c.lineTo(.7,2.6);c.lineTo(.85,1.22);c.quadraticCurveTo(0,1.75,-.85,1.22);ink(c,p.ap);}
+ if(p===WHO.bo){c.beginPath();c.moveTo(-.85,1.22);c.lineTo(-.7,6);c.lineTo(.7,6);c.lineTo(.85,1.22);c.quadraticCurveTo(0,1.75,-.85,1.22);ink(c,p.ap);}
  c.save();c.translate(0,(o.nod||0)*.12);c.rotate(o.tilt||0);head(c,p,m,t,o);c.restore();
  c.restore();}
 // Kevin the cat

@@ -1,16 +1,16 @@
 // Day One lobby: how players start alone or find each other. Pictures first, few words,
 // nothing to type, no names. Works with touch, mouse and keyboard.
 //
-//   const lobby = createLobby({net, onPlay({mode, look}) {…}});
+//   const lobby = createLobby({net, onPlay({mode, look}) {…}, hairs: 8});   hairs: how many (or which) hair styles the 3D models have
 //   lobby.open()     the first screen
 //   lobby.invite()   from a button in the game
 //   lobby.hud        a small button that shows who is in the city; put it anywhere
 //
 // Every piece of HTML below is built from this file's own text and pictures. The only things
-// that come from other players are two small checked numbers, their jacket and their hat.
+// that come from other players are the five small checked numbers of their look.
 
-import { COLORS, HATS, takeLinkSecret } from './net.js';
-import { PICTURES, SCENES, MARKS, HAT_NAMES, person } from './lobby-art.js';
+import { COLORS, HATS, HAIRS, SKINS, HAIR_COLORS, LOOK as LISTS, takeLinkSecret } from './net.js';
+import { PICTURES, SCENES, MARKS, PARTS, DICE, person } from './lobby-art.js';
 import { qr } from './net-qr.js';
 
 const SLOW_MS = 20000;
@@ -30,15 +30,30 @@ const ENDS = {
   slow: ['This is taking long', 'slow', true, 'Still trying…'],
 };
 
-export function createLobby({ net, onPlay, look: startLook } = {}) {
+const COLOR_NAMES = ['orange', 'red', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
+const HAIR_NAMES = ['short messy hair', 'curly hair', 'bob', 'very short hair, faded sides', 'hijab', 'ponytail', 'short hair', 'fluffy hair', 'long hair', 'afro', 'braids', 'bun', 'locs', 'buzz cut', 'turban', 'patka'];
+const HAIR_COLOR_NAMES = ['black', 'dark brown', 'brown', 'auburn', 'golden', 'blond', 'gray', 'pink', 'teal', 'purple'];
+const TABS = {
+  skin: ['Skin', i => `skin ${i + 1} of ${SKINS.length}, light to dark`], hair: ['Hair', i => HAIR_NAMES[i]], hairColor: ['Hair color or scarf color', i => HAIR_COLOR_NAMES[i]],
+  color: ['Jacket', i => COLOR_NAMES[i] + ' jacket'], hat: ['Hat', i => i ? HATS[i] : 'no hat'],
+};
+const any = n => Math.floor(Math.random() * n);
+
+export function createLobby({ net, onPlay, look: startLook, hairs = 8 } = {}) {
+  const hairList = (Array.isArray(hairs) ? hairs : [...HAIRS.keys()].slice(0, hairs)).filter(i => HAIRS[i]);
   if (!document.querySelector('link[data-lobby]')) {
     const l = document.createElement('link');
     l.rel = 'stylesheet'; l.href = new URL('./lobby.css', import.meta.url).href; l.dataset.lobby = '';
     document.head.append(l);
   }
-  const look = { color: 0, hat: 0, ...startLook };
-  try { const s = JSON.parse(localStorage.getItem(LOOK)); if (COLORS[s?.color] && HATS[s?.hat]) Object.assign(look, { color: s.color, hat: s.hat }); } catch { /* first visit */ }
-  const saveLook = () => { net.setLook(look); try { localStorage.setItem(LOOK, JSON.stringify(look)); } catch { /* private mode */ } };
+  // Nobody is "the normal one": a first visit starts with a random mix.
+  const surprise = () => ({ skin: any(SKINS.length), hair: hairList[any(hairList.length)], hairColor: any(HAIR_COLORS.length), color: any(COLORS.length), hat: Math.random() < 0.45 ? 0 : any(HATS.length) });
+  const look = surprise();
+  const take = o => { for (const k in LISTS) if (Number.isInteger(o?.[k]) && LISTS[k][o[k]] && (k !== 'hair' || hairList.includes(o[k]))) look[k] = o[k]; };
+  take(startLook);
+  try { take(JSON.parse(localStorage.getItem(LOOK))); } catch { /* first visit */ }
+  let drawHud = () => {};
+  const saveLook = () => { net.setLook(look); drawHud(); try { localStorage.setItem(LOOK, JSON.stringify(look)); } catch { /* private mode */ } };
   saveLook();
 
   const box = el('<dialog class="lo-root" aria-labelledby="lo-title"></dialog>');
@@ -64,17 +79,37 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
   const hide = () => { screen = ''; clearTimeout(slowTimer); if (box.open) box.close ? box.close() : box.removeAttribute('open'); knockPlace(); };
   const top = (title, back = 'back', mark = 'back') => `<div class="lo-top">${back ? `<button type="button" class="lo-round" data-act="${back}" aria-label="${mark === 'no' ? 'Close' : 'Back'}">${MARKS[mark]}</button>` : '<i></i>'}<h1 id="lo-title">${title}</h1><i></i></div>`;
 
-  // ---- jacket and hat ----
-  const COLOR_NAMES = ['orange', 'red', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
-  const chooser = () => `<div class="lo-me"><div class="lo-face">${person(look.color, look.hat)}</div>
-    <fieldset class="lo-row" aria-label="Jacket">${COLORS.map((c, i) => `<label title="${COLOR_NAMES[i]}"><input type="radio" name="lo-c" value="${i}" aria-label="${COLOR_NAMES[i]} jacket" ${i === look.color ? 'checked' : ''}><span class="lo-dot" style="background:${c}"></span></label>`).join('')}</fieldset>
-    <fieldset class="lo-row" aria-label="Hat">${HAT_NAMES.map((h, i) => `<label title="${h === 'none' ? 'no hat' : h}"><input type="radio" name="lo-h" value="${i}" aria-label="${h === 'none' ? 'no hat' : h}" ${i === look.hat ? 'checked' : ''}><span class="lo-hat">${person(look.color, i)}</span></label>`).join('')}</fieldset></div>`;
+  // ---- who am I? One picture, five tabs and a dice ----
+  let tab = 'hair';
+  const small = (k, i) => k === 'hair' ? `<span class="lo-thumb">${person({ ...look, hat: 0, hair: i })}</span>`
+    : k === 'hat' ? `<span class="lo-thumb">${person({ ...look, hat: i })}</span>` : `<span class="lo-dot" style="background:${LISTS[k][i]}"></span>`;
+  const choices = () => (tab === 'hair' ? hairList : [...LISTS[tab].keys()]).map(i => `<label title="${TABS[tab][1](i)}"><input type="radio" name="lo-part" value="${i}" aria-label="${TABS[tab][1](i)}" ${i === look[tab] ? 'checked' : ''}>${small(tab, i)}</label>`).join('');
+  const tabs = () => Object.keys(TABS).map(k => `<button type="button" role="tab" data-act="tab" data-tab="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}" aria-label="${TABS[k][0]}" title="${TABS[k][0]}">${PARTS[k](look)}</button>`).join('');
+  const chooser = () => `<div class="lo-me" style="--rows:${Math.max(3, Math.ceil(hairList.length / 4))}"><div class="lo-face">${person(look)}</div>
+    <fieldset class="lo-row" role="tabpanel" aria-label="${TABS[tab][0]}">${choices()}</fieldset>
+    <div class="lo-tabs"><button type="button" class="lo-dice" data-act="dice" aria-label="Surprise me" title="Surprise me">${DICE}</button><div role="tablist" aria-label="Change your look">${tabs()}</div></div></div>`;
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function redraw(what = 'all') {
+    const me = box.querySelector('.lo-me');
+    if (!me) return;
+    const f = me.querySelector('.lo-face'); f.innerHTML = person(look);
+    if (!calm()) f.firstChild.animate?.([{ transform: 'scale(.94,.9)' }, { transform: 'scale(1.03,1.05)' }, { transform: 'none' }], { duration: 260, easing: 'ease-out' });
+    if (what !== 'pick') { const row = me.querySelector('.lo-row'); row.innerHTML = choices(); row.setAttribute('aria-label', TABS[tab][0]); }
+    const had = me.contains(document.activeElement) && document.activeElement.dataset.tab;
+    me.querySelector('[role=tablist]').innerHTML = tabs();
+    if (had) me.querySelector(`[data-tab=${had}]`).focus();
+  }
+  function setTab(k) { tab = k; redraw(); box.querySelector(`[data-tab=${k}]`).focus(); }
+  box.addEventListener('keydown', e => {
+    if (e.target.dataset?.act !== 'tab') return;
+    const keys = Object.keys(TABS), d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (d) { e.preventDefault(); setTab(keys[(keys.indexOf(tab) + d + keys.length) % keys.length]); }
+  });
   box.addEventListener('change', e => {
     const t = e.target;
-    if (t.name === 'lo-c') look.color = +t.value; else if (t.name === 'lo-h') look.hat = +t.value; else if (t.name === 'lo-relay') return net.setRelayOnly(t.checked); else return;
-    saveLook();
-    box.querySelector('.lo-face').innerHTML = person(look.color, look.hat);
-    if (t.name === 'lo-c') box.querySelectorAll('.lo-hat').forEach((h, i) => { h.innerHTML = person(look.color, i); });
+    if (t.name === 'lo-relay') return net.setRelayOnly(t.checked);
+    if (t.name !== 'lo-part') return;
+    look[tab] = +t.value; saveLook(); redraw('pick');
   });
 
   // ---- screens ----
@@ -110,24 +145,24 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
     keys[i + (Math.abs(step) === 4 ? Math.sign(step) * cols : step)]?.focus();
   });
   function calling(asking) {
-    if (asking) return show('asking', `${top('Knock, knock!')}<div class="lo-scene lo-door">${SCENES.door}${person(look.color, look.hat)}</div><p>Your friend sees you at the door and has to say yes.</p>`);
+    if (asking) return show('asking', `${top('Knock, knock!')}<div class="lo-scene lo-door">${SCENES.door}${person(look)}</div><p>Your friend sees you at the door and has to say yes.</p>`);
     show('calling', `${top('Finding your friend')}<div class="lo-scene">${SCENES.calling}</div><p>This takes a few seconds.</p>`);
   }
   function ended(why) {
     const [title, pic, again, text] = ENDS[why] ?? ENDS.nobody;
     clearTimeout(slowTimer);
-    const art = pic === 'full' ? `<div class="lo-people">${[1, 2, 5, 6].map(c => `<div class="lo-seat lo-in">${person(c, c)}</div>`).join('')}</div>` : `<div class="lo-scene">${SCENES[pic]}</div>`;
+    const art = pic === 'full' ? `<div class="lo-people">${[0, 1, 2, 3].map(() => `<div class="lo-seat lo-in">${person(surprise())}</div>`).join('')}</div>` : `<div class="lo-scene">${SCENES[pic]}</div>`;
     show('end-' + why, `${top(title, '')}${art}<p>${text}</p><div class="lo-btns">${again ? btn(why === 'version' ? 'reload' : 'again', 'again', why === 'version' ? 'Reload' : 'Try again') : ''}${btn(playing ? 'close' : 'alone', 'play', 'Play alone', 'lo-go')}</div>`);
   }
   let trouble = false;
   function people() {
-    const seats = net.status === 'alone' ? [{ color: look.color, hat: look.hat, self: true }] : [{ color: look.color, hat: look.hat, slot: net.slot, self: true }, ...net.members];
+    const seats = net.status === 'alone' ? [{ ...look, self: true }] : [{ ...look, slot: net.slot, self: true }, ...net.members];
     seats.sort((a, b) => a.slot - b.slot);
     return `<div class="lo-people">${[0, 1, 2, 3].map(i => {
       const p = seats[i];
       if (!p) return `<div class="lo-seat">${MARKS.plus}</div>`;
       const mayRemove = net.isHost && !p.self, attrs = `class="lo-seat lo-in ${p.self ? 'lo-self' : ''} ${p.away ? 'lo-away' : ''}"`;
-      const art = person(p.color, p.hat, p.away ? 'sleep' : 'happy');
+      const art = person(p, p.away ? 'sleep' : 'happy');
       return mayRemove ? `<button type="button" ${attrs} data-act="friend" data-id="${p.id}" aria-label="Friend, ${COLOR_NAMES[p.color]} jacket">${art}</button>` : `<div ${attrs}>${art}</div>`;
     }).join('')}</div>`;
   }
@@ -143,7 +178,7 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
   function friendCard(id) {
     const f = net.members.find(m => m.id === id);
     if (!f) return inviting();
-    show('friend', `${top('Ask this player to leave?', '')}<div class="lo-face" style="width:150px;margin:auto">${person(f.color, f.hat)}</div><div class="lo-btns">${btn('stay', 'yes', 'Stay', 'lo-go')}<button type="button" class="lo-btn lo-stop" data-act="bye" data-id="${f.id}">${MARKS.no}<span>Leave</span></button></div>`);
+    show('friend', `${top('Ask this player to leave?', '')}<div class="lo-face" style="width:150px;margin:auto">${person(f)}</div><div class="lo-btns">${btn('stay', 'yes', 'Stay', 'lo-go')}<button type="button" class="lo-btn lo-stop" data-act="bye" data-id="${f.id}">${MARKS.no}<span>Leave</span></button></div>`);
   }
 
   // ---- what the buttons do ----
@@ -161,6 +196,14 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
   async function act(name, b) {
     switch (name) {
       case 'alone': case 'close': if (name === 'alone' && net.status !== 'alone') net.leave(); net.stopInviting(); return start(net.status === 'alone' ? 'alone' : 'together');
+      case 'tab': return setTab(b.dataset.tab);
+      case 'dice': {
+        const was = JSON.stringify(look);
+        do Object.assign(look, surprise()); while (JSON.stringify(look) === was);
+        saveLook(); redraw();
+        if (!calm()) b.firstChild.animate?.([{ transform: 'rotate(0) scale(.8)' }, { transform: 'rotate(360deg)' }], { duration: 420, easing: 'ease-out' });
+        return;
+      }
       case 'home': linkSecret = null; return home();
       case 'back': if (['calling', 'asking'].includes(screen)) net.leave(); clearTimeout(slowTimer); return screen === 'with' ? home() : withFriends();
       case 'with': return withFriends();
@@ -208,7 +251,7 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
     card?.remove(); card = null;
     const k = waiting[0];
     if (!k) return;
-    card = el(`<div class="lo-root lo-knock" role="alertdialog" aria-live="assertive" aria-label="A player in a ${COLOR_NAMES[k.color]} jacket wants to come in"><div class="lo-face">${person(k.color, k.hat)}</div><b>May this friend come in?</b><div class="lo-btns">${btn('no', 'no', 'No', 'lo-stop')}${btn('yes', 'yes', 'Yes', 'lo-go')}</div></div>`);
+    card = el(`<div class="lo-root lo-knock" role="alertdialog" aria-live="assertive" aria-label="A player in a ${COLOR_NAMES[k.color]} jacket wants to come in"><div class="lo-face">${person(k)}</div><b>May this friend come in?</b><div class="lo-btns">${btn('no', 'no', 'No', 'lo-stop')}${btn('yes', 'yes', 'Yes', 'lo-go')}</div></div>`);
     card.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b) return; e.stopPropagation(); net.answerKnock(k.id, b.dataset.act === 'yes'); });
     for (const t of ['pointerdown', 'touchstart', 'keydown']) card.addEventListener(t, e => e.stopPropagation());
     knockPlace();
@@ -220,7 +263,7 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
   const seen = new Map();
   function toast(p, bye) {
     document.querySelector('.lo-toast')?.remove(); clearTimeout(toastTimer);
-    const t = el(`<div class="lo-root lo-toast ${bye ? 'lo-bye' : ''}" role="status" aria-label="A friend in a ${COLOR_NAMES[p.color]} jacket ${bye ? 'left' : 'is here'}">${person(p.color, p.hat, bye ? 'sleep' : 'happy')}${bye ? MARKS.leave : MARKS.yes}</div>`);
+    const t = el(`<div class="lo-root lo-toast ${bye ? 'lo-bye' : ''}" role="status" aria-label="A friend in a ${COLOR_NAMES[p.color]} jacket ${bye ? 'left' : 'is here'}">${person(p, bye ? 'sleep' : 'happy')}${bye ? MARKS.leave : MARKS.yes}</div>`);
     document.body.append(t); toastTimer = setTimeout(() => t.remove(), 2600);
   }
   net.on('code', c => { code = c?.code ?? null; if (screen === 'invite') inviting(); });
@@ -248,9 +291,9 @@ export function createLobby({ net, onPlay, look: startLook } = {}) {
 
   const hud = el('<button type="button" class="lo-root lo-hud" aria-label="Friends"></button>');
   hud.addEventListener('click', () => invite());
-  function drawHud() {
-    hud.innerHTML = person(look.color, look.hat) + net.members.map(m => person(m.color, m.hat, m.away ? 'sleep' : 'happy')).join('') + (net.members.length > 2 ? '' : MARKS.plus);
-  }
+  drawHud = () => {
+    hud.innerHTML = person(look) + net.members.map(m => person(m, m.away ? 'sleep' : 'happy')).join('') + (net.members.length > 2 ? '' : MARKS.plus);
+  };
   drawHud();
 
   /** The first screen: a link takes you to your friend, a reload takes you back, otherwise choose. */

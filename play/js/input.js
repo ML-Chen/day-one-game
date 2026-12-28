@@ -5,6 +5,8 @@ export function toggleRun(v=!I.runLock){I.runLock=v;subs.forEach(f=>f(v));}
 export function releaseAll(){keys.clear();stickId=lookId=null;I.mx=I.my=0;down=false;stick(0,0,false);}
 const typing=e=>/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName||'');
 export function initInput(canvas,dom){el=canvas;ui=dom;
+  // a device whose main pointer is a finger shows the stick and buttons at once
+  if(matchMedia('(pointer:coarse)').matches||(navigator.maxTouchPoints>0&&!matchMedia('(any-pointer:fine)').matches))setTouch(true);
   addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||typing(e))return;if(!I.enabled)return;const c=e.code;if(c==='Space'||c.startsWith('Arrow'))e.preventDefault();if(e.repeat)return;I.any=true;setTouch(false);keys.add(c);if(c==='Space')I.jump=true;if(c==='Enter'||c==='KeyE'||c==='KeyF')I.act=true;if(c.startsWith('Shift'))shiftT=performance.now();ui.key?.(c);});
   addEventListener('keyup',e=>{keys.delete(e.code);if(e.code.startsWith('Shift')&&shiftT&&performance.now()-shiftT<260)toggleRun();if(e.code.startsWith('Shift'))shiftT=0;});addEventListener('blur',releaseAll);document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});addEventListener('orientationchange',releaseAll);
   canvas.addEventListener('pointerdown',e=>{I.any=true;if(!I.enabled)return;if(e.pointerType==='touch'){setTouch(true);if(e.clientX<innerWidth*.42&&stickId===null){stickId=e.pointerId;sx=clamp(e.clientX,70,innerWidth);sy=clamp(e.clientY,70,innerHeight-70);stick(0,0,true);}else if(lookId===null){lookId=e.pointerId;px=e.clientX;py=e.clientY;}try{canvas.setPointerCapture(e.pointerId);}catch{}}else{down=true;moved=0;px=e.clientX;py=e.clientY;try{canvas.setPointerCapture(e.pointerId);}catch{}}});
