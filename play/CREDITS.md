@@ -7,7 +7,7 @@ Day One is free and open source (MIT license, see the LICENSE file of the reposi
 - **Building shapes and heights**: NYC Open Data (building footprints and the city's 3D building model), https://opendata.cityofnewyork.us
 - **Streets, paths and parks**: Map data © OpenStreetMap contributors, Open Database License (ODbL) 1.0, https://www.openstreetmap.org/copyright
 - **Ground, wall and wood textures**: Poly Haven, CC0 1.0, https://polyhaven.com
-- **Faces and hair of the people** are based on the VRoid sample characters by pixiv Inc., CC0 1.0, from https://github.com/madjin/vrm-samples (commit e16eb187100149a315ad92c3c9968f1d5baa6c7d). Clothes, bodies, animation and all other models are our own code.
+- **The people**: faces, bodies, the basic clothes (jackets, shirts, trousers, skirts, shoes) and some of the hair are based on the VRoid sample characters by pixiv Inc., CC0 1.0, from https://github.com/madjin/vrm-samples (commit e16eb187100149a315ad92c3c9968f1d5baa6c7d). We cut them up, resized and recolored them. Other hairstyles, hats, cloth patterns, things people carry, and all movements are our own code.
 - **Voices** are computer voices, made for this game. No real person was recorded.
 
 # Sound and music
