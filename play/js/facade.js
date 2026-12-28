@@ -1,5 +1,5 @@
 // Buildings: real walls from NYC open data, windows painted by the shader. Port of game/lib/city.js to the light model in shade.js.
-import * as THREE from 'three';import {U,HEAD} from './shade.js';
+import {pieces} from './hide.js';import * as THREE from 'three';import {U,HEAD} from './shade.js';
 export function facadeMat({brick,plaster}){return new THREE.RawShaderMaterial({glslVersion:THREE.GLSL3,side:THREE.DoubleSide,uniforms:{...U,tBrick:{value:brick},tStone:{value:plaster}},
 vertexShader:`precision highp float;in vec4 position;in vec4 aN;in vec4 aM;in vec2 aU;uniform mat4 modelMatrix,viewMatrix,projectionMatrix;out vec3 vP,vN,vF;flat out vec4 vM;
 void main(){vec4 w=modelMatrix*vec4(position.xyz,1.);vN=aN.xyz;vP=w.xyz;float kind=floor(aM.x/16.);vM=vec4(aM.x-kind*16.,aM.y/255.,position.w*.02,kind);vF=vec3(aU.x/32.,position.y*.02,aU.y/32.);gl_Position=projectionMatrix*viewMatrix*w;}`,
@@ -156,4 +156,4 @@ export function chunkMesh(buf,o,c,mat){const v=c.v,i16=(n)=>{const a=new Int16Ar
   for(let i=0;i<v;i++){x=(x+d[i])<<16>>16;y=(y+d[v+i])<<16>>16;z=(z+d[2*v+i])<<16>>16;P[i*4]=x;P[i*4+1]=y;P[i*4+2]=z;P[i*4+3]=Math.min(32767,h[i]/2);N[i*4]=n[i];N[i*4+1]=n[v+i];N[i*4+2]=n[2*v+i];M[i*4]=s[i];M[i*4+1]=sd[i];Uu[i*2]=u[i];Uu[i*2+1]=w[i];}
   const I=v>65535?new Uint32Array(c.i):new Uint16Array(c.i);let a=0;for(let i=0;i<c.i;i++)I[i]=a+=di[i];
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,4));g.setAttribute('aN',new THREE.BufferAttribute(N,4,true));g.setAttribute('aM',new THREE.BufferAttribute(M,4));g.setAttribute('aU',new THREE.BufferAttribute(Uu,2));g.setIndex(new THREE.BufferAttribute(I,1));
-  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,c.y*25,0),Math.hypot(c.r,c.y/2)*50);const m=new THREE.Mesh(g,mat);m.scale.setScalar(.02);m.position.set(c.x,.15,c.z);m.updateMatrixWorld();m.matrixAutoUpdate=false;return [m,o];}
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,c.y*25,0),Math.hypot(c.r,c.y/2)*50);const X=new THREE.Matrix4().makeScale(.02,.02,.02).setPosition(c.x,.15,c.z);return [pieces(g,mat,X,c.r>200?60:28),o];}

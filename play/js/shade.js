@@ -129,10 +129,10 @@ void main(){vec3 a=uCol*vC;float al=1.;
  vec3 c=a*ls;
 #ifdef TOON
  // Skin shows the colour the child chose, in sun and in shade: the light only makes it a little brighter, darker or warmer.
- if(skn>.5){float E=max(dot(li,vec3(.3,.55,.15)),1e-4);vec3 y=a*clamp(SKIN_G*pow(E*uExp,SKIN_P),.10,1.08)*mix(vec3(1.),li/E,.16);c=unfilm(y,uSat)/max(uExp,.05);}
+ if(skn>.5){float E=max(dot(li,vec3(.3,.55,.15)),1e-4);vec3 y=a*clamp(SKIN_G*pow(E*uExp,SKIN_P),.10,1.08)*mix(vec3(1.),li/E,.20);c=unfilm(y,uSat)/max(uExp,.05);}
  // dark skin is never made lighter; a soft shine shows the shape of the face
  {float dk=exp(-dot(a,vec3(.33))*9.)*smoothstep(.012,.04,a.r-a.b);c+=ls*vec3(1.,.86,.74)*dk*.030*pow(max(dot(N,normalize(V+vec3(0.,.55,0.)+uSun*.35)),0.),9.);}
- {float rim=pow(1.-max(dot(N,V),0.),2.6);c+=(a*.9+.018)*(uSunC*.26*(sh*.75+.12)*smoothstep(-.5,.45,dot(-V,uSun)+.45)+uAmbT*.35+lamp*.5)*rim;}
+ {float rim=pow(1.-max(dot(N,V),0.),2.6);c+=(a*.9+.018)*(uSunC*(.26+.40*smoothstep(.62,.34,uSun.y)*(1.-uNight))*(sh*.75+.12)*smoothstep(-.5,.45,dot(-V,uSun)+.45)+uAmbT*.35+lamp*.5)*rim;}
 #endif
  vec3 h=normalize(V+uSun);c+=uSunC*sp*pow(max(dot(N,h),0.),uSpec.y)*(uSpec.y+2.)*.12*sh*step(0.,nl);
 #ifdef GLOSS

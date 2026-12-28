@@ -1,0 +1,29 @@
+// The pets of friends in a shared game: each one walks with its owner on every screen, fetches its ball, and can be petted by everybody.
+//  const pals=petFriends(ctx,h);  pals.update(dt);  pals.ball(x,z);  pals.happy();  pals.setQuality(l)      h: {make(kind,color,seed),free(o),ride(kind),def(kind),size(kind),loved()}
+// Only the kind, colour and seed travel (event 'pet' in net-wire.js), never the name. Kind and colour are looked up in our own lists.
+import * as THREE from 'three';import {Mesher,sph} from './build.js';import {paintMat} from './foods.js';import {blobAt} from './shadow.js';import {followPet} from './pets.js';import {EVENTS} from '../net.js';
+const{sin,cos,hypot,atan2,PI,min,max,exp,random}=Math,turn=(a,b)=>atan2(sin(b-a),cos(b-a));
+export function petFriends(ctx,h){const{G,scene,P,S,Snd,nav,Marks}=ctx,all=new Map(),api={all};let hooked=null,t=0,count=-1,sent='',low=false;
+  const net=()=>G.mods.friends?.net,on=()=>!!EVENTS.pet&&(net()?.members?.length||0)>0;
+  const send=(act,extra,to)=>{if(!on())return;const q=S.pet;net().send('pet',{kind:q?q.kind:'none',...(q&&{color:q.color,seed:min(9999,max(0,q.seed|0))}),act,...extra},to&&{to});};
+  api.ball=(x,z)=>send('ball',{x:+x.toFixed(1),z:+z.toFixed(1)});api.happy=()=>send('happy');api.setQuality=l=>{low=l<=1;};
+  const noBall=e=>{e.ball?.o.removeFromParent();e.ball=null;},noPet=e=>{noBall(e);if(e.pet)h.free(e.pet);e.pet=null;},drop=id=>{const e=all.get(id);if(e){all.delete(id);noPet(e);}},pop=(q,y,n=3)=>{for(let i=0;i<n;i++)setTimeout(()=>Marks.popText('♥',q.x+(random()-.5)*.5,q.y+y+random()*.25,q.z+(random()-.5)*.5,'#ff8fa3'),i*170);};
+  const ACTS=new Set(['here','happy','love','ball']);function got(type,d,from){if(type!=='pet'||!ACTS.has(d?.act))return;const id=from?.id??from,D=d.kind!=='none'&&h.def(d.kind);if(d.act==='love')h.loved();if(!D){drop(id);return;}const color=D.colors.includes(d.color)?d.color:D.colors[0],seed=d.seed|0,k=d.kind+color+seed;let e=all.get(id);if(!e||e.k!==k){drop(id);all.set(id,e={k,id,kind:d.kind,color,seed,pet:null,ball:null,glad:0});}
+    if(d.act==='happy')e.glad=1.8;else if(d.act==='ball'&&Number.isFinite(d.x)&&Number.isFinite(d.z))e.want=[d.x,d.z];}
+  let ballGeo=null;const newBall=()=>{if(!ballGeo){const m=new Mesher();m.add(sph(.042,10,7),0xd6ee48);ballGeo=m.geo();}return new THREE.Mesh(ballGeo,paintMat());};
+  const go=(F,x,z,v,dt)=>{const dx=x-F.x,dz=z-F.z,d=hypot(dx,dz),e=turn(F.ry,atan2(dx,dz));F.ry+=e*(1-exp(-dt*11));F.sp+=(min(v,d*5+.4)*max(.15,cos(e))-F.sp)*(1-exp(-dt*9));const q={x:F.x+sin(F.ry)*F.sp*dt,z:F.z+cos(F.ry)*F.sp*dt};nav.push(q,.15,F.y);F.x=q.x;F.z=q.z;return d;};
+  // the short version of the ball game: out, back, dropped at the owner's feet. A cat only looks.
+  function play(e,f,dt){const b=e.ball,F=e.pet.userData.follow,dog=e.kind==='mutt'||e.kind==='fluffy',big=e.kind==='fluffy';b.t+=dt;if(!F||b.t>14||hypot(f.x-F.x,f.z-F.z)>22){noBall(e);return false;}
+    if(b.st<2){const k=min(1,b.t/.8);b.x=b.x0+(b.x1-b.x0)*k;b.z=b.z0+(b.z1-b.z0)*k;b.y=nav.groundY(b.x,b.z)+.042+(k<1?1.1*(1-k)+2.6*k*(1-k):0);}let busy=false;const v=e.pet.userData.speeds[1];
+    if(b.st===1&&dog&&b.t>.3){busy=true;if(go(F,b.x,b.z,v,dt)<.45&&b.t>.8)b.st=2;}else if(b.st===2){busy=true;const r=big?.52:.33,a=atan2(F.x-f.x,F.z-f.z),d=go(F,f.x+sin(a)*.72,f.z+cos(a)*.72,v,dt);b.x=F.x+sin(F.ry)*r;b.z=F.z+cos(F.ry)*r;b.y=F.y+(big?.52:.27);if(d<.25){b.st=3;b.y=F.y+.042;b.t=7;e.glad=1.6;pop(F,.6,2);}}
+    b.o.position.set(b.x,b.y,b.z);if(b.st!==2)blobAt(b.x,b.y-.04,b.z,.16);if(busy){F.y+=(nav.groundY(F.x,F.z)-F.y)*(1-exp(-dt*14));e.pet.position.set(F.x,F.y,F.z);e.pet.rotation.set(0,F.ry,0,'YXZ');e.pet.update(dt,F.sp>1.2?'run':F.sp>.2?'walk':'idle',F.sp);const L=e.pet.userData.leash;if(L)L.visible=false;}return busy;}
+  // everybody may pet a friend's pet; the owner sees the hearts
+  let near=null,cool=0;G.act({get x(){return near?.pet?.position.x??1e9;},get z(){return near?.pet?.position.z??1e9;},get place(){return P.place;},r:1.3,icon:'heart',label:'Pet',pri:-.5,when:()=>!!near?.pet&&cool<0&&P.sp<.15&&!P.air&&!P.sit&&!G.busy,fn:()=>{const e=near,q=e.pet.position;cool=4;e.glad=2;P.ry=atan2(q.x-P.x,q.z-P.z);P.emote='work';P.emoteT=1.4;Snd.sfx({mutt:'woof',fluffy:'woof',cat:'purr',parrot:'chirp',rabbit:'squeak'}[e.kind]||'pop',.6);pop(q,.5);send('love',{},e.id);}});
+  api.update=dt=>{const f=G.mods.friends;if(!f?.onEvent)return;if(f!==hooked){hooked=f;f.onEvent.push(got);}cool-=dt;const n=on()?net().members.length:0;near=null;
+    if(!n){if(all.size)for(const id of[...all.keys()])drop(id);count=0;return;}const me=S.pet?S.pet.kind+S.pet.color+S.pet.seed:'none';if((t-=dt)<0||n!==count||me!==sent){t=8;count=n;sent=me;send('here');}
+    let bd=1.3;for(const[id,e]of[...all]){const p=f.friends.get(id);if(!p&&(e.lost=(e.lost||0)+dt)>5){drop(id);continue;}if(p)e.lost=0;const root=p?.body?.root,d=p?hypot(p.x-P.x,p.z-P.z):1e9,see=!!root?.visible&&d<60&&P.place!=='pool'&&!low;
+      if(!see){if(e.pet&&(low||(e.off=(e.off||0)+dt)>20))noPet(e);if(e.pet){e.pet.visible=false;const L=e.pet.userData.leash;if(L)L.visible=false;}noBall(e);e.want=null;continue;}
+      e.off=0;const o=e.pet??=h.make(e.kind,e.color,e.seed);o.visible=true;if(o.parent!==root.parent){root.parent.add(o);o.userData.follow=null;noBall(e);}const city=P.place==='city';e.glad-=dt;if(e.want){if(city&&hypot(e.want[0]-p.x,e.want[1]-p.z)<14){noBall(e);e.ball={o:newBall(),t:0,st:1,x0:p.x,z0:p.z,x1:e.want[0],z1:e.want[1],x:p.x,y:p.y+1,z:p.z};scene.add(e.ball.o);}e.want=null;}
+      if(!(e.ball&&play(e,p,dt))){const B=p.body.bones||{};followPet(o,dt,p,{groundY:city?nav.groundY:()=>p.y,push:city?nav.push:null,anchor:B.chest||null,hand:B.wristL||null,side:1,leash:!e.ball,state:e.glad>0?'happy':null});}
+      if(!h.ride(e.kind))blobAt(o.position.x,o.position.y,o.position.z,h.size(e.kind));const l=hypot(o.position.x-P.x,o.position.z-P.z);if(l<bd){bd=l;near=e;}}};
+  return api;}

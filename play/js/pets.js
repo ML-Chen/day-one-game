@@ -91,13 +91,13 @@ function quad(o,S){const T=S.T,H=S.H,G=new Geo(o.seed*77+5,o.detail),R=new Rig()
   // ---- poses: pelvis y,z | pitch | spine | neck | head | head yaw | head roll | tail pitch | tail curl | tail side | front foot z,phi | rear foot z,phi,splay | eyes open | front splay
   const rel=(p,q)=>[p[1]-q[1],p[2]-q[2]],p0=[0,hy,hz],dM=rel(mid,p0),dF=[F.J[0]-mid[1],F.J[1]-mid[2]],dB=[B.J[0]-hy,B.J[1]-hz],dN=rel(N,mid),dH=rel(R.at[R.ix.hed],N),up=(q)=>{const[a,b]=rot(...dM,q[2]),[c,d]=rot(...dF,q[2]+q[3]);return q[1]+b+d;};
   const stand=[hy,hz,0,0,0,0,0,0,0,0,0,F.z,F.phi,B.z,B.phi,0,1,0],sit=[...(S.sit||[S.rp*T*1.02,hz+.14*T,S.sitUp??-.92,.08,0,0,0,0,(S.sitTail||[-1.25])[0],(S.sitTail||[0,0])[1],.35,0,F.phi,0,1.45,.26,1,.03])],sleep=[...(S.sleep||[max(S.rp,S.rc)*T*.92,hz,.0,.0,1.02,.10,.35,0,-1.15,-.1,.85,cz+.52*T,1.30,hz+.26*T,1.5,.42,0,.06])];if(!S.sit){sit[11]=up(sit)+.07*T;sit[13]=sit[1]+.40*T;}
-  const W={idle:1,walk:0,run:0,sit:0,sleep:0,happy:0},A=stand.slice(),leg=hy,r=rng(o.seed+9);let t=r()*20,ph=0,v=0,bl=1+r()*3,wagP=0,earV=0,earA=0,lastY=hy,look=[0,0],lookT=0,want=[0,0];
-  const DUR={idle:7,walk:9,run:9,happy:9,sit:5,sleep:2.6};
-  g.update=(dt,state='idle',speed)=>{dt=min(dt,.1);t+=dt;if(!(state in W))state='idle';const e=1-exp(-dt*DUR[state]);let sum=0;for(const k in W){W[k]+=((k===state?1:0)-W[k])*e;sum+=W[k];}const m=clamp((W.walk+W.run)/sum),rn=W.run/sum,ha=W.happy/sum,sl=W.sleep/sum,si=W.sit/sum,st=clamp(1-sl-si);
+  const W={idle:1,walk:0,run:0,sit:0,sleep:0,happy:0,eat:0},A=stand.slice(),leg=hy,r=rng(o.seed+9);let t=r()*20,ph=0,v=0,bl=1+r()*3,wagP=0,earV=0,earA=0,lastY=hy,look=[0,0],lookT=0,want=[0,0];
+  const DUR={idle:7,walk:9,run:9,happy:9,sit:5,sleep:2.6,eat:6};
+  g.update=(dt,state='idle',speed)=>{dt=min(dt,.1);t+=dt;if(!(state in W))state='idle';const e=1-exp(-dt*DUR[state]);let sum=0;for(const k in W){W[k]+=((k===state?1:0)-W[k])*e;sum+=W[k];}const m=clamp((W.walk+W.run)/sum),rn=W.run/sum,ha=W.happy/sum,sl=W.sleep/sum,si=W.sit/sum,et=W.eat/sum,st=clamp(1-sl-si);
    const tv=speed??(state==='run'?S.vr:state==='walk'?S.vw:0);v+=(tv-v)*(1-exp(-dt*8));const f=min(max(v,.15)/mix(S.sw*leg,S.sr*leg,rn),S.fmax*(1+.5*clamp(v/S.vr-1)));if(m>.01)ph=(ph+dt*f)%1;
    for(let i=0;i<A.length;i++)A[i]=stand[i]*st+sit[i]*si+sleep[i]*sl;
    // looking around, breathing, blinking
-   if((lookT-=dt)<0){lookT=1.2+r()*3;want=[(r()-.5)*1.3,(r()-.6)*.35];}look[0]+=(want[0]-look[0])*(1-exp(-dt*5));look[1]+=(want[1]-look[1])*(1-exp(-dt*5));const calm=(1-m)*(1-sl)*(1-ha);A[6]+=look[0]*calm;A[5]+=look[1]*calm;const br=sin(t*(sl>.5?1.7:3.1));A[0]+=br*.010*T*(1-m);A[3]+=br*.012*(1-m);
+   if((lookT-=dt)<0){lookT=1.2+r()*3;want=[(r()-.5)*1.3,(r()-.6)*.35];}look[0]+=(want[0]-look[0])*(1-exp(-dt*5));look[1]+=(want[1]-look[1])*(1-exp(-dt*5));const calm=(1-m)*(1-sl)*(1-ha)*(1-et);A[6]+=look[0]*calm;A[5]+=look[1]*calm;const br=sin(t*(sl>.5?1.7:3.1));A[0]+=br*.010*T*(1-m);A[3]+=br*.012*(1-m);
    if((bl-=dt)<-.13)bl=1.4+r()*4;const open=A[16]*(bl<0?.12:1);
    // stepping
    const hop=S.hop,D=mix(S.duty??.60,hop?.38:.34,hop?1:rn),step=min(max(v,.1)/f*D,leg*1.25)*m,lift=mix(.12,.24,rn)*leg*m,w2=TAU*ph,gB=hop?max(0,sin(w2-1.2)):0;
@@ -105,6 +105,8 @@ function quad(o,S){const T=S.T,H=S.H,G=new Geo(o.seed*77+5,o.detail),R=new Rig()
    // happy: bounce on the front feet, wag everything
    const hb=ha*abs(sin(t*8.4));A[0]+=hb*.05*T;A[2]-=ha*(.16+.12*sin(t*8.4)**2);A[4]-=ha*.18;A[7]+=ha*.20*sin(t*8.4);
    const wag=(S.wag??.7)*(.16+ha*1.0+si*.35+m*.20)*(1-sl);wagP+=dt*(S.wagF??9)*(1+ha*.9);
+   // eating: the front goes down, the nose is in the bowl, the head keeps nodding
+   if(et>.002){const q=et*(g.userData.dip||0);A[2]+=et*.12+q*.34;A[4]+=et*(1.15+.04*sin(t*7))+q*.85;A[5]+=et*(.45+.10*sin(t*15))+q*.55;}
    // write the bones
    const b=R;b.pel.position.set(0,A[0],A[1]);b.pel.rotation.set(A[2],m*.05*sin(w2)*(1-rn),ha*.10*sin(wagP)+m*.03*sin(w2));const th=A[2]+A[3];b.che.rotation.set(A[3],-m*.05*sin(w2)*(1-rn),0);b.nek.rotation.set(A[4]-th,A[6]*.4,0);b.hed.rotation.set(A[5]-A[4],A[6]*.6,A[7]);b.eye.scale.y=max(.10,open);b.eye.rotation.x=-1.0*max(sl,bl<0?1:0);
    const tl=A[8]+(S.tailUp??0)*(ha+m*.6);b.ta1.rotation.set(tl-A[2],A[10]+sin(wagP)*wag,0,'YXZ');b.ta2.rotation.set(A[9]+(S.swish??0)*sin(t*1.3),A[10]+sin(wagP-.7)*wag*.7,0,'YXZ');b.ta3.rotation.set(A[9]+(S.swish??0)*sin(t*1.3-1),A[10]*.8+sin(wagP-1.4)*wag*.7,0,'YXZ');
@@ -250,6 +252,7 @@ export function followPet(pet,dt,P,{groundY=null,push=null,anchor=null,side=1,sc
  const q={x:F.x+sin(F.ry)*F.sp*dt,z:F.z+cos(F.ry)*F.sp*dt};{let ax=q.x-P.x,az=q.z-P.z,l=hypot(ax,az)||1e-3;const m=big?.42:.32;if(l<m){q.x=P.x+ax/l*m;q.z=P.z+az/l*m;}else if(leash&&dog&&l>LEN){q.x=P.x+ax/l*LEN;q.z=P.z+az/l*LEN;if(F.mode==='lure'&&(ax*sin(F.ry)+az*cos(F.ry))/l>.3)strain=1;}}if(push)push(q,big?.24:.16,F.y);const real=hypot(q.x-F.x,q.z-F.z)/max(dt,.001);F.x=q.x;F.z=q.z;F.y+=(ty(F.x,F.z)-F.y)*(1-exp(-dt*14));
  if(strain)F.sp=max(1.2,min(F.sp,1.8));F.lean=(F.lean||0)+((strain?1:0)-(F.lean||0))*(1-exp(-dt*8));
  F.hello-=dt;F.still=F.sp>.15||P.emote?0:F.still+dt;const runAt=F.st==='run'?vw*1.25:vw*1.6;F.st=state||(F.mode==='refuse'&&F.sp<.5?F.pose:strain?'walk':F.sp>runAt?'run':F.sp>(F.st==='walk'?.10:.22)?'walk':P.emote||F.hello>0?'happy':F.still>30?'sleep':F.still>2.2?'sit':'idle');pet.position.set(F.x,F.y,F.z);pet.rotation.set(-.16*F.lean,F.ry,F.lean*.03*sin(F.mt*23),'YXZ');pet.update(dt,F.st,strain?1.7:F.sp);F.real=real;
- if(leash&&dog){let m=D.leash;if(!m){m=D.leash=makeLeash(D.material||lambert);}if(m.parent!==pet.parent)pet.parent?.add(m);m.visible=pet.visible;if(hand)hand.getWorldPosition(vA);else vA.set(P.x+c*.24*side+s*.10,P.y+.74,P.z-s*.24*side+c*.10);pet.updateMatrixWorld(true);D.rig.nek.getWorldPosition(vB);vB.y+=.03;m.userData.hang(vA,vB,LEN,F.y);}else if(D.leash)D.leash.visible=false;
- return F.st;}
+ petLeash(pet,P,leash&&dog?{hand,side,scene:null}:null);return F.st;}
+// the leash from the player's hand to the collar; null hides it
+export function petLeash(pet,P,o){const D=pet.userData;if(o){const{hand,side}=o,c=cos(P.ry),s=sin(P.ry),LEN=D.kind==='fluffy'?1.7:1.9,fy=D.follow?.y??P.y;let m=D.leash;if(!m){m=D.leash=makeLeash(D.material||lambert);}if(m.parent!==pet.parent)pet.parent?.add(m);m.visible=pet.visible;if(hand)hand.getWorldPosition(vA);else vA.set(P.x+c*.24*side+s*.10,P.y+.74,P.z-s*.24*side+c*.10);pet.updateMatrixWorld(true);D.rig.nek.getWorldPosition(vB);vB.y+=.03;m.userData.hang(vA,vB,LEN,fy);}else if(D.leash)D.leash.visible=false;}
 export {Geo,clamp,mix,ss,hex,cm,smin,ell,cone,n3,makeLeash};

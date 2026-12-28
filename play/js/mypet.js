@@ -1,6 +1,6 @@
 // The player's own pet: an adoption corner near Sal's where a child meets eight animals one by one, and an animal that comes along everywhere.
 //  createMyPet(ctx) -> {update(dt), setQuality(0..5), setPet(kind,color,seed,name), pet, door:{x,z}}.  Saved as S.pet={kind,color,seed,name}.
-import * as THREE from 'three';import {PETS,makePet,followPet} from './pets.js';import {Mesher,box,cyl,sph,rbox,torus,canvasTex} from './build.js';import {paintMat} from './foods.js';import {save} from './save.js';import {W,OUT} from './cafe.js';import {blobAt,shadowOnly} from './shadow.js';import {img} from './icons.js';
+import * as THREE from 'three';import {PETS,makePet,followPet} from './pets.js';import {Mesher,box,cyl,sph,rbox,torus,canvasTex} from './build.js';import {paintMat} from './foods.js';import {save} from './save.js';import {W,OUT} from './cafe.js';import {blobAt,shadowOnly} from './shadow.js';import {img} from './icons.js';import {petFun} from './petfun.js';
 const NAMES={mutt:['Waffles','Kevin','Meatball','Pickle'],fluffy:['Gravy','Linda','Big Gary','Noodle'],cat:['Boss','Doug','Sir Naps','Mango','Your Highness'],rabbit:['Turbo','Barbara','Marshmallow','Dumpling'],snake:['Gerald','Butters','Tiny Hug'],lizard:['Gary','Chili','Lemon Steve'],parrot:['Carl','Sunny','Bill'],fish:['Captain Blub','Cherry','Wendell']};
 const VOICE={mutt:'woof',fluffy:'woof',cat:'purr',parrot:'chirp',rabbit:'squeak'},SIZE={fluffy:.75,mutt:.48,cat:.40,rabbit:.32};
 const def=k=>PETS.find(p=>p.kind===k),ride=k=>!!def(k)?.ride,{sin,cos,hypot,atan2,PI,max,min,random}=Math;
@@ -66,24 +66,29 @@ export async function createMyPet(ctx){const{G,scene,mat,P,S,U,UI,Snd,nav,Marks,
   G.act({x:dx,z:dz,r:2.1,icon:'paw',label:'Meet',pri:.2,when:()=>!G.busy&&!choosing,fn:openMeet});
   // ---------- your pet
   let pet=null,kind='',place='',Fy=0,cool=0,still=0,mine=false,happy=0,said=0,crouch=0,wait=false;
-  function setPet(k,color,seed=1,name){if(!def(k))return;if(pet){free(pet);pet=null;}if(mine){P.carry='none';mine=false;}kind=k;pet=make(k,color,seed,1,k!=='snake'&&k!=='lizard'&&k!=='fish');(G.room||scene).add(pet);api.pet=pet;S.pet={kind:k,color,seed,name:name||NAMES[k][0]};save();place='';still=0;cool=2;}
+  function setPet(k,color,seed=1,name){if(!def(k))return;if(pet){free(pet);pet=null;}if(mine){P.carry='none';mine=false;}kind=k;pet=make(k,color,seed,1,k!=='snake'&&k!=='lizard'&&k!=='fish');(G.room||scene).add(pet);api.pet=pet;S.pet={kind:k,color,seed,name:name||NAMES[k][0]};save();place='';still=0;cool=2;fun?.fresh();}
   function hearts(n=3){const q=pet.position,y=q.y+(ride(kind)?.35:kind==='fluffy'?.8:.45);for(let i=0;i<n;i++)setTimeout(()=>{if(pet)Marks.popText('♥',q.x+(random()-.5)*.6,y+random()*.25,q.z+(random()-.5)*.6,['#ff8fa3','#ffc2cf','#ff6b87'][i%3]);},i*170);}
-  G.act({get x(){return pet?.position.x??1e9;},get z(){return pet?.position.z??1e9;},get place(){return P.place;},r:1.25,icon:'heart',label:'Pet',pri:-1,when:()=>!!pet&&pet.visible&&cool<0&&P.sp<.15&&!P.air&&!P.sit&&still>(ride(kind)?2.5:.35),fn:()=>{cool=ride(kind)?14:5;happy=1.8;const v=VOICE[kind];if(v)sfx(v);hearts(2);const F=pet.userData.follow;if(F&&F.mode==='refuse'){F.mode='heel';F.hello=2;}if(!ride(kind)){P.ry=atan2(pet.position.x-P.x,pet.position.z-P.z);crouch=1.5;}P.emote='work';P.emoteT=1.5;}});
+  G.act({get x(){return pet?.position.x??1e9;},get z(){return pet?.position.z??1e9;},get place(){return P.place;},r:1.25,icon:'heart',label:'Pet',pri:-1,when:()=>!!pet&&pet.visible&&cool<0&&P.sp<.15&&!P.air&&!P.sit&&still>(ride(kind)?2.5:.35),fn:()=>{cool=ride(kind)?14:5;happy=1.8;const v=VOICE[kind];if(v)sfx(v);hearts(2);pals?.happy();const F=pet.userData.follow;if(F&&F.mode==='refuse'){F.mode='heel';F.hello=2;}if(!ride(kind)){P.ry=atan2(pet.position.x-P.x,pet.position.z-P.z);crouch=1.5;}P.emote='work';P.emoteT=1.5;if(fun.doing==='sleep')fun.stop();}});
   const inRoom=q=>{const z=G.places?.[P.place]?.zone;if(!z)return;q.x=min(z.x1-.15,max(z.x0+.15,q.x));q.z=min(z.z1-.15,max(z.z0+.15,q.z));for(const o of z.obst||[]){const a=q.x-o.x,b=q.z-o.z,l=hypot(a,b)||1e-3;if(l<o.r+.1){q.x=o.x+a/l*(o.r+.1);q.z=o.z+b/l*(o.r+.1);}}};
   const said1=(t,gap=60)=>{const n=performance.now()/1000;if(n-said>gap){said=n;UI.toast('paw',t);}};
   const on=e=>{if(e==='refuse'){sfx(kind==='cat'?'meow':'squeak',.5);said1(S.pet.name+' says no.');}else if(e==='pull'){sfx('woof',.7);said1(S.pet.name+' has seen a pigeon.');}else if(e==='bark')sfx('woof',.5);else if(e==='come'&&kind==='cat')sfx('meow',.35);};
+  const fun=api.fun=petFun(ctx,{get pet(){return pet;},get kind(){return kind;},hearts,cheer:t=>{happy=t;},floor:()=>Fy,clamp:inRoom,make,toss:(x,z)=>pals?.ball(x,z)});
+  // friends' pets load on their own: a fault there never stops yours
+  let pals=null,level=9;import('./petfriends.js').then(m=>{pals=api.pals=m.petFriends(ctx,{make:(k,c,s)=>make(k,c,s,1,k!=='snake'&&k!=='lizard'&&k!=='fish'),free,ride,def,size:k=>SIZE[k]||.35,loved(){if(!pet)return;happy=2;hearts(4);said1('A friend loves '+S.pet.name+'.',20);}});pals.setQuality(level);}).catch(e=>console.warn('friends\' pets',e));
   function stepPet(dt){const me=G.me;cool-=dt;happy-=dt;still=P.sp<.15&&!P.air?still+dt:0;if(crouch>0){crouch-=dt;if(me&&!P.air&&P.sp<.3)me.landT=.2;}
     const want=G.room||scene;if(pet.parent!==want)want.add(pet);if(P.place!==place){place=P.place;pet.userData.follow=null;Fy=P.y;}if(!P.air)Fy=P.y;
     const city=place==='city',rd=ride(kind),busy=!!G.busy,seen=me?.root.visible!==false;let sp=0;
     // a job needs both hands: the bowl stays away, and animals on the ground sit and watch
     if(kind==='fish'){if(busy||P.sit){if(mine){P.carry='none';mine=false;}}else if(P.carry==='none'){P.carry='bag';mine=true;}}
+    if(place==='pool'){/* it waits on the pier */pet.visible=false;if(pet.userData.leash)pet.userData.leash.visible=false;fun.step(dt,null);return;}
     pet.visible=rd?seen&&!(kind==='fish'&&(busy||P.sit)):!(city&&G.seat&&nav.walkDist(P.x,P.z)<-.3);if(!pet.visible){if(pet.userData.leash)pet.userData.leash.visible=false;return;}
     const F=pet.userData.follow,near=F?hypot(F.x-P.x,F.z-P.z):0;wait=busy&&!rd&&F&&near<60;
-    let step=false;if(crouch>0&&F&&!rd){const gx=P.x+sin(P.ry)*.50,gz=P.z+cos(P.ry)*.50,ex=gx-F.x,ez=gz-F.z,l=hypot(ex,ez);if(l>.06){step=l>.16;const m=min(l,dt*.9)/l;F.x+=ex*m;F.z+=ez*m;}}
-    if(wait){pet.update(dt,near<1.4?'happy':near<16?'sit':'sleep',0);F.sp=0;if(pet.userData.leash)pet.userData.leash.visible=false;}
+    let step=false;if(crouch>0&&F&&!rd&&!fun.doing){const gx=P.x+sin(P.ry)*.50,gz=P.z+cos(P.ry)*.50,ex=gx-F.x,ez=gz-F.z,l=hypot(ex,ez);if(l>.06){step=l>.16;const m=min(l,dt*.9)/l;F.x+=ex*m;F.z+=ez*m;}}
+    if(fun.step(dt,pet.userData.follow))sp=pet.userData.follow?.sp||0;
+    else if(wait){pet.update(dt,near<1.4?'happy':near<16?'sit':'sleep',0);F.sp=0;if(pet.userData.leash)pet.userData.leash.visible=false;}
     else{const B=me?.bones||{};followPet(pet,dt,P,{groundY:city?nav.groundY:()=>Fy,push:city?nav.push:inRoom,anchor:B.chest||null,hand:B.wristL||null,side:1,leash:!P.sit,lure:city&&S.hour>5.5?G.animals?.lure:null,on,state:step?'walk':happy>0?'happy':null});sp=pet.userData.follow?.sp||0;const L=pet.userData.leash;if(L&&!seen)L.visible=false;}
     if(!rd){blobAt(pet.position.x,pet.position.y,pet.position.z,SIZE[kind]||.35);if(city)G.pets.push({x:pet.position.x,z:pet.position.z,sp});}}
-  let far=70,few=false,greet=0;api.setQuality=l=>{far=[34,42,55,70,90,110][l]??70;few=l<=1;};api.setPet=setPet;
+  let far=70,few=false,greet=0;api.setQuality=l=>{level=l;pals?.setQuality(l);far=[34,42,55,70,90,110][l]??70;few=l<=1;};api.setPet=setPet;
   api.update=dt=>{G.pets=[];const d=hypot(P.x-X,P.z-Z),city=P.place==='city';g.visible=city&&d<far;flag.hide(!(city&&!S.pet&&!choosing&&!G.busy&&!G.photo));if(helper)helper.vis=g.visible;
     if(meet&&(!city||G.busy||G.photo||G.cine||d>7||G.view!==meet.view||!UI.ui.panelOpen||!UI.el.panel.hidden))closeMeet();
     if(g.visible){const sel=meet?.q;for(let i=0;i<kids.length;i++){const q=kids[i];if(!meet)q.o.visible=S.pet?.kind!==q.kind&&!(few&&i>3)&&(i<2||d<26);if(!q.o.visible)continue;if(d>16&&(i+(q.f=(q.f||0)+1))%3)continue;q.t-=dt;
@@ -91,6 +96,6 @@ export async function createMyPet(ctx){const{G,scene,mat,P,S,U,UI,Snd,nav,Marks,
         else if(d<4.6){if(!q.near){q.near=1;q.t=1.6+random()*1.5;q.st='happy';if(i<2&&random()<.6)sfx('woof',.35);}else if(q.t<0){q.st=q.st==='happy'?'sit':'happy';q.t=q.st==='happy'?1.2:2.5+random()*3;}}else{q.near=0;if(q.t<0){q.t=5+random()*8;q.st=random()<.35?'sleep':random()<.5?'idle':'sit';}}
         let a=q.ry;if(sel===q)a=.27+(q.kind==='lizard'?.45:0);else if(sel)a=max(-1.35,min(1.35,atan2(sel.x-q.x,sel.z+.5-q.z)));else if(d<9){const lx=(P.x-X)*c0-(P.z-Z)*s0,lz=(P.x-X)*s0+(P.z-Z)*c0;a=max(-1,min(1,atan2(lx-q.x,lz-q.z)));}if(q.kind==='fish')a*=.4;if(q.st!=='sleep')q.o.rotation.y+=(a-q.o.rotation.y)*(1-Math.exp(-dt*3));q.o.update(d>16?dt*3:dt,q.st,0);}
       if(helper&&!choosing){greet-=dt;if(d<6&&greet<-14){greet=2;helper.anim='wave';}else if(greet<0&&helper.anim==='wave')helper.anim='idle';}}
-    if(pet)stepPet(dt);};
+    if(pet)stepPet(dt);else fun.step(dt,null);if(pals)try{pals.update(dt);}catch(e){console.warn('friends\' pets',e);pals=null;}};
   G.pets=[];const p0=S.pet;if(p0&&def(p0.kind))setPet(p0.kind,def(p0.kind).colors.includes(p0.color)?p0.color:def(p0.kind).colors[0],p0.seed||1,p0.name);
   return api;}
